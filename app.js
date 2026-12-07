@@ -34,11 +34,24 @@ let audioContext;
 let economyUI;
 let poolUI;
 let cheatUI;
-function save() { try { localStorage.setItem('gachamu-v1', JSON.stringify(state)); } catch { toast('浏览器存储不可用，本次进度仅在当前页面保留'); } }
+function save() {
+  state.lastLoginAt = Date.now();
+  try { localStorage.setItem('gachamu-v1', JSON.stringify(state)); } catch { toast('浏览器存储不可用，本次进度仅在当前页面保留'); }
+}
 function toast(message) {
   const dialog=document.querySelector('dialog[open]');
   if(dialog){dialog.querySelector('.dialog-toast')?.remove();const notice=document.createElement('div');notice.className='dialog-toast';notice.setAttribute('role','status');notice.textContent=message;dialog.append(notice);setTimeout(()=>notice.remove(),4500);return;}
   $('#toast').textContent = message; $('#toast').classList.add('visible'); setTimeout(() => $('#toast').classList.remove('visible'), 4500);
+}
+function formatDuration(ms) {
+  const totalMinutes = Math.floor(ms / 60000);
+  if (totalMinutes < 1) return '不到 1 分钟';
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+  if (days) return `${days} 天 ${hours} 小时`;
+  if (hours) return `${hours} 小时 ${minutes} 分钟`;
+  return `${minutes} 分钟`;
 }
 function tone(highest) {
   if (!state.sound) return;
@@ -102,6 +115,21 @@ function renderHistory() {
   const counts = [6,5,4,3].map(n => roster.filter(x=>x.stars===n).reduce((sum,x)=>sum+(state.collection[x.name]||0),0));
   $('#history-summary').innerHTML = `<span>累计寻访 <b>${state.total}</b> 次</span>${counts.map((n,i)=>`<span>${6-i} 星 <b>${n}</b></span>`).join('')}`;
   $('#history-list').innerHTML = state.history.length ? state.history.map(x=>`<div class="history-row" style="--accent:${accent(x.stars)}"><span class="number">#${String(x.number).padStart(3,'0')}</span><span class="stars">${stars(x.stars)}</span><strong>${x.name}<small class="history-pool">${POOLS.find(pool=>pool.id===x.poolId)?.name||'对位 · 编译'}</small></strong>${x.isNew?'<span class="new">初次相遇</span>':''}<time>${new Date(x.time).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}</time></div>`).join('') : '<div class="empty-state"><span>◷</span>档案仍是空白<br><small>开启一次寻访，迎接第一段回响。</small></div>';
+}
+function applyImportedState(payload) {
+  if (busy) throw new Error('寻访进行中，请稍后再导入存档');
+  state = restoreState(payload.state);
+  const since = state.lastLoginAt || state.farmUpdatedAt || Date.now();
+  const offlineMs = Math.max(0, Date.now() - since);
+  const earned = settleProduction(state);
+  save(); update();
+  poolUI.render();
+  renderCollection(); renderHistory();
+  if (!$('#farm-view').hidden) economyUI.renderFarm();
+  if (!$('#shop-view').hidden) economyUI.renderShop();
+  pendingResults = null;
+  if ($('#result-dialog').open) $('#result-dialog').close();
+  return { earned, offlineLabel: offlineMs >= 60000 ? formatDuration(offlineMs) : '' };
 }
 function showResults() {
   if (!pendingResults) return;
@@ -183,12 +211,14 @@ $('#reset-form').addEventListener('submit',event=>{
 });
 $('#sound-btn').addEventListener('click',()=>{state.sound=!state.sound;save();update();if(state.sound)tone(3);toast(state.sound?'寻访音效已开启':'寻访音效已关闭');});
 poolUI.render();
+const lastSeen = state.lastLoginAt || state.farmUpdatedAt || Date.now();
 const offlineJade = settleProduction(state);
+const offlineMs = Math.max(0, Date.now() - lastSeen);
 save();
 update();
-cheatUI = installCheatPanel({ getState: () => state, save, update });
+cheatUI = installCheatPanel({ getState: () => state, save, update, replaceState: applyImportedState });
 if(showBackfill)toast(`历史奖励已补发：普通凭证 +${state.rewardBackfill.ordinary}，高级凭证 +${state.rewardBackfill.advanced}${offlineJade?`；工坊产出 ${offlineJade} 合成玉`:''}`);
-else if(offlineJade)toast(`欢迎回来。你不在的时候，工坊积攒了 ${offlineJade.toLocaleString('zh-CN')} 合成玉`);
+else if(offlineJade)toast(`欢迎回来。你离线了 ${formatDuration(offlineMs)}，工坊产出 ${offlineJade.toLocaleString('zh-CN')} 合成玉`);
 let lastAutosave=Date.now();
 setInterval(()=>{
   const earned=settleProduction(state);update();

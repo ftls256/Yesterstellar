@@ -72,6 +72,7 @@ export function restoreState(saved, now = Date.now()) {
   for (const key of ['tickets','jade','ordinary','advanced','jadeProduced']) if (!integer(state[key])) state[key] = initialState()[key];
   state.jadeRemainder = integer(state.jadeRemainder) && state.jadeRemainder < HOUR ? state.jadeRemainder : 0;
   state.farmUpdatedAt = integer(state.farmUpdatedAt) ? state.farmUpdatedAt : now;
+  state.lastLoginAt = integer(saved.lastLoginAt) ? saved.lastLoginAt : (state.farmUpdatedAt || now);
   state.deployed = [...new Set(Array.isArray(state.deployed) ? state.deployed : [])].filter(name=>state.collection[name]).slice(0,5);
   state.economyVersion = 1;
   if(saved.economyVersion===1 && saved.rewardBackfill?.version!==1){state.rewardBackfill=null;backfillRewards(state,now);}

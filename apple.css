@@ -978,6 +978,14 @@ dialog::backdrop{
 .cheat-danger{color:#ffb3a8;background:rgba(255,90,70,.12);border-color:rgba(255,120,100,.26)}
 .cheat-danger:hover{background:rgba(255,90,70,.22)}
 .cheat-danger.is-armed{color:#fff;background:rgba(255,90,70,.38);border-color:rgba(255,140,120,.6)}
+.cheat-saves{
+  display:flex;flex-direction:column;gap:8px;padding-top:14px;
+  border-top:1px solid rgba(255,255,255,.1);
+}
+.cheat-saves-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.cheat-saves-head>span{font-size:10px;letter-spacing:1.2px;color:rgba(217,243,107,.8);font-weight:600}
+.cheat-saves-head small{font-size:9px;line-height:1.6;color:rgba(245,245,247,.42);text-align:right}
+.cheat-save-meta{font-size:9px;letter-spacing:.2px;color:rgba(245,245,247,.5);font-variant-numeric:tabular-nums}
 .cheat-status{
   font-size:10px;letter-spacing:.3px;color:rgba(217,243,107,.75);
   min-height:16px;transition:color .2s var(--ease);

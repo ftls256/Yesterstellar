@@ -1,4 +1,5 @@
 import { poolProgress } from './gacha.js';
+import { encodeSaveFile, decodeSaveFile, saveFileName, SAVE_EXTENSION } from './save-codec.js';
 
 const MAX = 9999999;
 
@@ -13,7 +14,7 @@ const RESOURCES = [
 const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
 const short = n => n >= 10000 ? `${+(n / 10000).toFixed(1)}万` : n >= 1000 ? `${+(n / 1000).toFixed(1)}k` : String(n);
 
-export function installCheatPanel({ getState, save, update }) {
+export function installCheatPanel({ getState, save, update, replaceState }) {
   const dialog = document.createElement('dialog');
   dialog.id = 'cheat-dialog';
   dialog.setAttribute('aria-label', '资源注入后台');
@@ -48,6 +49,18 @@ export function installCheatPanel({ getState, save, update }) {
         <button class="cheat-ghost" data-cheat-max>一键满仓</button>
         <button class="cheat-danger" data-cheat-zero>全部归零</button>
       </div>
+      <div class="cheat-saves">
+        <div class="cheat-saves-head">
+          <span>存档迁移</span>
+          <small>加密 ${SAVE_EXTENSION} 文件 · 含最后登录时间与离线收益</small>
+        </div>
+        <div class="cheat-actions">
+          <button class="cheat-ghost" data-cheat-export>导出存档</button>
+          <button class="cheat-ghost" data-cheat-import>导入存档</button>
+        </div>
+        <input type="file" accept="${SAVE_EXTENSION}" data-cheat-file hidden>
+        <div class="cheat-save-meta" data-cheat-save-meta>最后登录：—</div>
+      </div>
       <div class="cheat-status" data-cheat-status>已连接本地存档 · 修改即时生效</div>
       <p class="cheat-hint">再次依次按下 <kbd>↑</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd><kbd>←</kbd><kbd>→</kbd><kbd>B</kbd><kbd>A</kbd> 可关闭面板</p>
     </div>`;
@@ -57,6 +70,8 @@ export function installCheatPanel({ getState, save, update }) {
   const amountInput = dialog.querySelector('[data-cheat-amount]');
   const targetSelect = dialog.querySelector('[data-cheat-target]');
   const values = new Map([...dialog.querySelectorAll('[data-value]')].map(node => [node.dataset.value, node]));
+  const fileInput = dialog.querySelector('[data-cheat-file]');
+  const saveMeta = dialog.querySelector('[data-cheat-save-meta]');
   let flashTimer;
 
   const read = key => key === 'contracts' ? poolProgress(getState()).contracts : getState()[key] || 0;
@@ -71,6 +86,13 @@ export function installCheatPanel({ getState, save, update }) {
     for (const [key, node] of values) {
       const next = read(key).toLocaleString('zh-CN');
       if (node.textContent !== next) node.textContent = next;
+    }
+    if (saveMeta) {
+      const stamp = getState().lastLoginAt;
+      const next = stamp
+        ? `最后登录：${new Date(stamp).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}`
+        : '最后登录：—';
+      if (saveMeta.textContent !== next) saveMeta.textContent = next;
     }
   }
 
@@ -97,6 +119,42 @@ export function installCheatPanel({ getState, save, update }) {
     const item = RESOURCES.find(x => x.key === key);
     const next = write(key, read(key) + amount);
     commit(`${item ? item.label : '资源'} +${Math.floor(amount).toLocaleString('zh-CN')} · 当前 ${next.toLocaleString('zh-CN')}`);
+  }
+
+  async function exportSave() {
+    try {
+      save();
+      const name = saveFileName();
+      const bytes = await encodeSaveFile(getState());
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = name;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      flash(`存档已导出 · ${name}`);
+    } catch (error) {
+      flash(error?.message || '存档导出失败');
+    }
+  }
+
+  async function importSave(file) {
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const payload = await decodeSaveFile(bytes);
+      const result = replaceState(payload);
+      const parts = ['存档已载入'];
+      const stamp = payload.lastLoginAt || payload.state.lastLoginAt;
+      if (stamp) parts.push(`上次登录 ${new Date(stamp).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}`);
+      if (result?.offlineLabel) parts.push(`离线 ${result.offlineLabel}`);
+      if (result?.earned) parts.push(`工坊 +${result.earned.toLocaleString('zh-CN')} 合成玉`);
+      flash(parts.join(' · '));
+      refresh();
+    } catch (error) {
+      flash(error?.message || '存档导入失败');
+    }
   }
 
   const zeroButton = dialog.querySelector('[data-cheat-zero]');
@@ -130,6 +188,8 @@ export function installCheatPanel({ getState, save, update }) {
       for (const item of RESOURCES) write(item.key, 0);
       return commit('所有资源已归零');
     }
+    if (event.target.closest('[data-cheat-export]')) return exportSave();
+    if (event.target.closest('[data-cheat-import]')) return fileInput.click();
     if (event.target.closest('[data-cheat-custom]')) return inject(targetSelect.value, Math.floor(Number(amountInput.value)));
     if (event.target === dialog) {
       const rect = dialog.getBoundingClientRect();
@@ -143,6 +203,12 @@ export function installCheatPanel({ getState, save, update }) {
       event.preventDefault();
       inject(targetSelect.value, Math.floor(Number(amountInput.value)));
     }
+  });
+
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files?.[0];
+    fileInput.value = '';
+    if (file) importSave(file);
   });
 
   const open = () => { refresh(); if (!dialog.open) dialog.showModal(); };
