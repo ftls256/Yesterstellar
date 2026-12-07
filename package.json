@@ -1,0 +1,22 @@
+{
+  "name": "gachamu",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "零依赖的中文抽卡模拟网页：双卡池、Liquid Glass 界面、工坊与本地存档",
+  "keywords": [
+    "gacha",
+    "game",
+    "vanilla-js",
+    "liquid-glass",
+    "static-site"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "test": "node --test"
+  }
+}

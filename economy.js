@@ -1,0 +1,127 @@
+import { roster, initialState, pull, acquisitionReward, CURRENT_POOL, STANDARD_POOL, activePool, poolOperators, poolProgress, emptyPoolProgress, acquireOperator } from './gacha.js';
+import { backfillRewards } from './reward-backfill.js';
+
+const HOUR = 3600000;
+const integer = value => Number.isSafeInteger(value) && value >= 0;
+export function productionRate(name) {
+  const item = roster.find(x => x.name === name);
+  if (!item) return 0;
+  if(item.productionBase)return item.productionBase;
+  const index = roster.filter(x => x.stars === item.stars).findIndex(x => x.name === name);
+  if (name === '这是我第二次编曲') return 1800;
+  if (item.stars === 6) return 900 + (index - 1) * 40;
+  if (item.stars === 5) return 480 + index * 10;
+  if (item.stars === 4) return 220 + index * 4;
+  return Math.ceil((90 + index * 2) * 1.12);
+}
+export const collaborations = [
+  {name:'再奏同频',members:['这是我第二次编曲','焰影棍母'],bonus:15},
+  {name:'琴房合奏',members:['许馨元','许馨元的琴房志异'],bonus:18},
+  {name:'原木回响',members:['棍木','滚木'],bonus:25},
+  {name:'双声编译',members:['袁茗茏','许馨元'],bonus:20},
+];
+export function productionDetails(name, deployed = [], collection = {}) {
+  const base = productionRate(name);
+  const level = Math.min(6,Math.max(1,collection[name] || 1));
+  const upgradeBonus = (level-1)*5;
+  const active = collaborations.filter(rule=>rule.members.includes(name) && rule.members.every(member=>deployed.includes(member)));
+  const bonus = Math.min(25,active.reduce((sum,rule)=>sum+rule.bonus,0));
+  return {base,level,upgradeBonus,bonus,active,rate:Math.floor(base*(100+upgradeBonus)*(100+bonus)/10000)};
+}
+export const totalRate = state => state.deployed.reduce((sum,name) => sum + productionDetails(name,state.deployed,state.collection).rate, 0);
+export function restoreState(saved, now = Date.now()) {
+  const state = initialState();
+  if (!saved || !integer(saved.total) || !integer(saved.pity) || saved.pity > 98 || !saved.collection || typeof saved.collection !== 'object' || Array.isArray(saved.collection) || !Array.isArray(saved.history)) return state;
+  Object.assign(state, saved);
+  state.collection = Object.fromEntries(roster.filter(x => integer(saved.collection[x.name]) && saved.collection[x.name] > 0).map(x=>[x.name,saved.collection[x.name]]));
+  state.history = saved.history.filter(x=>roster.some(item=>item.name===x.name)).slice(0,300);
+  state.poolProgress = {};
+  if (saved.poolProgress && typeof saved.poolProgress === 'object' && !Array.isArray(saved.poolProgress)) {
+    for (const [id, value] of Object.entries(saved.poolProgress)) {
+      if (!value || typeof value !== 'object') continue;
+      const progress = emptyPoolProgress();
+      for(const key of ['pulls','withoutUp','contracts','exchanges','pity']) if(integer(value[key]))progress[key]=value[key];
+      progress.pity=Math.min(98,progress.pity);progress.firstGuarantee=Boolean(value.firstGuarantee);
+      progress.withoutUpExact = value.withoutUpExact !== false;
+      state.poolProgress[id] = progress;
+    }
+  }
+  poolProgress(state,STANDARD_POOL);
+  state.activePoolId=activePool(state).id;
+  if (!state.poolProgress[CURRENT_POOL.id]) {
+    const progress = poolProgress(state);
+    // Previous versions had only this limited pool, so historical draws qualify.
+    progress.pulls = saved.total; progress.contracts = saved.total;
+    const recentUp = state.history.findIndex(x=>CURRENT_POOL.upNames.includes(x.name));
+    const everUp = CURRENT_POOL.upNames.some(name=>state.collection[name]);
+    progress.withoutUp = recentUp >= 0 ? recentUp : everUp ? state.history.length : saved.total;
+    progress.withoutUpExact = recentUp >= 0 || !everUp || state.history.length >= saved.total;
+  }
+  poolProgress(state).pity=state.pity;poolProgress(state).firstGuarantee=state.firstGuarantee;
+  if (saved.economyVersion !== 1) {
+    state.tickets = 20; state.jade = 0; state.ordinary = 0; state.advanced = 0;
+    state.deployed = []; state.farmUpdatedAt = now; state.jadeRemainder = 0; state.jadeProduced = 0;
+    for (const item of roster) {
+      const count = state.collection[item.name] || 0;
+      for(const [number,amount] of [[1,Math.min(1,count)],[2,Math.min(5,Math.max(0,count-1))],[7,Math.max(0,count-6)]]) {
+        const reward=acquisitionReward(item.stars,number);
+        state[reward.currency]+=amount*reward.amount;
+      }
+    }
+  }
+  for (const key of ['tickets','jade','ordinary','advanced','jadeProduced']) if (!integer(state[key])) state[key] = initialState()[key];
+  state.jadeRemainder = integer(state.jadeRemainder) && state.jadeRemainder < HOUR ? state.jadeRemainder : 0;
+  state.farmUpdatedAt = integer(state.farmUpdatedAt) ? state.farmUpdatedAt : now;
+  state.deployed = [...new Set(Array.isArray(state.deployed) ? state.deployed : [])].filter(name=>state.collection[name]).slice(0,5);
+  state.economyVersion = 1;
+  if(saved.economyVersion===1 && saved.rewardBackfill?.version!==1){state.rewardBackfill=null;backfillRewards(state,now);}
+  else if(saved.rewardBackfill?.version!==1)state.rewardBackfill=initialState().rewardBackfill;
+  return state;
+}
+export function settleProduction(state, now = Date.now()) {
+  if (!state.farmUpdatedAt) { state.farmUpdatedAt = now; return 0; }
+  if (now <= state.farmUpdatedAt) return 0;
+  const work = state.jadeRemainder + (now - state.farmUpdatedAt) * totalRate(state);
+  const earned = Math.floor(work / HOUR);
+  state.jadeRemainder = work % HOUR;
+  state.jade += earned; state.jadeProduced += earned; state.farmUpdatedAt = now;
+  return earned;
+}
+export function deploy(state, names, now = Date.now()) {
+  if (!Array.isArray(names) || names.length > 5 || new Set(names).size !== names.length || names.some(name=>!roster.some(x=>x.name===name) || !state.collection[name])) throw new Error('请选择最多 5 名不同的已获得干员');
+  settleProduction(state, now);
+  state.deployed = [...names];
+}
+export function drawCost(state, count) {
+  if (![1,10].includes(count)) throw new Error('寻访次数无效');
+  const tickets = Math.min(state.tickets, count);
+  return {tickets,jade:(count-tickets)*600};
+}
+export function paidDraw(state, count, rng = Math.random, now = Date.now(), pool = activePool(state)) {
+  settleProduction(state, now);
+  const cost = drawCost(state, count);
+  if (state.jade < cost.jade) throw new Error(`资源不足，还需 ${(cost.jade-state.jade).toLocaleString('zh-CN')} 合成玉；可前往共鸣工坊或凭证商店`);
+  state.tickets -= cost.tickets; state.jade -= cost.jade;
+  return Array.from({length:count},()=>pull(state,rng,pool));
+}
+export function exchangeSixStar(state, name, pool = CURRENT_POOL, now = Date.now()) {
+  if (!pool.limited) throw new Error('只有限定卡池可以使用寻访数据契约');
+  const item=poolOperators(pool).find(x=>x.name===name && x.stars===6);
+  if(!item)throw new Error('只能兑换本卡池内的六星干员');
+  const progress=poolProgress(state,pool);
+  if(progress.contracts<300)throw new Error('寻访数据契约不足，需要 300 份');
+  settleProduction(state,now);
+  progress.contracts-=300;progress.exchanges++;
+  return {...item,...acquireOperator(state,item)};
+}
+export const shopOffers = [
+  {id:'ordinary',name:'寻访凭证',currency:'ordinary',cost:450,label:'普通凭证'},
+  {id:'advanced',name:'寻访凭证',currency:'advanced',cost:10,label:'高级凭证'},
+];
+export function purchase(state, id, quantity = 1) {
+  const offer = shopOffers.find(x=>x.id===id);
+  if (!offer || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) throw new Error('兑换数量无效');
+  const cost = offer.cost * quantity;
+  if (state[offer.currency] < cost) throw new Error(`${offer.label}不足`);
+  state[offer.currency] -= cost; state.tickets += quantity;
+}

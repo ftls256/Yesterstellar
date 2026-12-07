@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 650" fill="none" role="img" aria-labelledby="title desc">
+<title id="title">袁茗茏 · 编译新生</title>
+<desc id="desc">短发男性工程师，身体侧转，面向左侧的三分之二视角，佩戴细框眼镜，身穿深蓝外套，手持计算终端。</desc>
+<defs>
+ <linearGradient id="halo" x1="260" y1="50" x2="620" y2="550" gradientUnits="userSpaceOnUse"><stop stop-color="#b7dbe0"/><stop offset="1" stop-color="#679eaf"/></linearGradient>
+ <linearGradient id="jacket" x1="300" y1="280" x2="570" y2="650" gradientUnits="userSpaceOnUse"><stop stop-color="#354f60"/><stop offset=".48" stop-color="#203849"/><stop offset="1" stop-color="#142635"/></linearGradient>
+ <linearGradient id="hair" x1="380" y1="68" x2="475" y2="190" gradientUnits="userSpaceOnUse"><stop stop-color="#354a59"/><stop offset="1" stop-color="#182934"/></linearGradient>
+ <linearGradient id="skin" x1="356" y1="135" x2="473" y2="278" gradientUnits="userSpaceOnUse"><stop stop-color="#f1d9bd"/><stop offset=".6" stop-color="#d8b89a"/><stop offset="1" stop-color="#b58c73"/></linearGradient>
+ <linearGradient id="screen" x1="360" y1="430" x2="590" y2="590" gradientUnits="userSpaceOnUse"><stop stop-color="#253f52"/><stop offset="1" stop-color="#10232e"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-20%" width="160%" height="150%"><feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#122d3c" flood-opacity=".24"/></filter>
+</defs>
+<!-- Silicon halo and projected diagnostics. -->
+<circle cx="449" cy="274" r="231" fill="url(#halo)"/>
+<path d="M229 221a230 230 0 0 1 311-161" stroke="#e2f1e6" stroke-width="7"/>
+<path d="m449 59 186 107v215L449 488 263 381V166Z" stroke="#d4e9df" stroke-opacity=".65"/>
+<path d="m449 81 167 96v193l-167 96-167-96V177Z" stroke="#507c8c" stroke-opacity=".45"/>
+<g stroke="#ddeddf" stroke-opacity=".6" stroke-width="1.3"><path d="M259 198h46l23 23m-93 47h53l31-31m-95 87h63l34 34M543 148h56l36 36m-78 46h82m-49 74h49m-87 59h40l45-35"/><path d="M412 49v43m34-48v47m36-43v43M252 421h56l22-22m219 42h41l32-32"/></g>
+<g fill="#d9ece6"><circle cx="259" cy="198" r="3"/><circle cx="235" cy="268" r="3"/><circle cx="224" cy="324" r="3"/><circle cx="639" cy="230" r="3"/><circle cx="639" cy="304" r="3"/></g>
+<g transform="translate(531 108)"><rect width="113" height="67" rx="2" fill="#234455" fill-opacity=".6" stroke="#d3e6e3" stroke-opacity=".4"/><text x="12" y="23" fill="#e0eeeb" font-size="12" font-family="sans-serif">Java · 虚拟机</text><path d="M12 36h57m-57 10h82m-82 10h41" stroke="#8fbec9" stroke-width="2"/></g>
+<path d="M213 103h28m-14-14v28m398 328h26m-13-13v26" stroke="#6996a4"/>
+<!-- Broad shoulders and a turned torso in a three-quarter view. -->
+<g filter="url(#shadow)">
+<path d="m389 244-11 48-36 21 45 76 67-34 23-47-36-30 4-48" fill="url(#skin)" stroke="#a88671" stroke-width="1.4"/>
+<path d="m421 264-29 26 19 24 30-13-5-29" fill="#ad8870" fill-opacity=".55"/>
+<path d="m344 295-58 15c-36 8-56 45-65 92l-29 154 31 94h340l39-27-29-164-24-88c-7-26-18-38-44-48l-51-25-32 43-39 5Z" fill="url(#jacket)" stroke="#152c3a" stroke-width="2"/>
+<path d="m379 292 34 33 32-26 16 39-31 117-61-12-17-111Z" fill="#aebec2"/><path d="m395 317 17 16 23-13-11 112-34-4Z" fill="#718b94"/>
+<path d="m350 289-26 23-8 94 52 32 29-96Z" fill="#3c5a6c" stroke="#7e9ca7" stroke-width="1.2"/><path d="m446 295 29 6 25 69-63 65-13-89Z" fill="#294757" stroke="#6a8c9d" stroke-width="1.2"/>
+<path d="m337 311 11 62 22-17m99-43-30 56-12-13" stroke="#a9d0d4" stroke-width="2"/>
+<path d="m279 327-25 47-18 110m288-128 28 72 12 92M364 437l-19 161m78-156 13 172" stroke="#6c8b9e" stroke-width="1.5"/>
+<path d="m255 368 27 6-23 94-27-7Z" fill="#8cbcc9"/><path d="m261 383 9 2-17 65-9-2Z" fill="#3d6377"/>
+<path d="m291 444 56 12-13 78-54-10Zm181 30 51-6 10 74-51 8Z" stroke="#6a8a9b" stroke-width="1.5"/><path d="m286 502 50 11m144 16 50-7" stroke="#9cb5bf"/>
+<g transform="translate(476 352) rotate(15)"><rect width="49" height="29" rx="2" fill="#182f3e" stroke="#6c93a5"/><path d="m9 8 6 6-6 6m15 0h13" stroke="#b4d5da" stroke-width="2"/></g>
+<!-- Angular face, looking left, with a visible near ear and defined jaw. -->
+<path d="M358 133c-9 20-11 40-13 56l-13 27 17 8 6 25 28 31 32 3 36-23 19-35 8-55-38-52-52-12Z" fill="url(#skin)" stroke="#aa8a73" stroke-width="1.5"/>
+<path d="m350 224 10 22 26 22 31 5 29-18-21 28-27 4-28-18-17-24Z" fill="#b78f76" fill-opacity=".38"/>
+<path d="M460 178c18-11 28 0 24 16-2 12-11 27-25 26l-5-13Z" fill="#d2ac90" stroke="#a4806c" stroke-width="1.3"/>
+<path d="m469 186 6 2-8 17m-4-3 6 2" stroke="#a27d6b" stroke-width="1.5" stroke-linecap="round"/>
+<path d="m355 178 28-8 17 8-21-1-23 7Z" fill="#263b46"/><path d="m402 177 26 1 13 8-34-3Z" fill="#334951"/>
+<path d="m359 189 18-4 13 6-13 9-14-3Z" fill="#d8ded4"/><ellipse cx="374" cy="192" rx="4" ry="6" fill="#537f8b"/><ellipse cx="374" cy="193" rx="1.8" ry="4" fill="#203a48"/><circle cx="372" cy="189" r="1.5" fill="#fff"/>
+<path d="m408 191 16 1 8 4-14 6-10-3Z" fill="#c7cebf"/><ellipse cx="417" cy="196" rx="3" ry="4.5" fill="#416a7b"/>
+<path d="m358 202-8 15 13 5m2 22 24 3 14-5m-18 16 15 1" stroke="#9f7866" stroke-width="1.6" stroke-linecap="round"/><path d="m367 245 22 1" stroke="#6e5750" stroke-width="1.3" stroke-linecap="round"/>
+<!-- Thin glasses on the receding face planes. -->
+<path d="m350 183 42-1-3 22-35 1Zm51 2 37 7-5 19-31-7Z" fill="#8cc5d0" fill-opacity=".09" stroke="#315265" stroke-width="2"/>
+<path d="m392 187 9 2m37 5 28-9m-108 4 20-1m29 4 13 3" stroke="#a7d8dd" stroke-width="1.3"/>
+<!-- Short textured crop and close-cut sides; hair ends above the ear. -->
+<path d="m348 168-8-28 9-29-9-8 27-10-1-17 26 5 18-19 15 12 31-3 27 21 14 30-4 36-18 38-16 1-4-27-17-18-26-14-34 7-23 12Z" fill="url(#hair)" stroke="#172e3c" stroke-width="1.6"/>
+<path d="m348 132 30-26 39-12 35 5m-85 30 31-24m-13 35 35-26 27-2m-34 35 27-22 24 6m-12 27 13-13" stroke="#607c89" stroke-width="2" stroke-linecap="round"/>
+<path d="m463 163 14-14-5 34-9 10-4-17Z" fill="#1c3442"/><path d="m474 152 9-17m-7 24 8-15m-12 23 8-15" stroke="#5b7684" stroke-width="1.2"/>
+<path d="m474 200 9 1-3 17-9 0Z" fill="#284b5d" stroke="#90bac6"/><path d="m476 205 4 0-2 8" stroke="#b6dedd" stroke-width="2"/>
+<!-- Forearm and hand operating a portable computer. -->
+<path d="m236 433 44 17 43 70-48 39-62-63Z" fill="#304f62" stroke="#6f93a6" stroke-width="1.5"/><path d="m277 472 26 29-34 30-24-34Z" fill="#91bdc9"/>
+<path d="m293 507 32-33 20-22 31-14 24 9 14 13-5 12-19-3-19 9-18 25-23 24Z" fill="url(#skin)" stroke="#a5826c" stroke-width="1.4"/>
+<path d="m348 461 29-12 18 8m-39 12 24-11 20 8m-40 10 24-10 17 6" stroke="#b38c72" stroke-width="1.3" stroke-linecap="round"/>
+<path d="m522 429 20 14 16 37-18 30-26-7-6-28Z" fill="#28475a" stroke="#6c8d9d"/>
+<!-- Perspective screen and rows of computer keys. -->
+<path d="m363 440 208-26 57 133-217 39Z" fill="#142b3a" stroke="#96b9c5" stroke-width="2"/>
+<path d="m376 450 185-23 41 102-189 32Z" fill="url(#screen)" stroke="#54798d"/><path d="m379 472 188-24" stroke="#50738a"/>
+<g fill="#a7d7dc"><circle cx="388" cy="459" r="2.5"/><circle cx="397" cy="458" r="2.5"/><circle cx="406" cy="457" r="2.5"/></g>
+<g font-family="sans-serif"><text x="402" y="492" transform="rotate(-8 402 492)" font-size="15" fill="#d0e3e5">Java · 编译终端</text><text x="408" y="512" transform="rotate(-8 408 512)" font-size="10" fill="#91bbc9">构建成功 / 主线程运行中</text></g>
+<path d="m418 530 58-9m-55 17 82-13m-80 21 40-7m71-37 12 8-8 11m20-15 3 12" stroke="#79adbf" stroke-width="2"/>
+<path d="m411 586 217-39 29 26-218 46-71-14Z" fill="#365668" stroke="#91afbd" stroke-width="1.3"/>
+<path d="m428 587 177-32 23 14-179 36Z" fill="#1c3545"/>
+<g stroke="#93b3bd" stroke-width="1.2"><path d="m441 586 170-31m-159 38 170-32m-155 39 169-33M451 582l20 17m-2-20 19 17m-1-20 20 17m-2-20 20 16m-2-19 20 15m-2-18 19 15m-1-19 19 15m-1-18 18 14"/></g>
+<path d="m537 468 13-8 15 5 8 18-4 14-10 3-13-10-10-8Z" fill="url(#skin)" stroke="#ae8871" stroke-width="1.4"/><path d="m548 470 8 14m-1-17 8 16" stroke="#b58f76" stroke-width="1.3"/>
+</g>
+<g stroke="#719aab"><path d="M195 564h112m-95 9h52M574 613h68m-11-11v22"/><path d="m199 533 8-13 8 13Z"/></g>
+<g fill="#7fabbc"><rect x="224" y="537" width="4" height="14"/><rect x="233" y="526" width="4" height="25"/><rect x="242" y="533" width="4" height="18"/><rect x="251" y="519" width="4" height="32"/></g>
+</svg>

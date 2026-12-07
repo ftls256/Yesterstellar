@@ -1,0 +1,172 @@
+import { poolProgress } from './gacha.js';
+
+const MAX = 9999999;
+
+const RESOURCES = [
+  { key: 'tickets', label: '寻访凭证', glyph: '▱', note: '一次寻访的机会', amounts: [1, 10, 100] },
+  { key: 'jade', label: '合成玉', glyph: '◇', note: '每 600 可寻访一次', amounts: [600, 6000, 60000] },
+  { key: 'ordinary', label: '普通凭证', glyph: '◈', note: '450 换 1 张寻访凭证', amounts: [450, 4500, 45000] },
+  { key: 'advanced', label: '高级凭证', glyph: '✦', note: '10 换 1 张寻访凭证', amounts: [10, 100, 1000] },
+  { key: 'contracts', label: '寻访数据契约', glyph: '❖', note: '300 换一名限定六星', amounts: [300, 3000, 30000] },
+];
+
+const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+const short = n => n >= 10000 ? `${+(n / 10000).toFixed(1)}万` : n >= 1000 ? `${+(n / 1000).toFixed(1)}k` : String(n);
+
+export function installCheatPanel({ getState, save, update }) {
+  const dialog = document.createElement('dialog');
+  dialog.id = 'cheat-dialog';
+  dialog.setAttribute('aria-label', '资源注入后台');
+
+  const rows = RESOURCES.map(item => `
+    <article class="cheat-row">
+      <div class="cheat-meta"><span class="cheat-glyph">${item.glyph}</span><div><b>${item.label}</b><small>${item.note}</small></div></div>
+      <strong class="cheat-value" data-value="${item.key}">0</strong>
+      <div class="cheat-buttons">${item.amounts.map(amount => `<button data-key="${item.key}" data-add="${amount}">+${short(amount)}</button>`).join('')}</div>
+    </article>`).join('');
+
+  dialog.innerHTML = `
+    <div class="cheat-shell">
+      <header class="cheat-head">
+        <div>
+          <span class="cheat-eyebrow">ROOT TERMINAL / 资源注入</span>
+          <h2>后台已接通</h2>
+          <p>这些数字不属于任何一次寻访，它们只属于此刻的你。</p>
+        </div>
+        <button class="cheat-close" data-cheat-close aria-label="关闭后台">×</button>
+      </header>
+      <div class="cheat-rows">${rows}</div>
+      <div class="cheat-custom">
+        <span>自定义注入</span>
+        <select data-cheat-target aria-label="选择要注入的资源">
+          ${RESOURCES.map(item => `<option value="${item.key}">${item.label}</option>`).join('')}
+        </select>
+        <input type="number" min="1" step="1" value="1000" data-cheat-amount aria-label="注入数量">
+        <button class="cheat-inject" data-cheat-custom>注入</button>
+      </div>
+      <div class="cheat-actions">
+        <button class="cheat-ghost" data-cheat-max>一键满仓</button>
+        <button class="cheat-danger" data-cheat-zero>全部归零</button>
+      </div>
+      <div class="cheat-status" data-cheat-status>已连接本地存档 · 修改即时生效</div>
+      <p class="cheat-hint">再次依次按下 <kbd>↑</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd><kbd>←</kbd><kbd>→</kbd><kbd>B</kbd><kbd>A</kbd> 可关闭面板</p>
+    </div>`;
+  document.body.append(dialog);
+
+  const status = dialog.querySelector('[data-cheat-status]');
+  const amountInput = dialog.querySelector('[data-cheat-amount]');
+  const targetSelect = dialog.querySelector('[data-cheat-target]');
+  const values = new Map([...dialog.querySelectorAll('[data-value]')].map(node => [node.dataset.value, node]));
+  let flashTimer;
+
+  const read = key => key === 'contracts' ? poolProgress(getState()).contracts : getState()[key] || 0;
+  const write = (key, value) => {
+    const next = Math.max(0, Math.min(MAX, Math.floor(value)));
+    if (key === 'contracts') poolProgress(getState()).contracts = next;
+    else getState()[key] = next;
+    return next;
+  };
+
+  function refresh() {
+    for (const [key, node] of values) {
+      const next = read(key).toLocaleString('zh-CN');
+      if (node.textContent !== next) node.textContent = next;
+    }
+  }
+
+  function flash(message) {
+    if (!status) return;
+    status.textContent = message;
+    status.classList.add('is-flash');
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => {
+      status.classList.remove('is-flash');
+      status.textContent = '已连接本地存档 · 修改即时生效';
+    }, 2600);
+  }
+
+  function commit(message) {
+    save();
+    update();
+    refresh();
+    flash(message);
+  }
+
+  function inject(key, amount) {
+    if (!Number.isFinite(amount) || amount <= 0) return flash('请输入大于 0 的数量');
+    const item = RESOURCES.find(x => x.key === key);
+    const next = write(key, read(key) + amount);
+    commit(`${item ? item.label : '资源'} +${Math.floor(amount).toLocaleString('zh-CN')} · 当前 ${next.toLocaleString('zh-CN')}`);
+  }
+
+  const zeroButton = dialog.querySelector('[data-cheat-zero]');
+  let zeroArmed = false;
+  let zeroTimer;
+  function disarmZero() {
+    zeroArmed = false;
+    clearTimeout(zeroTimer);
+    zeroButton.textContent = '全部归零';
+    zeroButton.classList.remove('is-armed');
+  }
+
+  dialog.addEventListener('click', event => {
+    const add = event.target.closest('[data-add]');
+    if (add) return inject(add.dataset.key, Number(add.dataset.add));
+    if (event.target.closest('[data-cheat-close]')) return dialog.close();
+    if (event.target.closest('[data-cheat-max]')) {
+      for (const item of RESOURCES) write(item.key, MAX);
+      return commit('全部资源已注入上限');
+    }
+    if (event.target.closest('[data-cheat-zero]')) {
+      if (!zeroArmed) {
+        zeroArmed = true;
+        zeroButton.textContent = '再点一次确认';
+        zeroButton.classList.add('is-armed');
+        clearTimeout(zeroTimer);
+        zeroTimer = setTimeout(disarmZero, 3200);
+        return flash('归零会清空全部资源，再点一次确认');
+      }
+      disarmZero();
+      for (const item of RESOURCES) write(item.key, 0);
+      return commit('所有资源已归零');
+    }
+    if (event.target.closest('[data-cheat-custom]')) return inject(targetSelect.value, Math.floor(Number(amountInput.value)));
+    if (event.target === dialog) {
+      const rect = dialog.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+    }
+  });
+  dialog.addEventListener('close', disarmZero);
+
+  amountInput.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      inject(targetSelect.value, Math.floor(Number(amountInput.value)));
+    }
+  });
+
+  const open = () => { refresh(); if (!dialog.open) dialog.showModal(); };
+
+  let cursor = 0;
+  window.addEventListener('keydown', event => {
+    if (event.target instanceof HTMLElement && event.target.closest('input,textarea,select')) return;
+    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    if (key === KONAMI[cursor]) {
+      cursor += 1;
+      if (cursor === KONAMI.length) {
+        cursor = 0;
+        dialog.open ? dialog.close() : open();
+      }
+    } else {
+      cursor = key === KONAMI[0] ? 1 : 0;
+    }
+  });
+
+  const version = document.querySelector('.version');
+  if (version) {
+    version.title = '终端后门：↑ ↑ ↓ ↓ ← → ← → B A';
+    version.addEventListener('dblclick', () => (dialog.open ? dialog.close() : open()));
+  }
+
+  return { refresh, open };
+}
