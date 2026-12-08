@@ -260,7 +260,7 @@ dialog:not(#recruitment-dialog){box-sizing:border-box;max-height:calc(100dvh - 2
 .pool-stage .banner-top{z-index:4}
 .recruitment-page .pool-stage .banner-top{top:clamp(10px,1.5dvh,15px);left:clamp(12px,1.5vw,18px);right:clamp(12px,1.5vw,18px)}
 .recruitment-page .pool-stage .banner-top .pill{font-size:10px;padding:5px 9px}
-.recruitment-page .pool-stage .hero-copy{inset:0 auto 0 0;display:flex;flex-direction:column;justify-content:space-between;gap:clamp(10px,2dvh,22px);padding:clamp(22px,4.6dvh,52px) clamp(10px,1.4vw,26px) clamp(104px,14dvh,136px) clamp(18px,2.4vw,44px);width:47%}
+.recruitment-page .pool-stage .hero-copy{inset:0 auto 0 0;display:flex;flex-direction:column;justify-content:space-between;gap:clamp(10px,2dvh,22px);padding:clamp(54px,6.4dvh,66px) clamp(10px,1.4vw,26px) clamp(104px,14dvh,136px) clamp(18px,2.4vw,44px);width:47%}
 .recruitment-page .pool-stage .hero-kicker{font-size:clamp(10px,1.05vw,14px);letter-spacing:2px}
 .recruitment-page .pool-stage .hero-copy h2{font-size:clamp(26px,min(4.6vw,7.2dvh),66px);margin:0;line-height:1.12}
 .recruitment-page .pool-stage .hero-copy>p{display:block;margin:0;max-width:30ch;font-size:clamp(11px,1.05vw,14px);line-height:1.8;color:rgba(226,236,222,.82)}
