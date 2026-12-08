@@ -23,7 +23,7 @@ export class ProgressionUI {
     });
     this.viewport = document.querySelector('#upgrade-viewport');
     this.grid = document.querySelector('#upgrade-grid');
-    enablePanning(this.viewport, { axis: 'x' });
+    this.panning = enablePanning(this.viewport, { axis: 'x' });
     this.resizeObserver = new ResizeObserver(()=>this.updateBoard());
     this.resizeObserver.observe(this.viewport);
     this.grid.addEventListener('click', event => {
@@ -54,14 +54,14 @@ export class ProgressionUI {
   renderCards() {
     const state = this.getState();
     const owned = roster.filter(item => state.collection[item.name]);
-    const keep = this.viewport ? this.viewport.scrollLeft : 0;
+    const keep = this.panning?.getOffset() ?? 0;
     this.updateBoard();
     this.grid.classList.toggle('is-empty', !owned.length);
     this.grid.innerHTML = owned.length
       ? owned.map(item => `<button class="upgrade-card" data-character="${roster.indexOf(item)}"><img src="${operatorPortrait(item)}" alt="${item.name}" draggable="false"><span class="character-stars">${'★'.repeat(item.stars)}</span><strong>${item.name}</strong><span class="breakthrough-badge" aria-label="突破 ${breakthroughCount(state,item.name)} 次">${breakthroughCount(state,item.name)}</span></button>`).join('')
       : '<div class="upgrade-empty">尚未获得角色<p><a href="recruitment.html">前往寻访 ↗</a></p></div>';
     this.updateCentering();
-    if (this.viewport) this.viewport.scrollLeft = keep;
+    this.panning?.setOffset(keep);
   }
 
   frame(content) {
