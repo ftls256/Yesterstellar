@@ -7,9 +7,9 @@ export class EconomyUI {
   constructor({ getState, save, update, toast, onExchange }) {
     Object.assign(this,{getState,save,update,toast,onExchange});
     this.poolFilter = 0;
-    $('#staffing-btn').addEventListener('click',()=>this.openStaff());
-    $('#deployment-slots').addEventListener('click',event=>{if(event.target.closest('button'))this.openStaff();});
-    $('#staff-list').addEventListener('change',event=>{
+    $('#staffing-btn')?.addEventListener('click',()=>this.openStaff());
+    $('#deployment-slots')?.addEventListener('click',event=>{if(event.target.closest('button'))this.openStaff();});
+    $('#staff-list')?.addEventListener('change',event=>{
       const index = Number(event.target.dataset.staff);
       if (!Number.isInteger(index) || !roster[index]) return;
       const name = roster[index].name;
@@ -18,21 +18,21 @@ export class EconomyUI {
       $('#staff-count').textContent = `${this.draft.size} / 5`;
       this.updateStaffPreview();
     });
-    $('#auto-staff-btn').addEventListener('click',()=>{
+    $('#auto-staff-btn')?.addEventListener('click',()=>{
       this.draft = new Set(this.owned().slice(0,5).map(x=>x.name)); this.renderStaff();
     });
-    $('#save-staff-btn').addEventListener('click',()=>{
+    $('#save-staff-btn')?.addEventListener('click',()=>{
       try { deploy(this.getState(),[...this.draft]); this.save(); this.update(); this.renderFarm(); $('#staff-dialog').close(); this.toast('编组已更新，工坊重新运转'); }
       catch(error){this.toast(error.message);}
     });
-    $('#shop-offers').addEventListener('click',event=>{
+    $('#shop-offers')?.addEventListener('click',event=>{
       const exchange = event.target.closest('[data-exchange]');
       if(exchange){this.openExchange(Number(exchange.dataset.exchange));return;}
       const button = event.target.closest('[data-buy]'); if(!button)return;
       try { purchase(this.getState(),button.dataset.buy,Number(button.dataset.quantity)); this.save(); this.update(); this.renderShop(); this.toast(`已兑换 ${button.dataset.quantity} 张寻访凭证`); }
       catch(error){this.toast(error.message);}
     });
-    $('#confirm-exchange-btn').addEventListener('click',()=>{
+    $('#confirm-exchange-btn')?.addEventListener('click',()=>{
       if(!this.exchangeName)return;
       try {
         const item=exchangeSixStar(this.getState(),this.exchangeName);
@@ -40,7 +40,7 @@ export class EconomyUI {
         this.onExchange(item);
       } catch(error){this.toast(error.message);}
     });
-    $('#exchange-dialog').addEventListener('close',()=>{this.exchangeName=null;});
+    $('#exchange-dialog')?.addEventListener('close',()=>{this.exchangeName=null;});
     document.querySelectorAll('[data-pool-filter]').forEach(button=>button.addEventListener('click',()=>{
       this.poolFilter=Number(button.dataset.poolFilter);this.renderPool();
     }));
@@ -57,8 +57,9 @@ export class EconomyUI {
     for(const [selector,value] of [['#ticket-balance',state.tickets],['#jade-balance',state.jade],['#farm-jade',state.jade],['#ordinary-balance',state.ordinary],['#advanced-balance',state.advanced],['#shop-tickets',state.tickets],['#farm-produced',state.jadeProduced],['#farm-rate',totalRate(state)]]) set(selector,number(value));
     set('#contract-balance',number(poolProgress(state).contracts));
     const receipt=state.rewardBackfill;
-    $('#reward-backfill-notice').hidden=!receipt?.reviewed&&!receipt?.unrecorded&&!receipt?.uncertain;
-    if(!$('#reward-backfill-notice').hidden){
+    const notice = $('#reward-backfill-notice');
+    if (notice) notice.hidden=!receipt?.reviewed&&!receipt?.unrecorded&&!receipt?.uncertain;
+    if(notice && !notice.hidden){
       set('#reward-backfill-title',receipt.ordinary||receipt.advanced?'历史凭证奖励已补发':'历史凭证奖励已核对');
       set('#reward-backfill-details',`已核对 ${receipt.reviewed} 条抽卡记录，补发普通凭证 ${number(receipt.ordinary)}、高级凭证 ${number(receipt.advanced)}。已保存领取标记，不会重复补发。${receipt.unrecorded?`另有 ${receipt.unrecorded} 次抽卡记录未留存，无法核算。`:''}${receipt.uncertain?'部分旧记录缺少兑换顺序，按可确认的最低应得奖励补发。':''}`);
     }
@@ -68,7 +69,7 @@ export class EconomyUI {
     for(const [count,selector] of [[1,'#single-cost'],[10,'#ten-cost']]) {
       const cost=drawCost(state,count);
       set(selector,this.costText(cost));
-      $(selector).classList.toggle('cost-insufficient',cost.jade>state.jade);
+      $(selector)?.classList.toggle('cost-insufficient',cost.jade>state.jade);
     }
   }
   costText(cost) { return [cost.tickets?`凭证 × ${cost.tickets}`:'',cost.jade?`合成玉 × ${number(cost.jade)}`:''].filter(Boolean).join(' ＋ '); }
@@ -108,7 +109,9 @@ export class EconomyUI {
   }
   renderShop() {
     const state=this.getState();this.updateBalances();
-    for(const offer of shopOffers) $(`#${offer.id}-offers`).innerHTML=`<article class="shop-card ${offer.id}"><span class="eyebrow">${offer.label}兑换</span><div class="shop-ticket" aria-hidden="true">▱</div><h3>寻访凭证 <small>× 1</small></h3><p>把一次机会，握在手里</p><strong>${offer.cost}<small> ${offer.label}</small></strong><div class="shop-buy-actions"><button class="solid-button" data-buy="${offer.id}" data-quantity="1" ${state[offer.currency]<offer.cost?'disabled':''}>兑换 1 张</button><button data-buy="${offer.id}" data-quantity="10" ${state[offer.currency]<offer.cost*10?'disabled':''}>兑换 10 张 · ${offer.cost*10} 凭证</button></div></article>`;
+    for (const currency of ['ordinary','advanced']) {
+      $(`#${currency}-offers`).innerHTML = shopOffers.filter(offer=>offer.currency===currency).map(offer=>`<article class="shop-card ${offer.id}"><span class="eyebrow">${offer.label}兑换</span><div class="shop-ticket" aria-hidden="true">▱</div><h3>寻访凭证 <small>× 1</small></h3><p>把一次机会，握在手里</p><strong>${offer.cost}<small> ${offer.label}</small></strong><div class="shop-buy-actions"><button class="solid-button" data-buy="${offer.id}" data-quantity="1" ${state[offer.currency]<offer.cost?'disabled':''}>兑换 1 张</button><button data-buy="${offer.id}" data-quantity="10" ${state[offer.currency]<offer.cost*10?'disabled':''}>兑换 10 张 · ${offer.cost*10} 凭证</button></div></article>`).join('');
+    }
     $('#contract-offers').innerHTML=poolOperators().filter(x=>x.stars===6).map(item=>`<article class="contract-operator">${this.operatorCard(item,roster.indexOf(item))}<div class="contract-exchange-footer"><span>300 <small>寻访数据契约</small></span><button class="solid-button" data-exchange="${roster.indexOf(item)}" ${poolProgress(state).contracts<300?'disabled':''}>兑换干员</button></div></article>`).join('');
   }
   openExchange(index) {

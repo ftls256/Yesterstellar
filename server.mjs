@@ -12,4 +12,4 @@ http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': ({ '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon' })[extname(path)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
     res.end(file);
   } catch { res.writeHead(404); res.end('未找到页面'); }
-}).listen(port, '0.0.0.0', () => console.log(`Gachamu: http://localhost:${port}`));
+}).listen(port, '0.0.0.0', () => console.log(`YesterStellar: http://localhost:${port}`));

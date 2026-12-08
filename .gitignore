@@ -12,3 +12,6 @@ npm-debug.log*
 .trae-html-share-packages/
 .env
 .env.*
+
+# local verification scripts
+.verify-layout-*.mjs

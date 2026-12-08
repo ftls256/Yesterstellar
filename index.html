@@ -1,61 +1,48 @@
 <!doctype html>
-<html lang="zh-CN">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#f5f5f7"><title>Gachamu · 棍母寻访</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Crect width='60' height='60' rx='14' fill='%23d9f36b'/%3E%3Ctext x='10' y='43' font-size='40' font-weight='bold'%3EG%3C/text%3E%3C/svg%3E"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="apple.css"></head>
+<html lang="zh-CN" data-page="home">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="navigation.js"></script>
+<title>YesterStellar · 昨日星河</title>
+<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="topbar.css">
+<link rel="stylesheet" href="settings.css"><link rel="stylesheet" href="cheat.css">
+<link rel="stylesheet" href="viewport.css"></head>
 <body>
-<aside class="sidebar">
- <a class="brand" href="./"><span class="brand-symbol">G<span>✦</span></span><span>GACHAMU<small>棍母寻访终端</small></span></a>
- <div class="side-caption">在噪声深处，听见彼此</div>
- <nav><button class="nav-item active" data-view="gacha"><span>◈</span> 干员寻访 <i>01</i></button><button class="nav-item" data-view="farm"><span>◇</span> 共鸣工坊 <i>02</i></button><button class="nav-item" data-view="shop"><span>▱</span> 凭证商店 <i>03</i></button><button class="nav-item" data-view="collection"><span>▧</span> 棍母图鉴 <i id="nav-count">00</i></button><button class="nav-item" data-view="history"><span>◷</span> 寻访记录 <i>↗</i></button></nav>
- <div class="sidebar-bottom"><div class="signal"><span></span> 寻访网络已连接</div><div class="side-grid"></div><p>所有的频率，<br>终会在此相遇。</p><div class="version">棍母计划 <span>终端 / 001</span></div></div>
-</aside>
-<div class="app-shell">
- <header class="topbar"><div class="breadcrumb">棍母计划 <span>/</span> <b id="page-name">干员寻访</b></div><div class="top-actions"><button class="resource resource-link" data-view="shop" title="前往凭证商店"><span class="ticket-icon">▱</span><span class="resource-name">寻访凭证</span><b id="ticket-balance">20</b></button><button class="resource source resource-link" data-view="farm" title="前往共鸣工坊"><span>◇</span><span class="resource-name">合成玉</span><b id="jade-balance">0</b></button><button class="icon-button" id="sound-btn" title="关闭音效" aria-label="关闭音效">♪</button><div class="avatar">访</div></div></header>
- <main>
-  <div class="page-heading"><div><div class="eyebrow">寻访终端 <span>／</span> 特别行动</div><h1 id="page-title">在回声尽头，与你相遇<span class="heading-dot">.</span></h1></div><button id="rules-btn" class="text-button"><span>ⓘ</span> 寻访规则 <span>↗</span></button></div>
-  <section id="gacha-view">
-   <div class="pool-switcher" aria-label="选择寻访卡池"><button class="limited selected" data-pool="reprise-002" aria-pressed="true"><span>限定寻访</span><b>对位 · 编译</b><small>焰影棍母 · 袁茗茏</small></button><button class="programming" data-pool="java-001" aria-pressed="false"><span>普通寻访</span><b>复调 · 递归</b><small>这是我第二次编曲 · 许馨元</small></button></div>
-   <div class="banner">
-    <div class="banner-grid"></div><div class="banner-top"><span class="pill"><span></span> 限定寻访 · 双声共振</span><span class="banner-no">特别档案 / 002</span></div>
-    <div class="hero-copy"><div class="hero-kicker"><span></span> 对位法 · 编译期</div><h2>对位<br><span>编译</span><span class="title-square">▰</span></h2><div class="hero-line"></div><p>一位在余烬中守望，<br>一位把世界编译成诗。</p><div class="limited-caption"><span>双六星 UP</span><b>★★★★★★</b></div><div class="up-label"><strong>50<small>%</small></strong><span>六星获得时<br>双六星均分概率</span><i>↑</i></div></div>
-    <div class="character-art pair">
-     <figure class="pair-card pair-0" style="--i:0"><div class="pair-frame"><img src="assets/yuan-minglong.png" alt="限定六星袁茗茏立绘"><span class="pair-badge">限定</span></div><figcaption><span class="pair-stars">★★★★★★</span><strong>袁茗茏</strong><small>虚拟机 / 术师</small></figcaption></figure>
-     <figure class="pair-card pair-1" style="--i:1"><div class="pair-frame"><img src="assets/fireshadow.png" alt="六星焰影棍母立绘"><span class="pair-badge">UP</span></div><figcaption><span class="pair-stars">★★★★★★</span><strong>焰影棍母</strong><small>余烬 / 近卫</small></figcaption></figure>
-    </div>
-    <div class="art-coordinate">对位 02 <span>＋</span> 双声已确认</div><div class="banner-bottom"><span>◈ 对位 · 编译 · 限定寻访</span><span>当余烬遇见编译器 ↗</span></div>
-   </div>
-   <div class="banner-selector"><div><span class="slide-number">01 <small>/ 02</small></span><span class="slide-bar"></span><span>对位 · 编译</span></div><span class="pool-status"><span></span> 限定卡池 · 每抽获得一份契约</span></div>
-   <div class="pool-tracking"><div><span>本池累计寻访</span><strong id="pool-draws">0</strong><small>次</small></div><div><span>连续未获得本期 UP</span><strong id="up-misses">0</strong><small id="up-counter-note">次 · 抽到 UP 后归零</small></div><button id="contract-shop-btn"><span>本池寻访数据契约</span><strong id="pool-contracts">0</strong><small> / 300 · 前往兑换 ↗</small></button></div>
-   <div id="standard-up-guarantee" class="standard-up-guarantee" hidden><b>150 抽后六星 UP 保障</b><span id="standard-up-note">连续 150 抽未出 UP 后，下一次获得六星必为「这是我第二次编曲」。</span><small>普通池不发放寻访数据契约，池内六星不能在契约商店兑换。</small></div>
-   <section class="draw-panel"><div class="draw-status"><span class="small-label">共鸣增幅</span><div>已连续 <strong id="pity-count">0</strong> 次未获得六星 <span class="info-dot" title="连续50抽未出六星后，每抽提升2个百分点">ⓘ</span></div><div class="pity-meter"><span id="pity-bar"></span></div><p>当前六星概率 <b id="six-rate">2.00%</b><span id="guarantee-caption">首次十次内必得五星及以上</span></p></div><div class="draw-buttons"><button class="draw-btn single" data-pull="1"><span>寻访一次 <i>↗</i></span><small id="single-cost">凭证 × 1</small></button><button class="draw-btn ten" data-pull="10"><span>寻访十次 <i>↗</i></span><small id="ten-cost">凭证 × 10</small></button></div></section>
-   <div class="spending-note"><span>优先使用寻访凭证，不足部分每抽消耗 600 合成玉。</span><button class="text-button" data-view="farm">前往共鸣工坊 ↗</button></div>
-   <section class="pool-preview"><div class="section-title"><h2>本期相逢 <span>／ 精选档案</span></h2><button class="text-button" id="all-roster-btn">查看全部干员 <span>↗</span></button></div><div class="preview-grid" id="preview-grid"></div></section>
-   <footer><span>✧ 寻访资源均可在游戏内获取，不涉及真实交易</span><span>每一段回响，都值得被珍藏。</span></footer>
-  </section>
-  <section id="farm-view" hidden>
-   <div class="workshop-hero"><div><span class="eyebrow">基地生产 / 共鸣提炼</span><h2>让每一段回响<br>凝结成新的相遇。</h2><p>部署已获得的干员，让余响慢慢凝成合成玉；离线时工坊仍在运转，收益自动入账。</p><span class="workshop-signal">● <span id="farm-status">等待干员入驻</span></span></div><div class="resonator" aria-hidden="true"><span>◇</span><i></i><i></i></div></div>
-   <div class="economy-stats"><div><span>合成玉余额</span><b id="farm-jade">0</b><small>600 合成玉可寻访一次</small></div><div><span>当前总产速</span><b><span id="farm-rate">0</span><em> / 小时</em></b><small id="farm-next">部署干员后开始生产</small></div><div><span>工坊累计产出</span><b id="farm-produced">0</b><small>不足 1 玉的进度自动保留</small></div></div>
-   <div class="section-title"><h2>生产编组 <span>／ 最多部署五名干员</span></h2><button id="staffing-btn" class="solid-button">调整部署 ↗</button></div><div id="deployment-slots" class="deployment-slots"></div>
-   <div class="section-title"><h2>协作档案 <span>／ 共同部署激活双方加成</span></h2></div><div id="collaboration-list" class="collaboration-list"></div><div class="workshop-notes"><h3>工坊手记</h3><p>基础产速（玉 / 小时）：三星 101—135、四星 220—280、五星 480—560、普通六星 900—980。「这是我第二次编曲」为 1,800，始终效率最高。同名干员第 2—6 次获得时，每次升级产速 +5%，第 6 次满级累计 +25%，第 7 次起不再升级。升级与协作加成相乘，已有收藏次数自动计入。指定组合共同部署后，双方在升级后的产速上获得协作加成；每人加成上限 25%，最终产速向下取整。相同干员只能占用一个工位；不足五名也能开工。更换编组前会按原产速结算，产出不会丢失。</p><p>初始赠送 20 张寻访凭证。先去寻访结识干员，再安排他们入驻工坊。</p><button class="text-button" data-view="gacha">前往干员寻访 ↗</button></div>
-  </section>
-  <section id="shop-view" hidden>
-   <div class="shop-intro"><span class="eyebrow">回响循环 / 凭证兑换</span><h2>每一份回响，都有它的归处。</h2><p>三类凭证分别兑换，寻访数据契约仅由对应限定卡池产出。</p><span class="shop-ticket-balance">持有寻访凭证 <b id="shop-tickets">20</b></span></div>
-   <aside id="reward-backfill-notice" class="reward-backfill-notice" hidden><b id="reward-backfill-title"></b><p id="reward-backfill-details"></p></aside><div id="shop-offers" class="shop-departments">
-    <section class="shop-department" aria-labelledby="ordinary-shop-title"><div class="department-heading"><div><span class="eyebrow">凭证交换所 / 01</span><h2 id="ordinary-shop-title">普通凭证商店</h2><p>第 2 次起获得同名干员：三星 +5，四星 +30。</p></div><div class="department-balance"><span>普通凭证</span><b id="ordinary-balance">0</b></div></div><div id="ordinary-offers"></div></section>
-    <section class="shop-department" aria-labelledby="advanced-shop-title"><div class="department-heading"><div><span class="eyebrow">凭证交换所 / 02</span><h2 id="advanced-shop-title">高级凭证商店</h2><p>首次获得任意干员 +1；重复获得五星、六星按次数奖励。</p></div><div class="department-balance"><span>高级凭证</span><b id="advanced-balance">0</b></div></div><div id="advanced-offers"></div></section>
-    <section class="shop-department contract-department" aria-labelledby="contract-shop-title"><div class="department-heading"><div><span class="eyebrow">限定寻访交换所 / 03</span><h2 id="contract-shop-title">寻访数据契约商店</h2><p>对位 · 编译：每次限定寻访获得 1 份，普通卡池不发放。</p></div><div class="department-balance"><span>本池寻访数据契约</span><b id="contract-balance">0</b></div></div><div class="contract-rule"><span>300 份契约，任选本卡池一名六星干员</span><small>含本期限定 · 无兑换次数限制 · 仅扣除本卡池契约</small></div><div id="contract-offers" class="contract-offers"></div></section>
-   </div>
-   <div class="workshop-notes"><h3>兑换说明</h3><p>450 张普通凭证或 10 张高级凭证可兑换 1 张寻访凭证。每次获得干员均按同名干员的累计获得次数发放奖励，抽卡及契约兑换均适用。</p><div class="acquisition-table-wrap"><table class="acquisition-table"><caption>干员获得奖励（每次领取对应档位，不额外叠加）</caption><thead><tr><th>星级</th><th>首次获得</th><th>第 2—6 次</th><th>第 7 次及以后</th></tr></thead><tbody><tr><th>三星</th><td>1 高级</td><td>5 普通</td><td>5 普通</td></tr><tr><th>四星</th><td>1 高级</td><td>30 普通</td><td>30 普通</td></tr><tr><th>五星</th><td>1 高级</td><td>5 高级</td><td>8 高级</td></tr><tr><th>六星</th><td>1 高级</td><td>10 高级</td><td>15 高级</td></tr></tbody></table></div><p>寻访数据契约按限定卡池分别累计。每 300 份可兑换对应池内任意六星；兑换属于直接获得干员，不增加寻访次数，不发放契约，不改变六星保底或未出概率提升干员（UP）的次数。</p><button class="text-button" data-view="gacha">前往干员寻访 ↗</button></div>
-  </section>
-  <section id="collection-view" hidden><div class="collection-toolbar"><p id="collection-summary"></p><div class="filter-buttons"><button class="selected" data-filter="0">全部</button><button data-filter="6">六星</button><button data-filter="5">五星</button><button data-filter="4">四星</button><button data-filter="3">三星</button><button data-filter="2">二星</button><button data-filter="1">一星</button></div></div><div id="collection-grid" class="collection-grid"></div></section>
-  <section id="history-view" hidden><div class="history-toolbar"><p>最近 300 条寻访记录 · 自动保存</p><button id="reset-records-btn" class="reset-records-btn">↺ 重置记录</button></div><div class="history-summary" id="history-summary"></div><div id="history-list"></div></section>
- </main>
-</div>
-<dialog id="rules-dialog"><div class="dialog-heading"><div><span class="eyebrow">寻访终端 / 概率公示</span><h2>每一次共鸣，都有迹可循。</h2></div><button class="close-button" data-close aria-label="关闭">×</button></div><div class="rules-body"><p>本期六星 UP：<b>袁茗茏、焰影棍母</b>。获得六星时必定为其中之一，两者均分概率。</p><div class="rate-grid"><div><b>2%</b><span>★★★★★★</span></div><div><b>8%</b><span>★★★★★</span></div><div><b>50%</b><span>★★★★</span></div><div><b>40%</b><span>★★★</span></div></div><h3>六星保底</h3><p>连续 50 次未获得六星，第 51 次的六星概率提升至 4%，此后每次再增加 2 个百分点，第 99 次必得六星。获得任意六星后，概率重置为 2%。提升的概率按比例扣减其他星级概率。</p><h3>首次寻访保障</h3><p>本卡池首次 10 次寻访内必定获得至少一名五星或六星，单抽与十连共同累计。该保障仅生效一次，并非每次十连必出五星。</p><h3>寻访与档案</h3><p>一星、二星属于稀有度体系，但不加入本寻访池，获取概率为 0%。三至五星的同星级干员等概率出现。本期限定池六星全部为 UP，获得六星时必定为「袁茗茏」或「焰影棍母」，两者均分概率。本池每抽获得 1 份寻访数据契约，300 份可在商店兑换本池任意六星（含限定）。契约仅由限定卡池产出，并按卡池分别累计。</p><p class="rules-note">单抽与十连使用相同概率，十连逐次独立结算。寻访优先扣除凭证，不足部分每抽消耗 600 合成玉。新档案赠送 20 张寻访凭证，可在共鸣工坊生产合成玉，在凭证商店兑换寻访凭证。档案保存在当前浏览器，保留最近 300 条记录；不涉及真实交易。</p><a href="https://ak.hypergryph.com/news/2024021707.html" target="_blank" rel="noopener noreferrer">保底机制参考：明日方舟官方寻访公告 ↗</a></div></dialog>
-<dialog id="result-dialog"><button class="close-button result-close" data-close aria-label="关闭结果">×</button><div id="result-content"></div><div class="result-actions"><button class="text-button" data-close>返回寻访</button><button id="again-btn" class="again-btn">再次寻访 ↗</button></div></dialog>
-<div id="toast" class="toast" role="status"></div>
-<dialog id="pool-dialog" aria-labelledby="pool-title"><div class="dialog-heading"><div><span class="eyebrow">对位 · 编译 / 卡池名单</span><h2 id="pool-title">本期可获得干员</h2></div><button class="close-button" data-close aria-label="关闭卡池名单">×</button></div><p class="modal-description">共 24 名干员。六星降临时必定为本期 UP「袁茗茏、焰影棍母」，两者均分概率。一星、二星不加入本卡池。</p><div class="filter-buttons pool-filters"><button class="selected" data-pool-filter="0">全部</button><button data-pool-filter="6">六星</button><button data-pool-filter="5">五星</button><button data-pool-filter="4">四星</button><button data-pool-filter="3">三星</button></div><div id="pool-list" class="pool-list"></div></dialog>
-<dialog id="staff-dialog" aria-labelledby="staff-title"><div class="dialog-heading"><div><span class="eyebrow">共鸣工坊 / 编组管理</span><h2 id="staff-title">选择生产干员</h2></div><button class="close-button" data-close aria-label="取消部署">×</button></div><div class="staff-toolbar"><p>按升级后单人产速排序，勾选后预览协作加成。</p><b id="staff-count">0 / 5</b></div><div class="staff-production-preview">预计总产速 <b id="staff-preview-rate">0</b> 玉 / 小时</div><div id="staff-list" class="staff-list"></div><div class="staff-actions"><button class="text-button" data-close>取消</button><button id="auto-staff-btn" class="text-button">选择单人最快五名</button><button id="save-staff-btn" class="solid-button">保存部署</button></div></dialog>
-<dialog id="reset-dialog" aria-labelledby="reset-title"><div class="dialog-heading"><div><span class="eyebrow">寻访档案 / 数据管理</span><h2 id="reset-title">重置寻访记录</h2></div><button class="close-button" data-close aria-label="取消重置">×</button></div><form id="reset-form"><p class="reset-description">选择重置范围。确认后无法恢复，请谨慎选择。</p><label class="reset-option"><input type="radio" name="reset-mode" value="history" checked><span><b>仅清空寻访记录</b><small>清空历史列表；保留资源、工坊编组、累计抽数、干员收藏与所有保底进度。</small></span></label><label class="reset-option"><input type="radio" name="reset-mode" value="all"><span><b>全部重新开始</b><small>清空记录、收藏、工坊与所有资源，重新赠送 20 张寻访凭证，恢复首次十抽保障。仅保留音效设置。</small></span></label><div class="reset-actions"><button type="button" class="text-button" data-close autofocus>取消，保留数据</button><button type="submit" class="reset-confirm">确认清空记录</button></div></form></dialog>
-<dialog id="exchange-dialog" aria-labelledby="exchange-title"><div class="dialog-heading"><div><span class="eyebrow">对位 · 编译 / 契约兑换</span><h2 id="exchange-title">确认兑换六星干员</h2></div><button class="close-button" data-close aria-label="取消兑换">×</button></div><div id="exchange-preview"></div><p class="modal-description">消耗本池 300 份寻访数据契约，直接获得该干员。兑换不改变未出 UP 次数及六星保底。</p><div class="reset-actions"><button class="text-button" data-close>取消</button><button id="confirm-exchange-btn" class="solid-button">确认兑换 · 300 契约</button></div></dialog>
-<script type="module" src="app.js"></script>
-</body></html>
+<div id="loader"><progress aria-label="正在加载游戏" max="1" value="0"></progress></div>
+<main inert>
+<section id="menu" aria-label="主界面">
+<img src="assets/yuan-minglong.png" alt="袁茗茏">
+<nav aria-label="主菜单">
+<button disabled>战斗</button><div class="menu-pair"><a href="recruitment.html">寻访 <span aria-hidden="true">↗</span></a><a href="upgrade.html">卡牌提升 <span aria-hidden="true">↗</span></a></div><a href="shop.html">凭证商店 <span aria-hidden="true">↗</span></a><button disabled>牌组</button>
+<div class="menu-footer"><button id="exit" type="button">退出</button><button type="button" class="settings-button">设置</button></div>
+</nav>
+</section>
+<section id="opening">
+<h1><strong>YesterStellar</strong><small>昨日星河</small></h1>
+<a id="start" href="#menu">Touch To Start</a>
+</section>
+</main>
+<script>
+const bar = document.querySelector('progress');
+let ready = false;
+document.querySelector('#menu img').decode().catch(() => {}).finally(() => { ready = true; });
+requestAnimationFrame(start => {
+  function advance(now) {
+    bar.value = Math.min((now - start) / 150, ready ? 1 : 0.9);
+    if (bar.value < 1) {
+      requestAnimationFrame(advance);
+      return;
+    }
+    requestAnimationFrame(() => {
+      document.querySelector('#loader').hidden = true;
+      document.querySelector('main').inert = false;
+    });
+  }
+  advance(start);
+});
+</script>
+<script type="module" src="home.js"></script>
+</body>
+</html>

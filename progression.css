@@ -1,0 +1,17 @@
+.upgrade-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:20px}
+.upgrade-card{position:relative;overflow:hidden;text-align:left;border:1px solid #ffffff60;border-radius:18px;background:#f4f5f0;cursor:pointer;box-shadow:0 8px 24px #152a2310;transition:transform .18s;padding:0 0 20px;color:#243630}
+.upgrade-card:hover{transform:translateY(-5px)}
+.upgrade-card img{width:100%;height:240px;object-fit:contain;background:linear-gradient(145deg,#d9e6e4,#f4f5ed)}
+.upgrade-card strong,.character-stars{display:block;margin:12px 40px 0 15px}
+.character-stars{color:#9a793a;font-size:13px}
+.breakthrough-badge{position:absolute;right:10px;bottom:12px;display:grid;place-items:center;width:30px;height:30px;background:#263d36;color:#e5f5c2;border-radius:8px;font-weight:800}
+.character-dialog{width:min(1000px,94vw);max-width:1000px;padding:0;border:1px solid #c5d1c8;border-radius:22px;background:#f0f3ed;color:#253c35}
+.character-close{position:absolute;right:18px;top:14px;z-index:1;border:0;border-radius:50%;width:36px;height:36px;background:#ffffffcc;font-size:25px;cursor:pointer}
+.character-layout{display:grid;grid-template-columns:1fr 1fr;min-height:550px}
+.upgrade-detail-art{width:100%;height:100%;max-height:75vh;object-fit:contain;align-self:center;background:radial-gradient(ellipse,#ceded4,transparent 70%)}
+.character-info{padding:70px 40px 40px}.character-info h2{font-size:30px;margin:15px 0}.english-name{color:#687c73}.character-level{margin:35px 0;font-size:20px}.character-level strong{font-size:36px;margin-left:20px}
+.breakthrough-entry{width:100%;display:flex;justify-content:space-between;gap:15px;padding:20px;border:1px solid #b6c7ba;border-radius:12px;background:#dde9cf;font:inherit;cursor:pointer}
+.skill-slots{display:flex;gap:15px}.skill-slots div{height:75px;flex:1;border:1px dashed #a5b7aa;border-radius:10px;background:#e3e9e0}
+.breakthrough-panel{padding:60px 40px}.breakthrough-steps{display:flex;gap:12px;margin:35px 0}.breakthrough-steps span{width:50px;height:50px;display:grid;place-items:center;border:1px solid #a7bbac;border-radius:12px}.breakthrough-steps .complete{background:#334b3c;color:#e2f59f}.breakthrough-panel .solid-button{margin-top:20px}
+.token-exchange-row{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px 0;border-bottom:1px solid #b9c7bb}.token-exchange-row p{margin:6px 0}.token-exchange-row button{flex-shrink:0}
+@media(max-width:600px){.character-layout{grid-template-columns:1fr}.upgrade-detail-art{height:32vh}.character-info{padding:25px}.token-exchange-row{align-items:flex-start;flex-direction:column}.breakthrough-panel{padding:55px 20px}}

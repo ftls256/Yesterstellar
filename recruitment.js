@@ -22,7 +22,7 @@ export class RecruitmentSequence {
         <div class="cards-scene"><div class="cards-heading"><span>共鸣档案 / 已接入</span><h2>新的回响，等待揭晓。</h2><p>点击背面卡牌，聆听下一段旋律。</p></div><div class="card-fan"></div></div>
         <div class="reveal-scene" aria-live="polite"><div class="reveal-halo"></div><div class="reveal-art"></div><div class="reveal-detail"><div class="reveal-stars"></div><div class="reveal-identity"></div></div><div class="reveal-footer"><span class="reveal-counter"></span><button class="reveal-next">揭晓下一张 ↗</button></div></div>
         <div class="recruit-sparks" aria-hidden="true"></div>
-        <header class="recruit-top"><span>棍母计划 <i>/</i> 共鸣接入</span><button class="recruit-skip">跳过动画 ↗</button></header>
+        <header class="recruit-top"><span>昨日星河 <i>/</i> 共鸣接入</span><button class="recruit-skip">跳过动画 ↗</button></header>
         <div class="recruit-status" role="status" aria-live="polite"></div>
       </div>`;
     document.body.append(this.dialog);
@@ -52,7 +52,7 @@ export class RecruitmentSequence {
     this.lastPhase = null;
     this.source = source;
     this.dialog.setAttribute('aria-label',source === 'exchange' ? '契约兑换干员揭晓' : '共鸣寻访揭晓');
-    this.$('.recruit-top>span').innerHTML = source === 'exchange' ? '棍母计划 <i>/</i> 契约兑换' : '棍母计划 <i>/</i> 共鸣接入';
+    this.$('.recruit-top>span').innerHTML = source === 'exchange' ? '昨日星河 <i>/</i> 契约兑换' : '昨日星河 <i>/</i> 共鸣接入';
     this.$('.recruit-sparks').replaceChildren();
     this.$('.card-fan').replaceChildren();
     this.flow.start(results, { revealOnly });

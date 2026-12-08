@@ -1,0 +1,151 @@
+/* Shared palette and surfaces for the game screens. */
+:root {
+  color-scheme:dark;
+  --ink:#edf1df; --muted:#b2c2b9; --subtle:#93a99e;
+  --paper:#101d20; --surface:#243636; --surface-2:#1a2d2e;
+  --line:#465e55; --line-strong:#84958a;
+  --lime:#dbf49c; --lime-deep:#dbf49c; --blue:#dbf49c; --gold:#e0c78c;
+  --font:Inter,"Microsoft YaHei",sans-serif;
+  --shadow-sm:0 8px 24px #0002; --shadow-md:0 20px 60px #0004;
+}
+body {min-height:100svh;background:radial-gradient(ellipse at 45% 20%,#324746,transparent 70%) fixed,#101d20;color:var(--ink);font-family:var(--font)}
+a {color:var(--lime)}
+.sidebar {background:#152627ed;border-color:var(--line);box-shadow:none}
+.brand,.brand-symbol {color:var(--lime)}
+.brand small,.side-caption,.version,.signal,.sidebar-bottom p {color:var(--muted)}
+.brand {font-size:15px;letter-spacing:-.5px}
+.nav-item {border:1px solid transparent;border-radius:6px;color:var(--muted);transition:transform .18s,background .18s}
+.nav-item:hover,.nav-item:not(.active):hover {background:#2b4240;color:var(--ink);transform:translateX(3px)}
+.nav-item.active {background:var(--lime);color:#162622;border-color:var(--lime);box-shadow:none}
+.nav-item.active>span,.nav-item.active>i {color:#32432c}
+.topbar {background:#152627ed;border-color:var(--line);gap:16px;flex-wrap:wrap;height:auto;min-height:84px;padding-top:14px;padding-bottom:14px}
+.return-home,.upgrade-header>a {display:inline-flex;align-items:center;flex-shrink:0;border:1px solid #84958a;border-left:3px solid var(--lime);border-radius:5px;background:#243636;padding:12px 16px;color:var(--lime);font-weight:600;transition:transform .18s}
+.return-home:hover,.upgrade-header>a:hover {transform:scale(1.035);background:#304943}
+.breadcrumb {margin-right:auto}
+.top-actions .resource,.icon-button,.avatar {background:#2b4140;color:var(--ink);border-color:var(--line)}
+.top-actions .resource:hover,.icon-button:hover {background:#37504b;color:var(--lime)}
+.top-actions .resource b,.top-actions .resource>span,.top-actions .resource>.resource-name {color:var(--ink)}
+h1,h2,h3,.section-title h2,.hero-copy h2,.up-label strong {color:var(--ink)}
+.hero-copy h2>span:not(.title-square),.heading-dot {color:var(--lime)}
+.eyebrow,.hero-kicker,.hero-copy p,.up-label>span,.banner-no,.art-coordinate,.banner-selector,.pool-status {color:var(--muted)}
+.pool-switcher button {background:#243636;border:1px solid var(--line);color:var(--ink);border-radius:6px;transition:transform .18s}
+.pool-switcher button:hover {transform:translateY(-2px)}
+.pool-switcher button.selected,.pool-switcher button[data-pool="java-001"].selected {background:var(--lime);border-color:var(--lime);color:#162622}
+.pool-switcher button>span,.pool-switcher button>small {color:var(--muted)}
+.pool-switcher button.selected>span,.pool-switcher button.selected>small {color:#3e5138}
+.banner,.banner.programming {background:linear-gradient(120deg,#1b302f,#30463e);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-sm)}
+.banner-grid {opacity:.12}
+.pill {background:#243636;color:var(--lime);border-color:var(--line)}
+.banner-bottom {background:#182c2ce6;border-color:var(--line);color:var(--ink)}
+.banner-bottom span:last-child {color:var(--muted)}
+.pair-card,.pair-frame {background:linear-gradient(150deg,#3c5047,#1e3434);border-color:#728775;box-shadow:var(--shadow-sm)}
+.pair-card figcaption {background:#203632eb;border-color:var(--line)}
+.pair-card figcaption strong {color:var(--ink)}
+.pair-card figcaption small {color:var(--muted)}
+.pair-badge {background:var(--lime);color:#162622}
+.pool-tracking>div,.pool-tracking>button,.standard-up-guarantee,.draw-panel,.workshop-hero,.economy-stats>div,.shop-department,.contract-rule {background:#203535;color:var(--ink);border-color:var(--line);box-shadow:none}
+.pool-tracking strong,.pool-tracking>button strong,.draw-status strong,.draw-status b,.department-balance>b,.economy-stats b {color:var(--lime)}
+.pool-tracking span,.pool-tracking small,.draw-status p,.draw-status .small-label,.draw-status>div,.economy-stats>div>span,.economy-stats small {color:var(--muted)}
+.draw-btn,.solid-button,.again-btn {background:var(--lime);color:#162622;border:1px solid var(--lime);border-radius:6px;box-shadow:none;transition:transform .18s,background .18s}
+.draw-btn.single {background:#2c4240;color:var(--ink);border-color:#84958a}
+.draw-btn:hover,.solid-button:hover,.again-btn:hover {background:#ecffb5;color:#162622;transform:translateY(-2px)}
+.draw-btn.single:hover {background:#39544d;color:var(--ink)}
+.draw-btn small,.draw-btn.ten small {color:inherit;opacity:.75}
+button:disabled {opacity:.5;cursor:default}
+.text-button,.spending-note,.spending-note .text-button,.empty-state,.collection-toolbar p,.history-toolbar p {color:var(--muted)}
+.preview-card,.collection-card,.history-row,.deployment-card,.shop-card,.shop-card.advanced,.contract-operator,.operator-preview,.pool-operator,.staff-option,.collaboration-card,.reward-backfill-notice {background:#243636;border-color:var(--line);color:var(--ink);box-shadow:var(--shadow-sm)}
+.preview-card h3,.collection-card h3,.deployment-card h3,.operator-info h3,.shop-card h3,.collaboration-card b {color:var(--ink)}
+.preview-card p,.collection-card p,.operator-info p,.deployment-card .work-status,.production-level,.shop-card p,.shop-card>strong small,.department-heading p,.department-balance>span,.contract-rule small,.workshop-notes p,.workshop-notes h3,.collaboration-card p {color:var(--muted)}
+.collection-portrait,.preview-portrait,.mini-portrait,.portrait-0,.portrait-1,.portrait-2,.portrait-3 {background:linear-gradient(135deg,#3b5146,#243638)}
+.contract-exchange-footer,.contract-department .contract-rule {background:#1a2e2d;border-color:var(--line);color:var(--lime)}
+.shop-department .shop-card,.shop-department .shop-card.advanced {background:#243636;border-color:var(--line)}
+.filter-buttons button,.pool-filters button,.reset-records-btn {background:#243636;color:var(--muted);border-color:var(--line)}
+.filter-buttons button.selected,.pool-filters button.selected {background:var(--lime);color:#162622}
+.workshop-notes,.department-heading,.token-exchange-row,.upgrade-header {border-color:var(--line)}
+.acquisition-table,.acquisition-table caption {color:var(--muted)}
+.acquisition-table th,.acquisition-table td {border-color:var(--line)}
+.acquisition-table thead {background:#30483f;color:var(--ink)}
+.acquisition-table tbody {background:#203535}
+.upgrade-card {border-color:#62796b;border-radius:8px;background:#243636;color:var(--ink);box-shadow:var(--shadow-sm)}
+.upgrade-card img {background:linear-gradient(145deg,#354b43,#1d3031)}
+.upgrade-card:hover {border-color:var(--lime);transform:translateY(-5px) scale(1.015)}
+.character-stars {color:var(--gold)}
+.breakthrough-badge {background:var(--lime);color:#162622;border-radius:4px}
+.upgrade-header {border-color:var(--line)}
+.upgrade-header>a {padding:12px 16px}
+dialog,.character-dialog {background:#203535;color:var(--ink);border:1px solid #6b8274;border-radius:12px;box-shadow:var(--shadow-md)}
+dialog::backdrop {background:#061313bb;backdrop-filter:blur(12px)}
+.character-info h2,.dialog-heading h2,.breakthrough-panel h2 {color:var(--ink)}
+.upgrade-detail-art {background:radial-gradient(ellipse,#3b5146,transparent 70%)}
+.english-name,.modal-description,.rules-body,.rules-body p {color:var(--muted)}
+.character-close,.close-button {background:#344c46;color:var(--ink)}
+.breakthrough-entry {background:#344c3b;color:var(--lime);border-color:#718767;border-radius:6px}
+.skill-slots div {background:#263e38;border-color:#718476;border-radius:6px}
+.breakthrough-steps span {border-color:#718476}
+.breakthrough-steps .complete {background:var(--lime);color:#162622}
+.rate-grid>div,.reset-option,.reset-option:has(input:checked),.staff-production-preview {background:#2b423b;color:var(--ink);border-color:var(--line)}
+.result-heading,.result-heading strong,.single-result h2 {color:var(--ink)}
+.result-card,.single-result {background:#243636;border-color:var(--line)}
+#toast,.dialog-toast {background:#dbf49c;color:#162622}
+@media(max-width:680px) {
+  .topbar {position:relative;align-items:center;gap:12px}
+  .return-home {font-size:12px;padding:9px 12px}
+  .topbar .top-actions {width:100%;justify-content:flex-start;flex-wrap:wrap}
+  .sidebar .brand {color:var(--lime)}
+}
+@media(prefers-reduced-motion:reduce) {
+  .nav-item,.return-home,.upgrade-card,.draw-btn,.solid-button {transition:none}
+}
+/* Retire the previous glass gradients on the shared game surfaces. */
+:root {--lg-fill:#243636;--lg-stroke:#465e55;--lg-sheen:linear-gradient(#243636,#243636);--lg-glow:linear-gradient(transparent,transparent);--lg-caustic:linear-gradient(transparent,transparent);--lg-shadow:0 8px 24px #0002}
+html {background:#101d20}
+dialog:not(#result-dialog):not(#cheat-dialog) {background:#203535;border:1px solid #6b8274;box-shadow:var(--shadow-md)}
+.banner::before {background:linear-gradient(118deg,#b6d39209,transparent 45%)}
+.programming-banner {background:linear-gradient(120deg,#1b302f,#30463e);border-color:var(--line)}
+.pool-switcher button.selected>b,.pool-switcher button.programming.selected>b {color:#162622}
+.pool-switcher button.programming.selected>span,.pool-switcher button.programming.selected>small {color:#3e5138}
+.draw-btn.ten,.again-btn {background:#dbf49c;color:#162622;border:1px solid #dbf49c;box-shadow:none}
+.draw-btn.ten:hover {background:#ecffb5}
+.pair-card.pair-0 .pair-badge,.pair-card.pair-1 .pair-badge {color:#162622}
+.limited-caption>span {background:#dbf49c;color:#162622}
+.history-summary,#history-list,.pool-tracking {background:#203535;border-color:var(--line)}
+/* Full-width recruitment and independent shop pages. */
+.recruitment-page .app-shell {margin-left:0}
+.recruitment-page .app-shell>main,.shop-page-content {width:min(1480px,100%);margin-inline:auto;padding:32px clamp(16px,4vw,60px) 50px}
+.shop-page .top-actions {margin-left:auto;display:flex;gap:12px}
+.recruitment-page .draw-status {min-width:0}
+.draw-status-heading {display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:12px}
+.draw-status-heading .small-label {margin:0}
+.history-entry {border:1px solid #84958a;border-left:3px solid #dbf49c;border-radius:5px;background:#2c4240;color:#dbf49c;font:600 12px Inter,"Microsoft YaHei",sans-serif;padding:9px 13px;white-space:nowrap;transition:transform .18s}
+.history-entry:hover {transform:scale(1.04);background:#39544d}
+.top-actions .resource .resource-plus {display:inline-grid;place-items:center;margin-left:6px;padding-left:9px;border-left:1px solid #718677;font-size:19px;line-height:1;color:#dbf49c}
+.recruitment-page .history-toolbar {flex-wrap:wrap}
+.recruitment-page .history-toolbar p {margin-right:auto}
+.recruitment-page #farm-view>.text-button {margin-bottom:20px}
+@media(max-width:680px){
+ .recruitment-page .app-shell {padding-bottom:0}
+ .recruitment-page .topbar,.shop-page .topbar {padding:14px 16px}
+ .shop-page .top-actions {margin-left:0;width:100%;flex-wrap:wrap}
+ .draw-status-heading {gap:10px}
+ .history-entry {font-size:11px;padding:8px 10px}
+ .shop-page-content {padding-top:24px}
+}
+.token-confirm-dialog{width:min(760px,94vw);max-height:85svh;padding:28px}
+.token-preview-list{max-height:48svh;overflow:auto;overscroll-behavior:contain}
+.token-preview-summary{color:var(--lime);line-height:1.8;margin:24px 0}
+.token-confirm-dialog .dialog-heading{position:relative;padding-right:34px}
+.token-confirm-dialog .token-exchange-row b{white-space:nowrap}
+/* The history shortcut sits directly above the six-star progress meter. */
+.pity-history-controls {display:flex;justify-content:flex-start;margin:12px 0 8px}
+.pity-history-controls .history-entry {padding:7px 12px}
+#history-dialog {width:min(900px,94vw);max-height:88svh;padding:28px;overflow:auto}
+#history-dialog .dialog-heading {position:relative;padding-right:40px;margin-bottom:20px}
+#history-dialog .history-toolbar {display:flex;align-items:center;justify-content:space-between;gap:12px}
+#history-dialog #history-list {max-height:48svh;overflow:auto;overscroll-behavior:contain}
+.history-pagination {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;padding-top:15px;border-top:1px solid var(--line)}
+.history-pagination button {border:1px solid #718677;border-radius:5px;background:#2c4240;padding:10px 14px;color:var(--lime);white-space:nowrap}
+#history-page-status {color:var(--muted);font-size:12px;text-align:center}
+@media(max-width:600px){#history-dialog{padding:22px 16px}.history-pagination{gap:8px}.history-pagination button{padding:8px;font-size:11px}#history-page-status{font-size:10px}#history-dialog .history-toolbar{flex-wrap:wrap}#history-dialog .history-row{gap:7px}#history-dialog .history-row time{font-size:9px}}
+#history-dialog[open] {display:flex;flex-direction:column;overflow:hidden}
+#history-dialog .dialog-heading,#history-dialog .history-toolbar,#history-dialog #history-summary,#history-dialog .history-pagination {flex-shrink:0}
+#history-dialog #history-list {min-height:0;flex:1 1 auto}

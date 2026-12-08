@@ -1,3 +1,4 @@
+import {normalizePlayer} from './player.js';
 import { roster, initialState, pull, acquisitionReward, CURRENT_POOL, STANDARD_POOL, activePool, poolOperators, poolProgress, emptyPoolProgress, acquireOperator } from './gacha.js';
 import { backfillRewards } from './reward-backfill.js';
 
@@ -34,6 +35,17 @@ export function restoreState(saved, now = Date.now()) {
   if (!saved || !integer(saved.total) || !integer(saved.pity) || saved.pity > 98 || !saved.collection || typeof saved.collection !== 'object' || Array.isArray(saved.collection) || !Array.isArray(saved.history)) return state;
   Object.assign(state, saved);
   state.collection = Object.fromEntries(roster.filter(x => integer(saved.collection[x.name]) && saved.collection[x.name] > 0).map(x=>[x.name,saved.collection[x.name]]));
+  state.player = normalizePlayer(saved.player,state.collection);
+  state.sound = typeof saved.sound === 'boolean' ? saved.sound : true;
+  state.breakthroughs = {};
+  state.exchangedTokens = {};
+  for (const item of roster) {
+    const duplicates = Math.max(0, (state.collection[item.name] || 0) - 1);
+    const level = saved.breakthroughs?.[item.name];
+    state.breakthroughs[item.name] = integer(level) ? Math.min(5, duplicates, level) : 0;
+    const exchanged = saved.exchangedTokens?.[item.name];
+    state.exchangedTokens[item.name] = state.breakthroughs[item.name] === 5 && integer(exchanged) ? Math.min(duplicates - 5, exchanged) : 0;
+  }
   state.history = saved.history.filter(x=>roster.some(item=>item.name===x.name)).slice(0,300);
   state.poolProgress = {};
   if (saved.poolProgress && typeof saved.poolProgress === 'object' && !Array.isArray(saved.poolProgress)) {

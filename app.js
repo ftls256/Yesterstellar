@@ -1,4 +1,6 @@
-import { roster, initialState, sixRate, resetProgress, poolProgress, activePool, poolPity, poolFirstGuarantee, operatorPortrait, POOLS } from './gacha.js';
+import {GameTopbar} from './topbar.js';
+import {playTone} from './audio.js';
+import { roster, initialState, sixRate, poolProgress, activePool, poolPity, poolFirstGuarantee, operatorPortrait, POOLS } from './gacha.js';
 import { RecruitmentSequence } from './recruitment.js';
 import { restoreState, settleProduction, paidDraw, drawCost } from './economy.js';
 import { EconomyUI } from './economy-ui.js';
@@ -25,12 +27,13 @@ try {
 } catch {}
 const accent = stars => ({ 6:'#d6b56e',5:'#cc9b68',4:'#b8a4de',3:'#91b9d5' })[stars];
 const stars = n => '★'.repeat(n);
-let activeFilter = 0;
 let lastCount = 1;
+let historyPage = 0;
+const HISTORY_PAGE_SIZE = 10;
 let pendingResults;
 let pendingSource = 'draw';
 let busy = false;
-let audioContext;
+let topbar;
 let economyUI;
 let poolUI;
 let cheatUI;
@@ -53,68 +56,40 @@ function formatDuration(ms) {
   if (hours) return `${hours} 小时 ${minutes} 分钟`;
   return `${minutes} 分钟`;
 }
-function tone(highest) {
-  if (!state.sound) return;
-  try {
-    audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
-    audioContext.resume();
-    const notes = highest === 6 ? [261.63,329.63,392,523.25,659.25] : [261.63,329.63,392];
-    notes.forEach((frequency,i) => {
-      const osc = audioContext.createOscillator(); const gain = audioContext.createGain();
-      osc.type = 'sine'; osc.frequency.value = frequency;
-      gain.gain.setValueAtTime(0,audioContext.currentTime + i * .12);
-      gain.gain.linearRampToValueAtTime(.08,audioContext.currentTime + i * .12 + .02);
-      gain.gain.exponentialRampToValueAtTime(.001,audioContext.currentTime + i * .12 + .7);
-      osc.connect(gain); gain.connect(audioContext.destination);
-      osc.start(audioContext.currentTime + i * .12); osc.stop(audioContext.currentTime + i * .12 + .8);
-    });
-  } catch {}
-}
+const tone = highest => playTone(highest,state.sound);
 function update() {
+  topbar?.update();
   economyUI?.updateBalances();
   cheatUI?.refresh();
   const pool=activePool(state),progress=poolProgress(state,pool),pity=poolPity(state,pool);
-  setText('#pool-draws',progress.pulls.toLocaleString('zh-CN'));
-  setText('#up-misses',(progress.withoutUpExact?'':'≥ ')+progress.withoutUp.toLocaleString('zh-CN'));
-  setText('#up-counter-note',progress.withoutUpExact?'次 · 抽到 UP 后归零':'次 · 旧记录仅能核实此下限');
-  setText('#pool-contracts',progress.contracts.toLocaleString('zh-CN'));
   setText('#pity-count',pity);
   setText('#six-rate',(sixRate(pity) * 100).toFixed(2) + '%');
   setWidth('#pity-bar',Math.min(100,pity / 50 * 100) + '%');
   setText('#guarantee-caption',poolFirstGuarantee(state,pool) ? '首次五星及以上保障已达成' : `本池再寻访 ${Math.max(1,10-progress.pulls)} 次内必得五星及以上`);
-  const standardUp=pool.upNames[0]||'本期 UP';
-  setText('#standard-up-note',progress.withoutUp>=150?`UP 保障已激活：下一次获得六星时必为「${standardUp}」。`:`再累计 ${Math.max(0,150-progress.withoutUp)} 次未出 UP 后，下一次获得六星必为「${standardUp}」。`);
-  setText('#nav-count',String(Object.keys(state.collection).length).padStart(2,'0'));
-  setText('#sound-btn',state.sound ? '♪' : '♩');
-  const soundTitle = state.sound ? '关闭音效' : '开启音效';
-  const soundBtn = $('#sound-btn');
-  if (soundBtn.title !== soundTitle) soundBtn.title = soundTitle;
-  if (soundBtn.getAttribute('aria-label') !== soundTitle) soundBtn.setAttribute('aria-label', soundTitle);
-  if (soundBtn.getAttribute('aria-pressed') !== String(state.sound)) soundBtn.setAttribute('aria-pressed', String(state.sound));
+
 }
 function changeView(view) {
   settleProduction(state);
-  for (const id of ['gacha','collection','history','farm','shop']) $(`#${id}-view`).hidden = id !== view;
+  history.replaceState(null,'',location.pathname + location.search + (view === 'farm' ? '#farm' : ''));
+  for (const id of ['gacha','farm']) $(`#${id}-view`).hidden = id !== view;
   document.querySelectorAll('[data-view]').forEach(button => button.classList.toggle('active',button.dataset.view === view));
-  const titles = {gacha:['干员寻访','在回声尽头，与你相遇'],collection:['棍母图鉴','所有相遇，都被珍藏'],history:['寻访记录','来路有迹，回声可循'],farm:['共鸣工坊','让余响，凝成下一次相遇'],shop:['凭证商店','把回响，换成新的可能']};
-  $('#page-name').textContent = titles[view][0];
-  $('#page-title').innerHTML = `${titles[view][1]}<span class="heading-dot">.</span>`;
-  if (view === 'collection') renderCollection();
-  if (view === 'history') renderHistory();
+
+
   if (view === 'farm') economyUI.renderFarm();
-  if (view === 'shop') economyUI.renderShop();
   update();
   window.scrollTo({top:0,behavior:'smooth'});
 }
-function renderCollection() {
-  $('#collection-summary').textContent = `已收集 ${Object.keys(state.collection).length} / ${roster.length} 名干员 · 累计寻访 ${state.total} 次`;
-  const entries = roster.filter(item => !activeFilter || item.stars === activeFilter);
-  $('#collection-grid').innerHTML = entries.length ? entries.map((item,i) => `<article class="collection-card ${state.collection[item.name]?'':'locked'}" style="--accent:${accent(item.stars)}"><div class="collection-portrait portrait-${i%4}"><img src="${operatorPortrait(item)}" alt="${item.name}的共鸣档案插画"></div><span class="owned">${state.collection[item.name]?`已获得 × ${state.collection[item.name]}`:'尚未相遇'}${item.limited?' · 限定':''}</span><div class="stars">${stars(item.stars)}</div><h3>${item.name}</h3><p>${item.role}</p></article>`).join('') : '<div class="empty-state"><span>◇</span>这一层档案，尚未被点亮<br><small>一星与二星不加入本期卡池，获取概率为 0%。</small></div>';
-}
 function renderHistory() {
+  const pageCount = Math.max(1,Math.ceil(state.history.length / HISTORY_PAGE_SIZE));
+  historyPage = Math.min(historyPage,pageCount - 1);
+  const entries = state.history.slice(historyPage * HISTORY_PAGE_SIZE,(historyPage + 1) * HISTORY_PAGE_SIZE);
   const counts = [6,5,4,3].map(n => roster.filter(x=>x.stars===n).reduce((sum,x)=>sum+(state.collection[x.name]||0),0));
-  $('#history-summary').innerHTML = `<span>累计寻访 <b>${state.total}</b> 次</span>${counts.map((n,i)=>`<span>${6-i} 星 <b>${n}</b></span>`).join('')}`;
-  $('#history-list').innerHTML = state.history.length ? state.history.map(x=>`<div class="history-row" style="--accent:${accent(x.stars)}"><span class="number">#${String(x.number).padStart(3,'0')}</span><span class="stars">${stars(x.stars)}</span><strong>${x.name}<small class="history-pool">${POOLS.find(pool=>pool.id===x.poolId)?.name||'对位 · 编译'}</small></strong>${x.isNew?'<span class="new">初次相遇</span>':''}<time>${new Date(x.time).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}</time></div>`).join('') : '<div class="empty-state"><span>◷</span>档案仍是空白<br><small>开启一次寻访，迎接第一段回响。</small></div>';
+  $('#history-summary').innerHTML = `<span>累计寻访 <b>${state.total}</b> 次</span><span>本池累计 <b>${poolProgress(state,activePool(state)).pulls}</b> 次</span>${counts.map((n,i)=>`<span>${6-i} 星 <b>${n}</b></span>`).join('')}`;
+  $('#history-list').innerHTML = entries.length ? entries.map(x=>`<div class="history-row" style="--accent:${accent(x.stars)}"><span class="number">#${String(x.number).padStart(3,'0')}</span><span class="stars">${stars(x.stars)}</span><strong>${x.name}<small class="history-pool">${POOLS.find(pool=>pool.id===x.poolId)?.name||'对位 · 编译'}</small></strong>${x.isNew?'<span class="new">初次相遇</span>':''}<time>${new Date(x.time).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}</time></div>`).join('') : '<div class="empty-state"><span>◷</span>档案仍是空白<br><small>开启一次寻访，迎接第一段回响。</small></div>';
+  $('#history-page-status').textContent = `第 ${historyPage + 1} / ${pageCount} 页 · 共 ${state.history.length} 条`;
+  $('#history-prev').disabled = historyPage === 0;
+  $('#history-next').disabled = historyPage >= pageCount - 1;
+  $('#history-list').scrollTop = 0;
 }
 function applyImportedState(payload) {
   if (busy) throw new Error('寻访进行中，请稍后再导入存档');
@@ -124,9 +99,8 @@ function applyImportedState(payload) {
   const earned = settleProduction(state);
   save(); update();
   poolUI.render();
-  renderCollection(); renderHistory();
+  renderHistory();
   if (!$('#farm-view').hidden) economyUI.renderFarm();
-  if (!$('#shop-view').hidden) economyUI.renderShop();
   pendingResults = null;
   if ($('#result-dialog').open) $('#result-dialog').close();
   return { earned, offlineLabel: offlineMs >= 60000 ? formatDuration(offlineMs) : '' };
@@ -172,6 +146,7 @@ function startDraw(count) {
   pendingResults = results;
   recruitment.start(results);
 }
+topbar = new GameTopbar({getState:()=>state});
 const recruitment = new RecruitmentSequence({ onFinish: showResults, onSound: tone });
 economyUI = new EconomyUI({getState:()=>state,save,update,toast,onExchange:item=>{
   busy=true;pendingSource='exchange';pendingResults=[item];
@@ -179,37 +154,20 @@ economyUI = new EconomyUI({getState:()=>state,save,update,toast,onExchange:item=
 }});
 poolUI = new PoolUI({getState:()=>state,save,update,openRoster:filter=>economyUI.openPool(filter)});
 document.querySelectorAll('[data-pull]').forEach(button=>button.addEventListener('click',()=>startDraw(Number(button.dataset.pull))));
-document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>changeView(button.dataset.view)));
+document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{changeView(button.dataset.view);button.closest('dialog')?.close();}));
 document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>button.closest('dialog').close()));
 document.querySelectorAll('dialog').forEach(dialog=>dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}}));
-document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{activeFilter=Number(button.dataset.filter);document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('selected',x===button));renderCollection();}));
+$('#history-btn').addEventListener('click',()=>{
+  historyPage = 0; renderHistory(); $('#history-dialog').showModal();
+});
+$('#history-prev').addEventListener('click',()=>{if(historyPage>0){historyPage--;renderHistory();}});
+$('#history-next').addEventListener('click',()=>{
+  if ((historyPage+1)*HISTORY_PAGE_SIZE < state.history.length) {historyPage++;renderHistory();}
+});
 $('#rules-btn').addEventListener('click',()=>poolUI.openRules());
 $('#all-roster-btn').addEventListener('click',()=>economyUI.openPool());
-$('#contract-shop-btn').addEventListener('click',()=>{changeView('shop');$('#contract-shop-title').scrollIntoView({behavior:'smooth',block:'start'});});
 $('#again-btn').addEventListener('click',()=>startDraw(lastCount));
-$('#reset-records-btn').addEventListener('click',()=>{
-  if (busy) return;
-  $('#reset-form').reset();
-  $('#reset-form .reset-confirm').textContent = '确认清空记录';
-  $('#reset-dialog').showModal();
-});
-$('#reset-form').addEventListener('change',()=>{
-  const mode = new FormData($('#reset-form')).get('reset-mode');
-  $('#reset-form .reset-confirm').textContent = mode === 'all' ? '确认全部重新开始' : '确认清空记录';
-});
-$('#reset-form').addEventListener('submit',event=>{
-  event.preventDefault();
-  if (busy) return;
-  const mode = new FormData(event.currentTarget).get('reset-mode');
-  state = resetProgress(state, mode);
-  poolUI.render();
-  save(); update(); renderHistory(); renderCollection();
-  pendingResults = null;
-  $('#result-content').replaceChildren();
-  $('#reset-dialog').close();
-  toast(mode === 'all' ? '档案已归零，回声重新开始' : '记录已清空，收藏与保底仍在');
-});
-$('#sound-btn').addEventListener('click',()=>{state.sound=!state.sound;save();update();if(state.sound)tone(3);toast(state.sound?'寻访音效已开启':'寻访音效已关闭');});
+$('#farm-help-open').addEventListener('click',()=>document.querySelector('#farm-help-dialog').showModal());
 poolUI.render();
 const lastSeen = state.lastLoginAt || state.farmUpdatedAt || Date.now();
 const offlineJade = settleProduction(state);
@@ -219,6 +177,7 @@ update();
 cheatUI = installCheatPanel({ getState: () => state, save, update, replaceState: applyImportedState });
 if(showBackfill)toast(`历史奖励已补发：普通凭证 +${state.rewardBackfill.ordinary}，高级凭证 +${state.rewardBackfill.advanced}${offlineJade?`；工坊产出 ${offlineJade} 合成玉`:''}`);
 else if(offlineJade)toast(`欢迎回来。你离线了 ${formatDuration(offlineMs)}，工坊产出 ${offlineJade.toLocaleString('zh-CN')} 合成玉`);
+if (location.hash === '#farm') changeView('farm');
 let lastAutosave=Date.now();
 setInterval(()=>{
   const earned=settleProduction(state);update();
@@ -228,5 +187,11 @@ window.addEventListener('pagehide',()=>{settleProduction(state);save();});
 document.addEventListener('visibilitychange',()=>{settleProduction(state);save();update();});
 window.addEventListener('storage',event=>{
   if(event.key!=='gachamu-v1'||!event.newValue)return;
-  try{state=restoreState(JSON.parse(event.newValue));settleProduction(state);poolUI.render();update();if(!$('#farm-view').hidden)economyUI.renderFarm();if(!$('#shop-view').hidden)economyUI.renderShop();}catch{}
+  refreshSavedState();
 });
+function refreshSavedState() {
+  try { state=restoreState(JSON.parse(localStorage.getItem('gachamu-v1')));settleProduction(state);poolUI.render();update();if(!$('#farm-view').hidden)economyUI.renderFarm();if($('#history-dialog').open)renderHistory(); } catch {}
+}
+window.addEventListener('pageshow',event=>{if(event.persisted)refreshSavedState();});
+
+window.addEventListener('hashchange',()=>{if(location.hash==='#farm')changeView('farm');});
