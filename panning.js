@@ -1,58 +1,102 @@
-// 视口平移：鼠标拖拽（边界橡皮筋 + 松手回弹 + 惯性）、滚轮、键盘。
-// axis='x' 时只做横向平移（卡牌提升用）。
-export function enablePanning(viewport, { axis = 'xy', onPan } = {}) {
-  if (!viewport) return;
-  const horizontalOnly = axis === 'x';
+// 卡牌视口平移引擎：拖拽 / 滚轮 / 键盘共用同一套速度与回弹模型。
+// 拖拽和惯性都可以越过内容边界（无上限），松手或滑行停止后自动回弹到边界。
+export function enablePanning(viewport, { axis = 'x', onPan } = {}) {
+  if (!viewport) return null;
   const content = viewport.firstElementChild;
-  const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+  if (!content) return null;
+  const horizontalOnly = axis === 'x';
 
-  const WHEEL_SCALE = 0.62;   // 滚轮略放慢
-  const FRICTION = 0.95;      // 惯性每帧衰减
-  const MIN_SPEED = 0.02;     // px/ms，低于此值停止滑行
-  const MAX_SPEED = 2.8;      // px/ms，限制甩动初速
-  const IDLE_LIMIT = 120;     // 松手前停顿超过该时长则不滑行
-  const SAMPLE_WINDOW = 160;  // 估算速度的采样窗口
-  const RESISTANCE = 0.45;    // 越界拖拽阻尼
-  const MAX_OVERSCROLL = 120; // 越界最大位移
-  const SPRING_MS = 280;      // 回弹时长
+  const WHEEL_SCALE = 0.62;       // 滚轮位移折算
+  const WHEEL_IMPULSE = WHEEL_SCALE / 333; // 让滚轮总位移约等于 delta * 0.62
+  const FRICTION = 0.95;          // 界内惯性衰减
+  const OVERSHOOT_FRICTION = 0.75; // 越界后更快刹车
+  const MIN_SPEED = 0.02;         // px/ms
+  const MAX_SPEED = 2.8;          // px/ms
+  const IDLE_LIMIT = 120;         // 松手前停顿上限
+  const SAMPLE_WINDOW = 160;
+  const SPRING_MS = 280;
 
+  let offset = 0;
+  let velocity = 0;
+  let frame = 0;
+  let lastTick = 0;
   let origin = null;
   let moved = false;
-  let suppressTimer = 0;
-  let inertiaFrame = 0;
-  let springFrame = 0;
-  let overshoot = 0;
   let samples = [];
+  let suppressTimer = 0;
 
-  const maxScrollLeft = () => Math.max(0, viewport.scrollWidth - viewport.clientWidth);
+  const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+  const maxOffset = () => Math.max(0, content.scrollWidth - viewport.clientWidth);
+  const clampOffset = value => Math.max(0, Math.min(maxOffset(), value));
 
-  function applyOvershoot(value) {
-    const next = Math.round(value * 10) / 10;
-    if (next === overshoot) return;
-    overshoot = next;
-    if (content) content.style.transform = next ? `translate3d(${next}px,0,0)` : '';
+  function render() {
+    content.style.transform = offset ? `translate3d(${-offset}px, 0, 0)` : '';
+  }
+
+  function stopFrame() {
+    if (frame) cancelAnimationFrame(frame);
+    frame = 0;
   }
 
   function stopMotion() {
-    if (inertiaFrame) cancelAnimationFrame(inertiaFrame);
-    if (springFrame) cancelAnimationFrame(springFrame);
-    inertiaFrame = 0;
-    springFrame = 0;
+    stopFrame();
+    velocity = 0;
   }
 
-  function springBack() {
-    if (!overshoot) return;
-    if (reducedMotion()) { applyOvershoot(0); return; }
-    const from = overshoot;
+  function springTo(target) {
+    stopFrame();
+    const from = offset;
+    const delta = target - from;
+    if (Math.abs(delta) < 0.5 || reducedMotion()) {
+      offset = target;
+      render();
+      return;
+    }
+    const duration = Math.min(700, Math.max(SPRING_MS, Math.abs(delta) * 0.6));
     const started = performance.now();
     const step = now => {
-      const progress = Math.min(1, (now - started) / SPRING_MS);
+      const progress = Math.min(1, (now - started) / duration);
       const eased = 1 - Math.pow(1 - progress, 3);
-      applyOvershoot(from * (1 - eased));
-      if (progress < 1) springFrame = requestAnimationFrame(step);
-      else { springFrame = 0; applyOvershoot(0); }
+      offset = from + delta * eased;
+      render();
+      if (progress < 1) frame = requestAnimationFrame(step);
+      else { frame = 0; offset = target; render(); }
     };
-    springFrame = requestAnimationFrame(step);
+    frame = requestAnimationFrame(step);
+  }
+
+  function settle() {
+    const max = maxOffset();
+    if (offset < 0) return springTo(0);
+    if (offset > max) return springTo(max);
+    offset = clampOffset(offset);
+    render();
+  }
+
+  function physics() {
+    stopFrame();
+    lastTick = performance.now();
+    const step = now => {
+      const elapsed = Math.min(40, now - lastTick);
+      lastTick = now;
+      const max = maxOffset();
+      const outside = offset < 0 ? -offset : offset > max ? offset - max : 0;
+      velocity *= Math.pow(outside > 0 ? OVERSHOOT_FRICTION : FRICTION, elapsed / 16.67);
+      offset += velocity * elapsed;
+      render();
+      if (outside > 0 && Math.abs(velocity) < 0.3) {
+        frame = 0;
+        springTo(offset < 0 ? 0 : max);
+        return;
+      }
+      if (outside === 0 && Math.abs(velocity) < MIN_SPEED) {
+        frame = 0;
+        velocity = 0;
+        return;
+      }
+      frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
   }
 
   function releaseVelocity() {
@@ -60,46 +104,19 @@ export function enablePanning(viewport, { axis = 'xy', onPan } = {}) {
     const recent = samples.filter(sample => now - sample.time <= SAMPLE_WINDOW);
     if (recent.length < 2) return 0;
     const last = recent[recent.length - 1];
-    // 松手前已经停住，就不该继续滑行。
     if (now - last.time > IDLE_LIMIT) return 0;
     const first = recent[0];
-    const elapsed = last.time - first.time;
-    return elapsed > 0 ? (last.left - first.left) / elapsed : 0;
-  }
-
-  function startInertia(initial) {
-    stopMotion();
-    if (reducedMotion() || Math.abs(initial) < MIN_SPEED) return;
-    let speed = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, initial));
-    let previous = performance.now();
-    const step = now => {
-      const elapsed = Math.min(40, now - previous);
-      previous = now;
-      const before = viewport.scrollLeft;
-      viewport.scrollLeft = before + speed * elapsed;
-      if (viewport.scrollLeft === before) { inertiaFrame = 0; return; }
-      speed *= Math.pow(FRICTION, elapsed / 16.67);
-      if (Math.abs(speed) < MIN_SPEED) { inertiaFrame = 0; return; }
-      inertiaFrame = requestAnimationFrame(step);
-    };
-    inertiaFrame = requestAnimationFrame(step);
+    const interval = last.time - first.time;
+    return interval > 0 ? (last.offset - first.offset) / interval : 0;
   }
 
   viewport.addEventListener('pointerdown', event => {
-    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
     if (event.target.closest('input,textarea,select')) return;
     stopMotion();
-    applyOvershoot(0);
-    origin = {
-      x: event.clientX,
-      y: event.clientY,
-      left: viewport.scrollLeft,
-      top: viewport.scrollTop,
-      max: maxScrollLeft(),
-      id: event.pointerId,
-    };
+    origin = { x: event.clientX, y: event.clientY, offset, id: event.pointerId };
     moved = false;
-    samples = [{ time: performance.now(), left: viewport.scrollLeft }];
+    samples = [{ time: performance.now(), offset }];
     clearTimeout(suppressTimer);
   });
 
@@ -113,23 +130,10 @@ export function enablePanning(viewport, { axis = 'xy', onPan } = {}) {
       viewport.classList.add('is-panning');
       try { viewport.setPointerCapture(origin.id); } catch {}
     }
-    if (horizontalOnly) {
-      const raw = origin.left - dx;
-      if (raw < 0) {
-        viewport.scrollLeft = 0;
-        applyOvershoot(Math.min(MAX_OVERSCROLL, -raw * RESISTANCE));
-      } else if (raw > origin.max) {
-        viewport.scrollLeft = origin.max;
-        applyOvershoot(-Math.min(MAX_OVERSCROLL, (raw - origin.max) * RESISTANCE));
-      } else {
-        viewport.scrollLeft = raw;
-        applyOvershoot(0);
-      }
-    } else {
-      viewport.scrollLeft = origin.left - dx;
-      viewport.scrollTop = origin.top - dy;
-    }
-    samples.push({ time: performance.now(), left: viewport.scrollLeft });
+    // 不设上下限：可以一直拖，松手后再回弹。
+    offset = origin.offset - dx;
+    render();
+    samples.push({ time: performance.now(), offset });
     if (samples.length > 24) samples.shift();
     event.preventDefault();
   });
@@ -141,13 +145,17 @@ export function enablePanning(viewport, { axis = 'xy', onPan } = {}) {
     const speed = releaseVelocity();
     origin = null;
     samples = [];
-    if (moved) {
-      onPan?.();
-      if (overshoot) springBack();
-      else startInertia(speed);
-      // 拖拽结束后紧跟的 click 不应打开角色详情。
-      suppressTimer = setTimeout(() => { moved = false; }, 0);
+    if (!moved) return;
+    onPan?.();
+    const max = maxOffset();
+    if (offset < 0 || offset > max) {
+      springTo(offset < 0 ? 0 : max);
+    } else if (Math.abs(speed) > MIN_SPEED) {
+      velocity = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, speed));
+      physics();
     }
+    // 拖拽结束后紧跟的 click 不应打开角色详情。
+    suppressTimer = setTimeout(() => { moved = false; }, 0);
   };
   viewport.addEventListener('pointerup', finish);
   viewport.addEventListener('pointercancel', finish);
@@ -160,30 +168,58 @@ export function enablePanning(viewport, { axis = 'xy', onPan } = {}) {
     moved = false;
   }, true);
 
-  if (horizontalOnly) {
-    // 纵向滚轮/触控板手势转换成横向平移，避免整页被滚走。
-    viewport.addEventListener('wheel', event => {
-      if (viewport.scrollWidth <= viewport.clientWidth + 1) return;
-      const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
-      if (!delta) return;
-      event.preventDefault();
-      stopMotion();
-      applyOvershoot(0);
-      viewport.scrollLeft += delta * WHEEL_SCALE;
-    }, { passive: false });
-  }
+  viewport.addEventListener('wheel', event => {
+    if (maxOffset() <= 0) return;
+    const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+    if (!delta) return;
+    event.preventDefault();
+    stopFrame();
+    // 滚轮也走速度模型：连续滚动会叠加，停下后自然滑行，越界后回弹。
+    velocity = Math.max(-MAX_SPEED * 2, Math.min(MAX_SPEED * 2, velocity + delta * WHEEL_IMPULSE));
+    if (!frame) physics();
+  }, { passive: false });
 
   viewport.addEventListener('keydown', event => {
-    const step = horizontalOnly ? 220 : 160;
+    const step = 220;
     const map = horizontalOnly
       ? { ArrowLeft: -step, ArrowRight: step, ArrowUp: -step, ArrowDown: step }
-      : { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+      : { ArrowLeft: [0, -step], ArrowRight: [0, step], ArrowUp: [-step, 0], ArrowDown: [step, 0] };
     const value = map[event.key];
     if (value === undefined) return;
     event.preventDefault();
     stopMotion();
-    applyOvershoot(0);
-    if (horizontalOnly) viewport.scrollBy({ left: value, behavior: 'smooth' });
-    else viewport.scrollBy({ left: value[0], top: value[1], behavior: 'smooth' });
+    const target = horizontalOnly ? offset + value : offset + value[0];
+    springTo(clampOffset(target));
   });
+
+  const resizeObserver = new ResizeObserver(() => settle());
+  resizeObserver.observe(viewport);
+
+  // 浏览器在聚焦/scrollIntoView 时仍会改写 scrollLeft；把它折算回 offset，避免和 transform 叠加。
+  viewport.addEventListener('scroll', () => {
+    const left = viewport.scrollLeft;
+    const top = viewport.scrollTop;
+    if (!left && !top) return;
+    offset = clampOffset(offset + (horizontalOnly ? left : left));
+    render();
+    viewport.scrollLeft = 0;
+    viewport.scrollTop = 0;
+  });
+
+  render();
+
+  return {
+    getOffset: () => offset,
+    setOffset: value => {
+      stopMotion();
+      offset = clampOffset(value);
+      render();
+    },
+    refresh: () => settle(),
+    destroy: () => {
+      stopMotion();
+      resizeObserver.disconnect();
+      content.style.transform = '';
+    },
+  };
 }

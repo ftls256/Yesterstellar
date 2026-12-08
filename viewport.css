@@ -15,11 +15,11 @@ dialog:not(#recruitment-dialog){box-sizing:border-box;max-height:calc(100dvh - 2
 .game-topbar .player-identity{flex:0 1 auto;min-width:0}
 /* 卡牌提升：固定两行铺满视口，滚轮或拖动横向平移查看后面的卡牌。 */
 .upgrade-screen .upgrade-page{display:flex;flex-direction:column;min-height:0;max-width:1600px;width:100%;padding:clamp(8px,2dvh,18px) clamp(10px,2.6vw,36px);margin:0 auto}
-.upgrade-screen .upgrade-viewport{flex:1 1 auto;min-height:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;touch-action:pan-x;cursor:grab;border-radius:10px;scrollbar-width:none}
+.upgrade-screen .upgrade-viewport{flex:1 1 auto;min-height:0;overflow:hidden;overscroll-behavior:contain;touch-action:none;cursor:grab;border-radius:10px}
 .upgrade-screen .upgrade-viewport::-webkit-scrollbar{display:none}
 .upgrade-screen .upgrade-viewport.is-panning{cursor:grabbing}
 .upgrade-screen .upgrade-viewport:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
-.upgrade-screen .upgrade-grid{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-template-rows:repeat(2,minmax(0,1fr));grid-auto-columns:var(--card-w,280px);gap:clamp(8px,1.1vw,16px);padding:6px;width:max-content;min-width:100%;height:100%;align-content:stretch;justify-content:start}
+.upgrade-screen .upgrade-grid{display:grid;grid-template-columns:none;will-change:transform;grid-auto-flow:column;grid-template-rows:repeat(2,minmax(0,1fr));grid-auto-columns:var(--card-w,280px);gap:clamp(8px,1.1vw,16px);padding:6px;width:max-content;min-width:100%;height:100%;align-content:stretch;justify-content:start}
 .upgrade-screen .upgrade-grid.is-centered{justify-content:center}
 .upgrade-screen .upgrade-grid.is-empty{grid-auto-flow:row;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
 .upgrade-screen .upgrade-card{display:grid;grid-template-rows:minmax(0,1fr) auto auto;width:var(--card-w,280px);min-height:0;min-width:0;padding:0 0 8px;border-radius:10px;overflow:hidden;user-select:none;cursor:pointer}
