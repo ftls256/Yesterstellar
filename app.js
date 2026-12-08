@@ -6,6 +6,9 @@ import { restoreState, settleProduction, paidDraw, drawCost } from './economy.js
 import { EconomyUI } from './economy-ui.js';
 import { PoolUI } from './pool-ui.js';
 import { installCheatPanel } from './cheat.js';
+import { syncClock, now as clockNow, trustedNow, isSynced } from './clock.js';
+// 先与时间服务器对齐，再读取存档，避免本机时钟影响离线收益。
+await syncClock();
 const $ = selector => document.querySelector(selector);
 // 只在数值变化时写入，避免每秒定时刷新触发玻璃面板整块重绘而闪烁。
 const setText = (selector,value) => {
@@ -22,7 +25,7 @@ let state = initialState();
 let showBackfill = false;
 try {
   const saved = JSON.parse(localStorage.getItem('gachamu-v1'));
-  state = restoreState(saved);
+  state = restoreState(saved, trustedNow() ?? 0);
   showBackfill=saved?.rewardBackfill?.version!==1&&Boolean(state.rewardBackfill.ordinary||state.rewardBackfill.advanced);
 } catch {}
 const accent = stars => ({ 6:'#d6b56e',5:'#cc9b68',4:'#b8a4de',3:'#91b9d5' })[stars];
@@ -38,7 +41,9 @@ let economyUI;
 let poolUI;
 let cheatUI;
 function save() {
-  state.lastLoginAt = Date.now();
+  settleProduction(state);
+  const stamp = trustedNow();
+  if (stamp) state.lastLoginAt = stamp;
   try { localStorage.setItem('gachamu-v1', JSON.stringify(state)); } catch { toast('浏览器存储不可用，本次进度仅在当前页面保留'); }
 }
 function toast(message) {
@@ -93,9 +98,9 @@ function renderHistory() {
 }
 function applyImportedState(payload) {
   if (busy) throw new Error('寻访进行中，请稍后再导入存档');
-  state = restoreState(payload.state);
-  const since = state.lastLoginAt || state.farmUpdatedAt || Date.now();
-  const offlineMs = Math.max(0, Date.now() - since);
+  state = restoreState(payload.state, trustedNow() ?? 0);
+  const since = state.lastLoginAt || state.farmUpdatedAt || clockNow();
+  const offlineMs = Math.max(0, (trustedNow() ?? clockNow()) - since);
   const earned = settleProduction(state);
   save(); update();
   poolUI.render();
@@ -169,13 +174,14 @@ $('#all-roster-btn').addEventListener('click',()=>economyUI.openPool());
 $('#again-btn').addEventListener('click',()=>startDraw(lastCount));
 $('#farm-help-open').addEventListener('click',()=>document.querySelector('#farm-help-dialog').showModal());
 poolUI.render();
-const lastSeen = state.lastLoginAt || state.farmUpdatedAt || Date.now();
+const lastSeen = state.lastLoginAt || state.farmUpdatedAt || clockNow();
 const offlineJade = settleProduction(state);
-const offlineMs = Math.max(0, Date.now() - lastSeen);
+const offlineMs = Math.max(0, (trustedNow() ?? clockNow()) - lastSeen);
 save();
 update();
 cheatUI = installCheatPanel({ getState: () => state, save, update, replaceState: applyImportedState });
-if(showBackfill)toast(`历史奖励已补发：普通凭证 +${state.rewardBackfill.ordinary}，高级凭证 +${state.rewardBackfill.advanced}${offlineJade?`；工坊产出 ${offlineJade} 合成玉`:''}`);
+if(!isSynced())toast('无法校验服务器时间，离线收益会在下次联网时结算');
+else if(showBackfill)toast(`历史奖励已补发：普通凭证 +${state.rewardBackfill.ordinary}，高级凭证 +${state.rewardBackfill.advanced}${offlineJade?`；工坊产出 ${offlineJade} 合成玉`:''}`);
 else if(offlineJade)toast(`欢迎回来。你离线了 ${formatDuration(offlineMs)}，工坊产出 ${offlineJade.toLocaleString('zh-CN')} 合成玉`);
 if (location.hash === '#farm') changeView('farm');
 let lastAutosave=Date.now();
@@ -184,13 +190,16 @@ setInterval(()=>{
   if(earned || Date.now()-lastAutosave>=15000){save();lastAutosave=Date.now();}
 },1000);
 window.addEventListener('pagehide',()=>{settleProduction(state);save();});
-document.addEventListener('visibilitychange',()=>{settleProduction(state);save();update();});
+document.addEventListener('visibilitychange',()=>{
+  const settle=()=>{settleProduction(state);save();update();};
+  if(document.visibilityState==='visible')syncClock().then(settle,settle);else settle();
+});
 window.addEventListener('storage',event=>{
   if(event.key!=='gachamu-v1'||!event.newValue)return;
   refreshSavedState();
 });
 function refreshSavedState() {
-  try { state=restoreState(JSON.parse(localStorage.getItem('gachamu-v1')));settleProduction(state);poolUI.render();update();if(!$('#farm-view').hidden)economyUI.renderFarm();if($('#history-dialog').open)renderHistory(); } catch {}
+  try { state=restoreState(JSON.parse(localStorage.getItem('gachamu-v1')), trustedNow() ?? 0);settleProduction(state);poolUI.render();update();if(!$('#farm-view').hidden)economyUI.renderFarm();if($('#history-dialog').open)renderHistory(); } catch {}
 }
 window.addEventListener('pageshow',event=>{if(event.persisted)refreshSavedState();});
 

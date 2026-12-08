@@ -7,6 +7,10 @@ import {EconomyUI} from './economy-ui.js';
 import {TokenExchangeUI} from './progression-ui.js';
 import {RecruitmentSequence} from './recruitment.js';
 import {installCheatPanel} from './cheat.js';
+import {syncClock, trustedNow, isSynced} from './clock.js';
+
+// 启动前先对齐服务器时间。
+await syncClock();
 
 const SAVE_KEY = 'gachamu-v1';
 let state = initialState();
@@ -14,7 +18,7 @@ let busy = false;
 let acquired;
 let cheatUI;
 function load() {
-  try { state = restoreState(JSON.parse(localStorage.getItem(SAVE_KEY))); }
+  try { state = restoreState(JSON.parse(localStorage.getItem(SAVE_KEY)), trustedNow() ?? 0); }
   catch { state = initialState(); }
 }
 function toast(message) {
@@ -24,7 +28,8 @@ function toast(message) {
 }
 function save() {
   settleProduction(state);
-  state.lastLoginAt = Date.now();
+  const stamp = trustedNow();
+  if (stamp) state.lastLoginAt = stamp;
   try { localStorage.setItem(SAVE_KEY,JSON.stringify(state)); }
   catch { toast('浏览器存储不可用，本次进度仅在当前页面保留'); }
 }
@@ -49,11 +54,12 @@ const economyUI = new EconomyUI({getState:()=>state, save, update, toast, onExch
 const tokens = new TokenExchangeUI({getState:()=>state, save, update, toast});
 function render() { topbar.update(); economyUI.renderShop(); tokens.renderExchange(); }
 render();
+if (!isSynced()) toast('无法校验服务器时间，离线收益会在联网后结算');
 enableHorizontalDrag(document.querySelector('#contract-offers'));
 save();
 cheatUI = installCheatPanel({getState:()=>state, save, update, replaceState:payload=>{
   if (busy) throw new Error('角色揭晓进行中，请稍后再导入存档');
-  state = restoreState(payload.state);save();update();render();
+  state = restoreState(payload.state, trustedNow() ?? 0);save();update();render();
 }});
 document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>button.closest('dialog').close()));
 window.addEventListener('storage',event=>{
@@ -63,7 +69,10 @@ window.addEventListener('storage',event=>{
 });
 window.addEventListener('pageshow',event=>{if(event.persisted){load();render();}});
 window.addEventListener('pagehide',save);
-document.addEventListener('visibilitychange',()=>{settleProduction(state);save();update();});
+document.addEventListener('visibilitychange',()=>{
+  const settle=()=>{settleProduction(state);save();update();};
+  if(document.visibilityState==='visible')syncClock().then(settle,settle);else settle();
+});
 let lastAutosave = Date.now();
 setInterval(()=>{
   const earned = settleProduction(state);update();
