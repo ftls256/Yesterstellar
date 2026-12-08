@@ -4,7 +4,7 @@ import {restoreState,settleProduction,totalRate} from './economy.js';
 import {GameTopbar} from './topbar.js';
 import {SettingsUI} from './settings.js';
 import {syncClock,trustedNow} from './clock.js';
-import {revealPage} from './loading.js';
+import {revealPage,playLoading} from './loading.js';
 
 const operatorPreference = 'gachamu-lobby-operator';
 const operatorSelect = document.querySelector('#lobby-operator-select');
@@ -72,3 +72,5 @@ setInterval(()=>{
 },1000);
 // 菜单、立绘与顶栏位置都就绪后再收起加载遮罩。
 revealPage();
+// 开屏「Touch To Start」→ 大厅之间补一段加载动画。
+document.querySelector('#start')?.addEventListener('click',()=>{playLoading();});

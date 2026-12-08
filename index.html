@@ -13,7 +13,7 @@
 <body>
 <div id="page-loader" role="status" aria-label="正在加载页面"><progress max="1" value="0"></progress></div>
 <main inert>
-<section id="menu" class="lobby-view" aria-labelledby="lobby-title">
+<section id="menu" class="lobby-view" aria-label="大厅">
   <header class="lobby-header">
     <div class="lobby-brand">
       <span class="lobby-brand-mark" aria-hidden="true">✦</span>
@@ -27,7 +27,6 @@
       <button type="button" disabled><span aria-hidden="true">♙</span>好友</button>
       <button type="button" disabled><span aria-hidden="true">▧</span>档案</button>
     </div>
-    <button id="exit" class="lobby-exit" type="button">退出</button>
   </header>
 
   <div class="lobby-layout">
@@ -50,8 +49,7 @@
       </div>
     </section>
 
-    <section class="lobby-destinations" aria-labelledby="lobby-title">
-      <h1 id="lobby-title" tabindex="-1">大厅</h1>
+    <section class="lobby-destinations" aria-label="大厅入口">
       <nav class="lobby-menu" aria-label="游戏入口">
         <a class="lobby-tile lobby-tile-primary" href="recruitment.html" data-lobby-view="gacha">
           <span class="lobby-tile-arrow" aria-hidden="true">↗</span>
@@ -73,11 +71,11 @@
           <strong>凭证商店</strong>
           <small>兑换寻访资源</small>
         </a>
-        <a class="lobby-tile" href="recruitment.html#history" data-lobby-view="history">
-          <span class="lobby-tile-icon" aria-hidden="true">◷</span><span class="lobby-tile-arrow" aria-hidden="true">↗</span>
-          <strong>寻访记录</strong>
-          <small>查看寻访历史</small>
-        </a>
+        <button class="lobby-tile lobby-tile-exit" type="button" data-exit>
+          <span class="lobby-tile-icon" aria-hidden="true">⏻</span><span class="lobby-tile-arrow" aria-hidden="true">↩</span>
+          <strong>退出</strong>
+          <small>返回开屏界面</small>
+        </button>
       </nav>
     </section>
   </div>

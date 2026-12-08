@@ -276,3 +276,53 @@
 @media (prefers-reduced-motion: reduce) {
   .lobby-tile { transition: none; }
 }
+/* 大厅铺满视口：内容按视口高度收缩，任何尺寸下都不出现滚动条。 */
+.lobby-view{display:flex;flex-direction:column;height:100%;min-height:0;padding:0;overflow:hidden}
+.lobby-header{flex:0 0 auto;min-height:clamp(62px,8.4vh,88px)}
+.lobby-layout{flex:1 1 auto;min-height:0;width:100%;overflow:hidden;align-items:center;padding-block:clamp(10px,2.6vh,34px)}
+.lobby-destinations{min-height:0;min-width:0}
+.lobby-menu{gap:clamp(8px,1.4vh,12px)}
+.lobby-tile{min-height:clamp(74px,11.5vh,118px);font:inherit;cursor:pointer;text-align:left}
+.lobby-tile-primary{min-height:clamp(92px,14.5vh,151px)}
+.lobby-stage{height:clamp(250px,min(44vw,54vh),560px)}
+.lobby-assistant-bar{margin-top:8px;padding:10px 12px}
+.lobby-destinations h1{display:none}
+@media(max-width:740px){
+  .lobby-header{min-height:0}
+  .lobby-layout{grid-template-columns:minmax(0,1fr);gap:clamp(12px,2.4vh,24px);padding-top:clamp(10px,2vh,18px)}
+  .lobby-stage{height:clamp(180px,44vw,300px)}
+  .lobby-tile{min-height:clamp(60px,8.6vh,92px)}
+  .lobby-tile-primary{min-height:clamp(74px,10.6vh,112px)}
+  .lobby-tile strong{font-size:clamp(15px,4.4vw,22px)}
+  .lobby-tile-primary strong{font-size:clamp(22px,6vw,32px)}
+  .lobby-tile small{font-size:11px}
+  .lobby-assistant-bar{padding:8px 10px}
+}
+/* 横屏矮视口：进一步压缩，避免内容被裁切。 */
+@media (orientation: landscape) and (max-height: 520px) {
+  .lobby-header{min-height:0;padding-block:4px}
+  .lobby-utilities button{padding:4px 6px;font-size:10px}
+  .lobby-utilities button span{font-size:13px}
+  .lobby-brand-mark{flex-basis:28px;font-size:16px;border-radius:8px 8px 2px 8px}
+  .lobby-brand strong{font-size:12px}
+  .lobby-brand small{font-size:9px}
+  .lobby-layout{gap:clamp(10px,2.4vw,20px);padding-block:6px}
+  .lobby-stage{height:min(52vh,210px)}
+  .lobby-assistant-bar{margin-top:5px;padding:5px 8px}
+  .lobby-assistant-info h2{font-size:15px;margin-bottom:2px}
+  .lobby-assistant-info p{font-size:10px}
+  .lobby-portrait-picker{width:min(150px,42%)}
+  .lobby-portrait-picker label{font-size:9px}
+  .lobby-portrait-picker select{min-height:26px;font-size:11px;padding:2px 6px}
+  .lobby-menu{gap:6px}
+  .lobby-tile{min-height:54px;padding:8px 10px;gap:2px}
+  .lobby-tile-primary{min-height:70px;padding:10px 12px;gap:3px}
+  .lobby-tile strong{font-size:14px}
+  .lobby-tile-primary strong{font-size:20px}
+  .lobby-tile small{font-size:9px}
+  .lobby-tile-icon,.lobby-tile-arrow{top:6px;font-size:13px}
+  .lobby-tile-icon{left:10px}
+  .lobby-tile-arrow{right:8px}
+  .lobby-level{padding:4px 6px;min-width:40px;top:8px;left:8px}
+  .lobby-level strong{font-size:18px}
+}

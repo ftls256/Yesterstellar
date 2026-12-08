@@ -22,9 +22,9 @@ document.addEventListener('DOMContentLoaded',()=>{
     event.preventDefault();
     remember(true); showHome(); window.scrollTo(0,0);
   });
-  document.querySelector('#exit').addEventListener('click',()=>{
+  document.querySelectorAll('[data-exit]').forEach(button=>button.addEventListener('click',()=>{
     remember(false); showHome(); window.scrollTo(0,0);
-  });
+  }));
 });
 window.addEventListener('pageshow',()=>{
   if (!home) return;

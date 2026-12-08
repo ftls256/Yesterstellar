@@ -77,3 +77,26 @@ export async function revealPage({ minimum = 260 } = {}) {
 if (typeof window !== 'undefined') {
   window.setTimeout(() => finish(loaderNode()), MAX_WAIT);
 }
+/** 页面内过渡：重新显示遮罩并把进度条走满，用于开屏「Touch To Start」进入大厅。 */
+export async function playLoading({ duration = 620 } = {}) {
+  const node = loaderNode();
+  if (!node) return;
+  node.dataset.revealed = '1';
+  node.hidden = false;
+  node.classList.remove('is-done');
+  const bar = node.querySelector('progress');
+  if (bar) bar.value = 0;
+  const started = performance.now();
+  await new Promise(resolve => {
+    const step = now => {
+      const progress = Math.min(1, (now - started) / duration);
+      if (bar) bar.value = progress;
+      if (progress < 1) requestAnimationFrame(step);
+      else resolve();
+    };
+    requestAnimationFrame(step);
+  });
+  node.classList.add('is-done');
+  if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) await sleep(280);
+  node.hidden = true;
+}
