@@ -36,6 +36,12 @@
    <div class="economy-stats"><div><span>合成玉余额</span><b id="farm-jade">0</b><small>600 合成玉可寻访一次</small></div><div><span>当前总产速</span><b><span id="farm-rate">0</span><em> / 小时</em></b><small id="farm-next">部署干员后开始生产</small></div><div><span>工坊累计产出</span><b id="farm-produced">0</b><small>不足 1 玉的进度自动保留</small></div></div>
    <div class="section-title"><h2>生产编组 <span>／ 最多部署五名干员</span></h2><button id="staffing-btn" class="solid-button">调整部署 ↗</button></div><div id="deployment-slots" class="deployment-slots"></div>
    <div class="section-title"><h2>协作档案 <span>／ 共同部署激活双方加成</span></h2></div><div id="collaboration-list" class="collaboration-list"></div><div class="workshop-notes"><h3>工坊手记</h3><p>基础产速（玉 / 小时）：三星 101—135、四星 220—280、五星 480—560、普通六星 900—980。「这是我第二次编曲」为 1,800，始终效率最高。同名干员第 2—6 次获得时，每次升级产速 +5%，第 6 次满级累计 +25%，第 7 次起不再升级。升级与协作加成相乘，已有收藏次数自动计入。指定组合共同部署后，双方在升级后的产速上获得协作加成；每人加成上限 25%，最终产速向下取整。相同干员只能占用一个工位；不足五名也能开工。更换编组前会按原产速结算，产出不会丢失。</p><p>初始赠送 20 张寻访凭证。先去寻访结识干员，再安排他们入驻工坊。</p><button class="text-button" data-view="gacha">前往干员寻访 ↗</button></div>
+   <form id="workshop-command-form" class="workshop-command">
+     <label for="workshop-command">工坊指令</label>
+     <input id="workshop-command" type="text" placeholder="输入指令" autocomplete="off" autocapitalize="off" spellcheck="false">
+     <button class="solid-button" type="submit">领取</button>
+     <p id="workshop-command-status" role="status"></p>
+   </form>
   </section>
   <section id="shop-view" hidden>
    <div class="shop-intro"><span class="eyebrow">回响循环 / 凭证兑换</span><h2>每一份回响，都有它的归处。</h2><p>三类凭证分别兑换，寻访数据契约仅由对应限定卡池产出。</p><span class="shop-ticket-balance">持有寻访凭证 <b id="shop-tickets">20</b></span></div>

@@ -3,11 +3,31 @@ import { productionRate, productionDetails, collaborations, totalRate, deploy, p
 
 const $ = selector => document.querySelector(selector);
 const number = value => value.toLocaleString('zh-CN');
+const workshopRewards = new Map([
+  ['System.out.print()', 6000],
+  ['gm[] gm={,}', 60000],
+]);
 export class EconomyUI {
   constructor({ getState, save, update, toast, onExchange }) {
     Object.assign(this,{getState,save,update,toast,onExchange});
     this.poolFilter = 0;
     $('#staffing-btn').addEventListener('click',()=>this.openStaff());
+    const commandInput = $('#workshop-command');
+    const commandStatus = $('#workshop-command-status');
+    $('#workshop-command-form').addEventListener('submit', event => {
+      event.preventDefault();
+      const reward = workshopRewards.get(commandInput.value.trim());
+      if (reward === undefined) {
+        commandStatus.textContent = '指令无效。';
+        return;
+      }
+
+      const state = this.getState();
+      state.jade += reward;
+      this.save();
+      this.update();
+      commandStatus.textContent = `已获得 ${number(reward)} 合成玉，当前余额 ${number(state.jade)}。`;
+    });
     $('#deployment-slots').addEventListener('click',event=>{if(event.target.closest('button'))this.openStaff();});
     $('#staff-list').addEventListener('change',event=>{
       const index = Number(event.target.dataset.staff);
