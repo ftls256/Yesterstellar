@@ -1,6 +1,7 @@
 import {GameTopbar} from './topbar.js';
 import {initialState} from './gacha.js';
 import {syncClock, trustedNow, isSynced} from './clock.js';
+import {revealPage} from './loading.js';
 import {restoreState, settleProduction} from './economy.js';
 import {ProgressionUI} from './progression-ui.js';
 
@@ -33,6 +34,8 @@ const topbar = new GameTopbar({getState:()=>state});
 const ui = new ProgressionUI({getState:()=>state, save, update:()=>topbar.update(), toast});
 ui.renderCards();
 if (!isSynced()) toast('无法校验服务器时间，离线收益会在联网后结算');
+// 卡牌棋盘的两行尺寸与位置已排好后，再收起加载遮罩。
+revealPage();
 window.addEventListener('storage',event=>{
   if (event.key !== SAVE_KEY) return;
   load();

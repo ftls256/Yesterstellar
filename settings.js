@@ -40,7 +40,8 @@ export class SettingsUI {
     document.querySelector('.settings-button').addEventListener('click',()=>this.open());
     this.observer = new MutationObserver(()=>this.ensureNamed());
     this.observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-screen']});
-    this.observer.observe(document.querySelector('#loader'),{attributes:true,attributeFilter:['hidden']});
+    const loader = document.querySelector('#page-loader');
+    if (loader) this.observer.observe(loader,{attributes:true,attributeFilter:['hidden']});
     this.ensureNamed();
   }
   submitName(input,initial) {
@@ -56,7 +57,8 @@ export class SettingsUI {
   }
   ensureNamed() {
     if (this.getState().player.name && this.nameDialog.open) this.nameDialog.close();
-    if (document.documentElement.dataset.screen !== 'menu' || !document.querySelector('#loader').hidden) return;
+    const loader = document.querySelector('#page-loader');
+    if (document.documentElement.dataset.screen !== 'menu' || (loader && !loader.hidden)) return;
     if (!this.getState().player.name && !this.nameDialog.open) {
       if (this.dialog.open) this.dialog.close();
       this.nameDialog.showModal();

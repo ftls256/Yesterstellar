@@ -7,6 +7,7 @@ import { EconomyUI } from './economy-ui.js';
 import { PoolUI } from './pool-ui.js';
 import { installCheatPanel } from './cheat.js';
 import { syncClock, now as clockNow, trustedNow, isSynced } from './clock.js';
+import { revealPage } from './loading.js';
 // 先与时间服务器对齐，再读取存档，避免本机时钟影响离线收益。
 await syncClock();
 const $ = selector => document.querySelector(selector);
@@ -184,6 +185,8 @@ if(!isSynced())toast('无法校验服务器时间，离线收益会在下次联�
 else if(showBackfill)toast(`历史奖励已补发：普通凭证 +${state.rewardBackfill.ordinary}，高级凭证 +${state.rewardBackfill.advanced}${offlineJade?`；工坊产出 ${offlineJade} 合成玉`:''}`);
 else if(offlineJade)toast(`欢迎回来。你离线了 ${formatDuration(offlineMs)}，工坊产出 ${offlineJade.toLocaleString('zh-CN')} 合成玉`);
 if (location.hash === '#farm') changeView('farm');
+// 等寻访页首屏（卡池大图、按钮、记录入口）布局完成后再收起加载遮罩。
+revealPage();
 let lastAutosave=Date.now();
 setInterval(()=>{
   const earned=settleProduction(state);update();

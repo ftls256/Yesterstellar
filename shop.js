@@ -8,6 +8,7 @@ import {TokenExchangeUI} from './progression-ui.js';
 import {RecruitmentSequence} from './recruitment.js';
 import {installCheatPanel} from './cheat.js';
 import {syncClock, trustedNow, isSynced} from './clock.js';
+import {revealPage} from './loading.js';
 
 // 启动前先对齐服务器时间。
 await syncClock();
@@ -57,6 +58,8 @@ render();
 if (!isSynced()) toast('无法校验服务器时间，离线收益会在联网后结算');
 enableHorizontalDrag(document.querySelector('#contract-offers'));
 save();
+// 商店侧栏、商品卡片与底栏位置都排好后，再收起加载遮罩。
+revealPage();
 cheatUI = installCheatPanel({getState:()=>state, save, update, replaceState:payload=>{
   if (busy) throw new Error('角色揭晓进行中，请稍后再导入存档');
   state = restoreState(payload.state, trustedNow() ?? 0);save();update();render();
