@@ -468,6 +468,27 @@ dialog::backdrop{background:rgba(0,0,0,.32);-webkit-backdrop-filter:blur(18px) s
 .workshop-notes{border-top:1px solid var(--line);margin:32px 0 12px;padding-top:20px}
 .workshop-notes h3{font-size:14px;font-weight:600;color:var(--ink)}
 .workshop-notes p{font-size:11px;color:var(--muted);line-height:2}
+.workshop-command{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  gap:8px;
+  max-width:480px;
+  margin-top:24px;
+}
+.workshop-command label,.workshop-command [role="status"]{grid-column:1 / -1}
+.workshop-command label{font-size:14px;font-weight:600}
+.workshop-command input{
+  width:100%;
+  min-width:0;
+  padding:10px 12px;
+  border:1px solid var(--line-strong);
+  border-radius:12px;
+  background:var(--surface);
+  color:var(--ink);
+  font:16px ui-monospace,monospace;
+}
+.workshop-command input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.workshop-command [role="status"]{margin:0;min-height:1.5em;color:var(--muted);font-size:12px;line-height:1.5}
 .solid-button{background:var(--ink);color:#fff;border-radius:999px;padding:11px 18px;font-size:11px;font-weight:500;letter-spacing:.2px;transition:opacity .2s var(--ease)}
 .solid-button:hover{background:var(--ink);opacity:.82}
 button:disabled{opacity:.32}

@@ -123,7 +123,13 @@ dialog:not(#recruitment-dialog){box-sizing:border-box;max-height:calc(100dvh - 2
 #farm-view .production-level{font-size:8px;line-height:1.4;margin:2px 0}
 #farm-view .empty-slot-icon{margin:0}
 #farm-view .empty-slot p{display:none}
-.farm-bottom{flex:0 0 auto;text-align:right}
+.farm-bottom{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;text-align:right}
+.work-command{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto;text-align:left}
+.work-command label{font-size:11px;color:#9fb3a6;white-space:nowrap}
+.work-command input{min-width:0;width:clamp(140px,22vw,260px);padding:6px 10px;border:1px solid #526c5f;border-radius:6px;background:#1b2f2c;color:#dfe8d8;font:12px ui-monospace,monospace}
+.work-command input:focus-visible{outline:2px solid #dbf49c;outline-offset:2px}
+.work-command button{padding:6px 12px;border-radius:6px;background:#dbf49c;color:#162622;font:600 11px/1 Inter,"Microsoft YaHei",sans-serif;border:0;cursor:pointer}
+.work-command [role="status"]{margin:0;font-size:10px;color:#9fb3a6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 @media(max-width:700px){
  body>.game-topbar.topbar{min-height:52px;padding:8px 12px;gap:8px}
  .game-topbar .return-home{font-size:11px;padding:9px 8px}
@@ -322,4 +328,12 @@ dialog:not(#recruitment-dialog){box-sizing:border-box;max-height:calc(100dvh - 2
  .pity-overlay .history-entry{width:24px;height:24px}
  .recruitment-actions>.draw-btn{padding:5px 10px}
  .encounter-strip{padding:4px 8px}
+}
+
+@media(max-width:700px){
+ .work-command{flex:1 1 100%;gap:6px}
+ .work-command label{display:none}
+ .work-command input{width:100%;flex:1 1 auto;padding:5px 8px;font-size:11px}
+ .work-command button{padding:5px 10px;font-size:10px}
+ .work-command [role="status"]{flex:1 1 100%;font-size:9px}
 }
