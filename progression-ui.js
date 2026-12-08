@@ -1,4 +1,4 @@
-import {enableHorizontalDrag} from './horizontal-drag.js';
+import {enablePanning} from './panning.js';
 import {roster, operatorPortrait} from './gacha.js';
 import {breakthroughCount, tokenCount, breakthrough, tokenExchangePlan, exchangeAllTokens} from './progression.js';
 
@@ -21,49 +21,53 @@ export class ProgressionUI {
         } catch(error) { this.toast(error.message); }
       }
     });
+    this.viewport = document.querySelector('#upgrade-viewport');
     this.grid = document.querySelector('#upgrade-grid');
-    enableHorizontalDrag(this.grid);
-    this.grid.addEventListener('scroll',()=>this.updatePagination(),{passive:true});
-    document.querySelector('#upgrade-prev').addEventListener('click',()=>this.movePage(-1));
-    document.querySelector('#upgrade-next').addEventListener('click',()=>this.movePage(1));
-    this.grid.addEventListener('keydown',event=>{
-      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
-        event.preventDefault();this.movePage(event.key==='ArrowRight'?1:-1);
-      }
-    });
-    this.resizeObserver = new ResizeObserver(()=>{
-      this.grid.scrollLeft = (this.page || 0) * this.grid.clientWidth;this.updatePagination();
-    });
-    this.resizeObserver.observe(this.grid);
-    document.querySelector('#upgrade-grid').addEventListener('click', event => {
+    enablePanning(this.viewport);
+    this.resizeObserver = new ResizeObserver(()=>this.updateBoard());
+    this.resizeObserver.observe(this.viewport);
+    this.grid.addEventListener('click', event => {
       const card = event.target.closest('[data-character]');
       if (card) this.openDetails(roster[Number(card.dataset.character)]);
+    });
+  }
+  // 视口里大致排 5 列，整块棋盘比视口更大，靠拖动平移而不是分页。
+  updateBoard(count = null) {
+    if (!this.viewport) return;
+    const width = this.viewport.clientWidth || 1200;
+    const height = this.viewport.clientHeight || 800;
+    const short = height < 520;
+    const card = Math.round(Math.min(short ? 150 : 260, Math.max(short ? 112 : 150, width * (short ? 0.16 : 0.19))));
+    const total = count ?? this.grid.querySelectorAll('.upgrade-card').length;
+    const maxColumns = Math.max(3, Math.min(8, Math.round(width / card) + 1));
+    const columns = total > 0 ? Math.max(1, Math.min(maxColumns, total)) : 1;
+    this.grid.style.setProperty('--card-w', `${card}px`);
+    this.grid.style.setProperty('--cols', columns);
+    this.updateCentering();
+  }
+  // 棋盘比视口小时居中，比视口大时贴左上角，避免居中把左侧内容挤出可视区。
+  updateCentering() {
+    if (!this.viewport) return;
+    requestAnimationFrame(() => {
+      const board = this.grid.getBoundingClientRect();
+      const fits = board.width <= this.viewport.clientWidth + 1 && board.height <= this.viewport.clientHeight + 1;
+      this.grid.classList.toggle('is-centered', fits);
     });
   }
   renderCards() {
     const state = this.getState();
     const owned = roster.filter(item => state.collection[item.name]);
-    const page = this.page || 0;
-    const pages = [];
-    for (let i=0;i<owned.length;i+=10) {
-      pages.push(`<div class="upgrade-card-page">${owned.slice(i,i+10).map(item=>`<button class="upgrade-card" data-character="${roster.indexOf(item)}"><img src="${operatorPortrait(item)}" alt="${item.name}" draggable="false"><span class="character-stars">${'★'.repeat(item.stars)}</span><strong>${item.name}</strong><span class="breakthrough-badge" aria-label="突破 ${breakthroughCount(state,item.name)} 次">${breakthroughCount(state,item.name)}</span></button>`).join('')}</div>`);
+    const keep = this.viewport ? {left: this.viewport.scrollLeft, top: this.viewport.scrollTop} : null;
+    this.updateBoard(owned.length);
+    this.grid.classList.toggle('is-empty', !owned.length);
+    this.grid.innerHTML = owned.length
+      ? owned.map(item => `<button class="upgrade-card" data-character="${roster.indexOf(item)}"><img src="${operatorPortrait(item)}" alt="${item.name}" draggable="false"><span class="character-stars">${'★'.repeat(item.stars)}</span><strong>${item.name}</strong><span class="breakthrough-badge" aria-label="突破 ${breakthroughCount(state,item.name)} 次">${breakthroughCount(state,item.name)}</span></button>`).join('')
+      : '<div class="upgrade-empty">尚未获得角色<p><a href="recruitment.html">前往寻访 ↗</a></p></div>';
+    this.updateCentering();
+    if (keep && this.viewport) {
+      this.viewport.scrollLeft = keep.left;
+      this.viewport.scrollTop = keep.top;
     }
-    this.grid.innerHTML = pages.length ? pages.join('') : '<div class="upgrade-card-page empty-page"><div class="empty-state">尚未获得角色<p><a href="recruitment.html">前往寻访 ↗</a></p></div></div>';
-    this.pageCount = Math.max(1,pages.length);
-    this.page = Math.min(page,this.pageCount-1);
-    this.grid.scrollLeft = this.page*this.grid.clientWidth;
-    this.updatePagination();
-  }
-  movePage(direction) {
-    const page = Math.max(0,Math.min(this.pageCount-1,(this.page || 0)+direction));
-    this.grid.scrollTo({left:page*this.grid.clientWidth,behavior:'smooth'});
-  }
-  updatePagination() {
-    if (!this.pageCount) return;
-    this.page = Math.round(this.grid.scrollLeft / Math.max(1,this.grid.clientWidth));
-    document.querySelector('#upgrade-page-status').textContent = `${this.page+1} / ${this.pageCount}`;
-    document.querySelector('#upgrade-prev').disabled = this.page === 0;
-    document.querySelector('#upgrade-next').disabled = this.page >= this.pageCount-1;
   }
 
   frame(content) {
