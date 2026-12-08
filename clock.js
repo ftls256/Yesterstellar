@@ -1,6 +1,6 @@
 // 通过 HTTP 响应头的 Date 校准时间，避免修改本机时钟刷取离线收益。
 // 站点为纯静态：向同源的静态资源发一次请求，读取服务器返回的 Date 头。
-const REQUEST_TIMEOUT = 8000;
+const REQUEST_TIMEOUT = 3000;
 const HEADER_CANDIDATES = [
   { url: 'index.html', method: 'HEAD' },
   { url: 'package.json', method: 'GET' },

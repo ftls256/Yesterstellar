@@ -4,6 +4,7 @@ import {restoreState,settleProduction} from './economy.js';
 import {GameTopbar} from './topbar.js';
 import {SettingsUI} from './settings.js';
 import {syncClock, trustedNow} from './clock.js';
+import {revealPage} from './loading.js';
 await syncClock();
 let state = initialState();
 function load() {
@@ -29,3 +30,5 @@ setInterval(()=>{
   if(settleProduction(state))save();
   topbar.update();
 },1000);
+// 菜单、立绘与顶栏位置都就绪后再收起加载遮罩。
+revealPage();

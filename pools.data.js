@@ -6,10 +6,10 @@
 
 export const rosterData = [
   // ===== 六星（4）=====
-  { name: '这是我第二次编曲', englishName: 'Second Composition', stars: 6, portrait: 'assets/second-compose.png', role: '复调 / 作曲家', quote: 'G Bb C G —— 让世界跟着这一拍重新编译。' },
-  { name: '焰影棍母', englishName: 'Ember Matriarch', stars: 6, portrait: 'assets/fireshadow.png', role: '余烬 / 近卫', quote: '火光散尽之前，我仍在这里。' },
-  { name: '袁茗茏', englishName: 'Yuan Minglong', stars: 6, limited: true, theme: 'programming', portrait: 'assets/yuan-minglong.png', role: '虚拟机 / 术师', quote: '在编译之前，世界只是一段无人命名的源码。' },
-  { name: '许馨元', englishName: 'Xu Xinyuan', stars: 6, limited: true, portrait: 'assets/xu-xinyuan.png', role: '乐理 / 术师', quote: '乐理不是束缚，是让世界与你共振的语法。' },
+  { name: '这是我第二次编曲', englishName: 'Second Composition', stars: 6, portrait: 'assets/characters/second-compose.png', role: '复调 / 作曲家', quote: 'G Bb C G —— 让世界跟着这一拍重新编译。' },
+  { name: '焰影棍母', englishName: 'Ember Matriarch', stars: 6, portrait: 'assets/characters/fireshadow.png', role: '余烬 / 近卫', quote: '火光散尽之前，我仍在这里。' },
+  { name: '袁茗茏', englishName: 'Yuan Minglong', stars: 6, limited: true, theme: 'programming', portrait: 'assets/characters/yuan-minglong.png', role: '虚拟机 / 术师', quote: '在编译之前，世界只是一段无人命名的源码。' },
+  { name: '许馨元', englishName: 'Xu Xinyuan', stars: 6, limited: true, portrait: 'assets/characters/xu-xinyuan.png', role: '乐理 / 术师', quote: '乐理不是束缚，是让世界与你共振的语法。' },
 
   // ===== 五星（9）=====
   { name: '许馨元的琴房志异', englishName: 'Xu Xinyuan’s Piano Room Tales', stars: 5, role: '异闻 / 辅助' },
@@ -84,6 +84,7 @@ export const poolData = [
     upNames: ['袁茗茏', '焰影棍母'],
     operatorNames: limitedNames,
     banner: {
+      background: 'assets/gacha_pools/1.png',
       pill: '限定寻访 · 双声共振',
       no: '特别档案 / 002',
       kicker: '对位法 · 编译期',
@@ -108,6 +109,7 @@ export const poolData = [
     upNames: ['这是我第二次编曲'],
     operatorNames: standardNames,
     banner: {
+      background: 'assets/gacha_pools/2.png',
       pill: '普通寻访 · 复调递归',
       no: '计算档案 / 001',
       kicker: '递归 · 让同一段旋律重逢',

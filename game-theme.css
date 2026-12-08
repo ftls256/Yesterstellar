@@ -149,3 +149,30 @@ dialog:not(#result-dialog):not(#cheat-dialog) {background:#203535;border:1px sol
 #history-dialog[open] {display:flex;flex-direction:column;overflow:hidden}
 #history-dialog .dialog-heading,#history-dialog .history-toolbar,#history-dialog #history-summary,#history-dialog .history-pagination {flex-shrink:0}
 #history-dialog #history-list {min-height:0;flex:1 1 auto}
+
+/* 压缩记录行，让一页 10 条在常见分辨率下无需滚动即可全部显示。 */
+#history-dialog {padding:18px 20px}
+#history-dialog .dialog-heading {margin-bottom:12px}
+#history-dialog .history-toolbar {margin:0 0 10px}
+#history-dialog #history-summary {padding:10px 14px;gap:12px;font-size:10px;margin-bottom:12px;border-radius:12px}
+#history-dialog #history-summary b {font-size:16px;margin:0 4px}
+#history-dialog #history-list {max-height:none;border-radius:12px}
+#history-dialog .history-row {padding:6px 12px;gap:10px;font-size:11px;line-height:1.35;min-height:0}
+#history-dialog .history-row .number {width:34px;font-size:9px}
+#history-dialog .history-row .stars {width:76px;font-size:9px;letter-spacing:.5px}
+#history-dialog .history-row strong {font-size:11px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#history-dialog .history-row .history-pool {display:inline;margin-left:6px;font-size:9px;font-weight:400;color:var(--subtle)}
+#history-dialog .history-row time {font-size:9px}
+#history-dialog .history-row .new {font-size:9px}
+#history-dialog .history-pagination {margin-top:12px;padding-top:10px}
+@media(max-width:700px){
+  #history-dialog {padding:16px 12px}
+  #history-dialog #history-summary {padding:8px 10px;gap:8px}
+  #history-dialog .history-row {padding:5px 8px;gap:6px;font-size:10px}
+  #history-dialog .history-row .number {width:28px;font-size:8px}
+  #history-dialog .history-row .stars {width:56px;font-size:8px;letter-spacing:0}
+  #history-dialog .history-row strong {font-size:10px}
+  #history-dialog .history-row time {font-size:8px}
+  #history-dialog .history-pagination button {padding:6px 8px;font-size:10px}
+  #history-dialog #history-page-status {font-size:9px}
+}
