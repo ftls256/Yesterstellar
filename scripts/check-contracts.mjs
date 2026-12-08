@@ -14,6 +14,7 @@ try {
   const seed=async state=>{await page.evaluate(state=>{const data=JSON.stringify(state);localStorage.setItem('gachamu-v1',data);window.dispatchEvent(new StorageEvent('storage',{key:'gachamu-v1',newValue:data}));},state);await page.reload();};
   const state=initialState();state.sound=false;poolProgress(state).contracts=299;
   await seed(state);
+  await page.locator('[data-lobby-view="gacha"]').click();
   await page.evaluate(()=>{Math.random=()=>.9;});
   await page.locator('[data-pull="1"]').click();await page.locator('.recruit-skip').click();
   assert.equal(poolProgress(await saved()).contracts,300);
@@ -34,7 +35,8 @@ try {
   await page.locator('#result-dialog .result-actions [data-close]').click();
   await page.reload();assert.equal(poolProgress(await saved()).contracts,0);
   const funded=await saved();poolProgress(funded).contracts=600;poolProgress(funded).withoutUp=19;
-  await seed(funded);await page.evaluate(()=>{Math.random=()=>0;});
+  await seed(funded);await page.locator('[data-lobby-view="gacha"]').click();
+  await page.evaluate(()=>{Math.random=()=>0;});
   await page.locator('[data-pull="1"]').click();await page.locator('.recruit-skip').click();
   assert.equal(await page.locator('#up-misses').textContent(),'0');
   await page.locator('#result-dialog [data-close]').first().click();

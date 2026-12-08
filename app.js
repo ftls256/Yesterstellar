@@ -16,6 +16,14 @@ const setWidth = (selector,value) => {
   const el = $(selector);
   if (el && el.style.width !== value) el.style.width = value;
 };
+const viewTitles = {
+  gacha: ['干员寻访', '在回声尽头，与你相遇'],
+  collection: ['棍母图鉴', '所有相遇，都被珍藏'],
+  history: ['寻访记录', '来路有迹，回声可循'],
+  farm: ['共鸣工坊', '让余响，凝成下一次相遇'],
+  shop: ['凭证商店', '把回响，换成新的可能'],
+};
+const lobbyOperatorPreference = 'gachamu-lobby-operator';
 let state = initialState();
 let showBackfill = false;
 try {
@@ -34,6 +42,31 @@ let audioContext;
 let economyUI;
 let poolUI;
 let cheatUI;
+function initLobbyPortrait() {
+  const select = $('#lobby-operator-select');
+  const portrait = $('#lobby-portrait');
+  let savedName;
+  try { savedName = localStorage.getItem(lobbyOperatorPreference); } catch {}
+  const defaultOperator = roster.find(operator => operator.name === '焰影棍母') || roster[0];
+  const selectedOperator = roster.find(operator => operator.name === savedName) || defaultOperator;
+
+  function render(operator) {
+    portrait.src = operatorPortrait(operator);
+    portrait.alt = `${operator.name}的立绘`;
+    setText('#lobby-operator-name', operator.name);
+    setText('#lobby-operator-role', operator.role);
+  }
+
+  select.replaceChildren(...roster.map(operator => new Option(operator.name, operator.name)));
+  select.value = selectedOperator.name;
+  render(selectedOperator);
+  select.addEventListener('change', () => {
+    const operator = roster.find(item => item.name === select.value);
+    if (!operator) return;
+    render(operator);
+    try { localStorage.setItem(lobbyOperatorPreference, operator.name); } catch {}
+  });
+}
 function save() {
   state.lastLoginAt = Date.now();
   try { localStorage.setItem('gachamu-v1', JSON.stringify(state)); } catch { toast('浏览器存储不可用，本次进度仅在当前页面保留'); }
@@ -84,7 +117,9 @@ function update() {
   setText('#guarantee-caption',poolFirstGuarantee(state,pool) ? '首次五星及以上保障已达成' : `本池再寻访 ${Math.max(1,10-progress.pulls)} 次内必得五星及以上`);
   const standardUp=pool.upNames[0]||'本期 UP';
   setText('#standard-up-note',progress.withoutUp>=150?`UP 保障已激活：下一次获得六星时必为「${standardUp}」。`:`再累计 ${Math.max(0,150-progress.withoutUp)} 次未出 UP 后，下一次获得六星必为「${standardUp}」。`);
-  setText('#nav-count',String(Object.keys(state.collection).length).padStart(2,'0'));
+  const operatorCount = Object.keys(state.collection).length;
+  setText('#nav-count',String(operatorCount).padStart(2,'0'));
+  setText('#lobby-operator-count',operatorCount.toLocaleString('zh-CN'));
   setText('#sound-btn',state.sound ? '♪' : '♩');
   const soundTitle = state.sound ? '关闭音效' : '开启音效';
   const soundBtn = $('#sound-btn');
@@ -93,18 +128,33 @@ function update() {
   if (soundBtn.getAttribute('aria-pressed') !== String(state.sound)) soundBtn.setAttribute('aria-pressed', String(state.sound));
 }
 function changeView(view) {
+  const inLobby = view === 'lobby';
   settleProduction(state);
-  for (const id of ['gacha','collection','history','farm','shop']) $(`#${id}-view`).hidden = id !== view;
-  document.querySelectorAll('[data-view]').forEach(button => button.classList.toggle('active',button.dataset.view === view));
-  const titles = {gacha:['干员寻访','在回声尽头，与你相遇'],collection:['棍母图鉴','所有相遇，都被珍藏'],history:['寻访记录','来路有迹，回声可循'],farm:['共鸣工坊','让余响，凝成下一次相遇'],shop:['凭证商店','把回响，换成新的可能']};
-  $('#page-name').textContent = titles[view][0];
-  $('#page-title').innerHTML = `${titles[view][1]}<span class="heading-dot">.</span>`;
+  $('#lobby-view').hidden = !inLobby;
+  $('#game-sidebar').hidden = inLobby;
+  $('#game-shell').hidden = inLobby;
+  for (const id of Object.keys(viewTitles)) $(`#${id}-view`).hidden = id !== view;
+  document.querySelectorAll('[data-view]').forEach(button => {
+    const active = button.dataset.view === view;
+    button.classList.toggle('active', active);
+    if (button.classList.contains('nav-item')) {
+      if (active) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    }
+  });
+  if (!inLobby) {
+    const [name, title] = viewTitles[view];
+    $('#page-name').textContent = name;
+    $('#page-title').innerHTML = `${title}<span class="heading-dot">.</span>`;
+  }
   if (view === 'collection') renderCollection();
   if (view === 'history') renderHistory();
   if (view === 'farm') economyUI.renderFarm();
   if (view === 'shop') economyUI.renderShop();
   update();
-  window.scrollTo({top:0,behavior:'smooth'});
+  $(inLobby ? '#lobby-title' : '#page-title').focus({preventScroll:true});
+  const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  window.scrollTo({top:0,behavior});
 }
 function renderCollection() {
   $('#collection-summary').textContent = `已收集 ${Object.keys(state.collection).length} / ${roster.length} 名干员 · 累计寻访 ${state.total} 次`;
@@ -178,8 +228,10 @@ economyUI = new EconomyUI({getState:()=>state,save,update,toast,onExchange:item=
   recruitment.start([item],{revealOnly:true,source:'exchange'});
 }});
 poolUI = new PoolUI({getState:()=>state,save,update,openRoster:filter=>economyUI.openPool(filter)});
+initLobbyPortrait();
 document.querySelectorAll('[data-pull]').forEach(button=>button.addEventListener('click',()=>startDraw(Number(button.dataset.pull))));
 document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>changeView(button.dataset.view)));
+document.querySelectorAll('[data-lobby-view]').forEach(button => button.addEventListener('click', () => changeView(button.dataset.lobbyView)));
 document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>button.closest('dialog').close()));
 document.querySelectorAll('dialog').forEach(dialog=>dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}}));
 document.querySelectorAll('[data-filter]').forEach(button=>button.addEventListener('click',()=>{activeFilter=Number(button.dataset.filter);document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('selected',x===button));renderCollection();}));

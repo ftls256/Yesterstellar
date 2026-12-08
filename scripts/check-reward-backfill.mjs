@@ -21,13 +21,14 @@ try{
   let current=await saved();assert.equal(current.ordinary,210);assert.equal(current.advanced,3);
   assert.equal(current.rewardBackfill.ordinary,210);assert.equal(current.rewardBackfill.advanced,1);
   assert.equal(current.collection[item.name],8);assert.equal(current.total,8);
-  await page.locator('.nav-item[data-view="shop"]').click();
+  await page.locator('[data-lobby-view="shop"]').click();
   assert.equal(await page.locator('#reward-backfill-notice').isVisible(),true);
   assert.match(await page.locator('#reward-backfill-details').textContent(),/普通凭证 210、高级凭证 1/);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   const receipt=current.rewardBackfill;
   for(let i=0;i<2;i++)await page.reload();
   current=await saved();assert.equal(current.ordinary,210);assert.equal(current.advanced,3);assert.deepEqual(current.rewardBackfill,receipt);
+  await page.locator('[data-lobby-view="gacha"]').click();
   await page.evaluate(()=>{const rolls=[.3,0];Math.random=()=>rolls.shift()??.5;});
   await page.locator('[data-pull="1"]').click();await page.locator('.recruit-skip').click();
   await page.locator('#result-dialog[open]').waitFor();

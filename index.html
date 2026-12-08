@@ -1,18 +1,90 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#f5f5f7"><title>Gachamu · 棍母寻访</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Crect width='60' height='60' rx='14' fill='%23d9f36b'/%3E%3Ctext x='10' y='43' font-size='40' font-weight='bold'%3EG%3C/text%3E%3C/svg%3E"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="apple.css"></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="theme-color" content="#f5f5f7"><title>Gachamu · 棍母寻访</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Crect width='60' height='60' rx='14' fill='%23d9f36b'/%3E%3Ctext x='10' y='43' font-size='40' font-weight='bold'%3EG%3C/text%3E%3C/svg%3E"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="apple.css"><link rel="stylesheet" href="lobby.css"></head>
 <body>
-<aside class="sidebar">
+<div id="lobby-view" class="lobby-view" role="main" aria-labelledby="lobby-title">
+  <header class="lobby-header">
+    <div class="lobby-brand">
+      <span class="lobby-brand-mark" aria-hidden="true">G</span>
+      <span><strong>GACHAMU</strong><small>棍母寻访</small></span>
+    </div>
+    <div class="lobby-utilities" role="group" aria-label="快捷工具">
+      <button type="button" disabled><span aria-hidden="true">⚙</span>设置</button>
+      <button type="button" disabled><span aria-hidden="true">◉</span>公告</button>
+      <button type="button" disabled><span aria-hidden="true">✉</span>邮件</button>
+      <button type="button" disabled><span aria-hidden="true">▦</span>签到</button>
+      <button type="button" disabled><span aria-hidden="true">♙</span>好友</button>
+      <button type="button" disabled><span aria-hidden="true">▧</span>档案</button>
+    </div>
+    <button class="lobby-balance" type="button" data-lobby-view="farm" title="前往共鸣工坊">
+      <span class="lobby-gem" aria-hidden="true"></span>
+      <span class="lobby-balance-text"><span>合成玉</span><strong id="lobby-jade-balance">0</strong></span>
+    </button>
+  </header>
+
+  <div class="lobby-layout">
+    <section class="lobby-assistant" aria-labelledby="lobby-operator-name">
+      <div class="lobby-stage">
+        <div class="lobby-level"><span>等级</span><strong>0</strong></div>
+        <img id="lobby-portrait" src="assets/fireshadow.png" alt="焰影棍母立绘" width="1100" height="1092" fetchpriority="high">
+      </div>
+      <div class="lobby-assistant-bar">
+        <div class="lobby-assistant-info">
+          <h2 id="lobby-operator-name">焰影棍母</h2>
+          <p id="lobby-operator-role">余烬 / 近卫</p>
+        </div>
+        <div class="lobby-portrait-picker">
+          <label for="lobby-operator-select">更换立绘</label>
+          <select id="lobby-operator-select">
+            <option value="焰影棍母">焰影棍母</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="lobby-destinations" aria-labelledby="lobby-title">
+      <h1 id="lobby-title" tabindex="-1">大厅</h1>
+      <nav class="lobby-menu" aria-label="游戏入口">
+        <button class="lobby-tile lobby-tile-primary" type="button" data-lobby-view="gacha">
+          <span class="lobby-tile-arrow" aria-hidden="true">↗</span>
+          <strong>干员寻访</strong>
+          <small>寻访凭证 <span id="lobby-ticket-balance">20</span></small>
+        </button>
+        <button class="lobby-tile lobby-tile-workshop" type="button" data-lobby-view="farm">
+          <span class="lobby-tile-icon" aria-hidden="true">◇</span><span class="lobby-tile-arrow" aria-hidden="true">↗</span>
+          <strong>共鸣工坊</strong>
+          <small><span id="lobby-workshop-rate">0</span> 玉 / 小时</small>
+        </button>
+        <button class="lobby-tile" type="button" data-lobby-view="collection">
+          <span class="lobby-tile-icon" aria-hidden="true">▤</span><span class="lobby-tile-arrow" aria-hidden="true">↗</span>
+          <strong>干员</strong>
+          <small>已收集 <span id="lobby-operator-count">0</span> 名</small>
+        </button>
+        <button class="lobby-tile" type="button" data-lobby-view="shop">
+          <span class="lobby-tile-icon" aria-hidden="true">▱</span><span class="lobby-tile-arrow" aria-hidden="true">↗</span>
+          <strong>凭证商店</strong>
+          <small>兑换寻访资源</small>
+        </button>
+        <button class="lobby-tile" type="button" data-lobby-view="history">
+          <span class="lobby-tile-icon" aria-hidden="true">◷</span><span class="lobby-tile-arrow" aria-hidden="true">↗</span>
+          <strong>寻访记录</strong>
+          <small>查看寻访历史</small>
+        </button>
+      </nav>
+    </section>
+  </div>
+</div>
+<aside id="game-sidebar" class="sidebar" hidden>
  <a class="brand" href="./"><span class="brand-symbol">G<span>✦</span></span><span>GACHAMU<small>棍母寻访终端</small></span></a>
  <div class="side-caption">在噪声深处，听见彼此</div>
- <nav><button class="nav-item active" data-view="gacha"><span>◈</span> 干员寻访 <i>01</i></button><button class="nav-item" data-view="farm"><span>◇</span> 共鸣工坊 <i>02</i></button><button class="nav-item" data-view="shop"><span>▱</span> 凭证商店 <i>03</i></button><button class="nav-item" data-view="collection"><span>▧</span> 棍母图鉴 <i id="nav-count">00</i></button><button class="nav-item" data-view="history"><span>◷</span> 寻访记录 <i>↗</i></button></nav>
+ <nav><button class="nav-item" data-view="lobby"><span>⌂</span> 大厅</button><button class="nav-item" data-view="gacha"><span>◈</span> 干员寻访 <i>01</i></button><button class="nav-item" data-view="farm"><span>◇</span> 共鸣工坊 <i>02</i></button><button class="nav-item" data-view="shop"><span>▱</span> 凭证商店 <i>03</i></button><button class="nav-item" data-view="collection"><span>▧</span> 棍母图鉴 <i id="nav-count">00</i></button><button class="nav-item" data-view="history"><span>◷</span> 寻访记录 <i>↗</i></button></nav>
  <div class="sidebar-bottom"><div class="signal"><span></span> 寻访网络已连接</div><div class="side-grid"></div><p>所有的频率，<br>终会在此相遇。</p><div class="version">棍母计划 <span>终端 / 001</span></div></div>
 </aside>
-<div class="app-shell">
+<div id="game-shell" class="app-shell" hidden>
  <header class="topbar"><div class="breadcrumb">棍母计划 <span>/</span> <b id="page-name">干员寻访</b></div><div class="top-actions"><button class="resource resource-link" data-view="shop" title="前往凭证商店"><span class="ticket-icon">▱</span><span class="resource-name">寻访凭证</span><b id="ticket-balance">20</b></button><button class="resource source resource-link" data-view="farm" title="前往共鸣工坊"><span>◇</span><span class="resource-name">合成玉</span><b id="jade-balance">0</b></button><button class="icon-button" id="sound-btn" title="关闭音效" aria-label="关闭音效">♪</button><div class="avatar">访</div></div></header>
  <main>
-  <div class="page-heading"><div><div class="eyebrow">寻访终端 <span>／</span> 特别行动</div><h1 id="page-title">在回声尽头，与你相遇<span class="heading-dot">.</span></h1></div><button id="rules-btn" class="text-button"><span>ⓘ</span> 寻访规则 <span>↗</span></button></div>
-  <section id="gacha-view">
+  <div class="page-heading"><div><div class="eyebrow">寻访终端 <span>／</span> 特别行动</div><h1 id="page-title" tabindex="-1">在回声尽头，与你相遇<span class="heading-dot">.</span></h1></div><button id="rules-btn" class="text-button"><span>ⓘ</span> 寻访规则 <span>↗</span></button></div>
+  <section id="gacha-view" hidden>
    <div class="pool-switcher" aria-label="选择寻访卡池"><button class="limited selected" data-pool="reprise-002" aria-pressed="true"><span>限定寻访</span><b>对位 · 编译</b><small>焰影棍母 · 袁茗茏</small></button><button class="programming" data-pool="java-001" aria-pressed="false"><span>普通寻访</span><b>复调 · 递归</b><small>这是我第二次编曲 · 许馨元</small></button></div>
    <div class="banner">
     <div class="banner-grid"></div><div class="banner-top"><span class="pill"><span></span> 限定寻访 · 双声共振</span><span class="banner-no">特别档案 / 002</span></div>

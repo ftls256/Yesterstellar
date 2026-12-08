@@ -16,7 +16,7 @@ try{
   const seed=async state=>{await page.evaluate(state=>{const data=JSON.stringify(state);localStorage.setItem('gachamu-v1',data);window.dispatchEvent(new StorageEvent('storage',{key:'gachamu-v1',newValue:data}));},state);await page.reload();};
   const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('gachamu-v1')));
   const box=name=>page.locator(`[data-staff="${roster.findIndex(x=>x.name===name)}"]`);
-  await seed(state);await page.locator('.nav-item[data-view="farm"]').click();
+  await seed(state);await page.locator('.lobby-tile[data-lobby-view="farm"]').click();
   assert.equal(await page.locator('.collaboration-card').count(),6);
   await page.locator('#staffing-btn').click();
   await box(names[0]).check();assert.equal(await page.locator('#staff-preview-rate').textContent(),'1,800');
@@ -38,7 +38,7 @@ try{
   assert.equal(Number((await page.locator('#farm-rate').textContent()).replaceAll(',','')),totalRate(current));
   current.farmUpdatedAt=Date.now()-3600000;current.jade=0;current.jadeProduced=0;current.jadeRemainder=0;
   await seed(current);assert.ok((await saved()).jade>=totalRate(current));
-  await page.locator('.nav-item[data-view="farm"]').click();await page.locator('#staffing-btn').click();
+  await page.locator('.lobby-tile[data-lobby-view="farm"]').click();await page.locator('#staffing-btn').click();
   await box(names[1]).uncheck();
   assert.equal(Number(await page.locator('[data-effective-rate="0"]').textContent()),1800);
   await page.locator('#save-staff-btn').click();assert.equal(await page.locator('.collaboration-card.is-active').count(),1);

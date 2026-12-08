@@ -74,7 +74,21 @@ export class EconomyUI {
       const next = String(value);
       if (el.textContent !== next) el.textContent = next;
     };
-    for(const [selector,value] of [['#ticket-balance',state.tickets],['#jade-balance',state.jade],['#farm-jade',state.jade],['#ordinary-balance',state.ordinary],['#advanced-balance',state.advanced],['#shop-tickets',state.tickets],['#farm-produced',state.jadeProduced],['#farm-rate',totalRate(state)]]) set(selector,number(value));
+    const rate = totalRate(state);
+    const balances = [
+      ['#ticket-balance',state.tickets],
+      ['#lobby-ticket-balance',state.tickets],
+      ['#jade-balance',state.jade],
+      ['#lobby-jade-balance',state.jade],
+      ['#farm-jade',state.jade],
+      ['#ordinary-balance',state.ordinary],
+      ['#advanced-balance',state.advanced],
+      ['#shop-tickets',state.tickets],
+      ['#farm-produced',state.jadeProduced],
+      ['#farm-rate',rate],
+      ['#lobby-workshop-rate',rate],
+    ];
+    for (const [selector,value] of balances) set(selector,number(value));
     set('#contract-balance',number(poolProgress(state).contracts));
     const receipt=state.rewardBackfill;
     $('#reward-backfill-notice').hidden=!receipt?.reviewed&&!receipt?.unrecorded&&!receipt?.uncertain;
@@ -83,7 +97,6 @@ export class EconomyUI {
       set('#reward-backfill-details',`已核对 ${receipt.reviewed} 条抽卡记录，补发普通凭证 ${number(receipt.ordinary)}、高级凭证 ${number(receipt.advanced)}。已保存领取标记，不会重复补发。${receipt.unrecorded?`另有 ${receipt.unrecorded} 次抽卡记录未留存，无法核算。`:''}${receipt.uncertain?'部分旧记录缺少兑换顺序，按可确认的最低应得奖励补发。':''}`);
     }
     set('#farm-status', state.deployed.length ? `${state.deployed.length} 名干员正在生产` : '等待干员入驻');
-    const rate = totalRate(state);
     set('#farm-next', rate ? `从零积攒 600 玉约需 ${Math.ceil(600/rate*60)} 分钟` : '部署干员后开始生产');
     for(const [count,selector] of [[1,'#single-cost'],[10,'#ten-cost']]) {
       const cost=drawCost(state,count);

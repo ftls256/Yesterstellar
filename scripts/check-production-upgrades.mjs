@@ -12,7 +12,7 @@ try{
   const name=CURRENT_POOL.upNames[0],state=initialState();state.sound=false;state.collection[name]=1;state.deployed=[name];poolProgress(state).contracts=1800;
   const seed=async value=>{await page.evaluate(value=>{const data=JSON.stringify(value);localStorage.setItem('gachamu-v1',data);window.dispatchEvent(new StorageEvent('storage',{key:'gachamu-v1',newValue:data}));},value);await page.reload();};
   const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('gachamu-v1')));
-  await seed(state);await page.locator('.nav-item[data-view="shop"]').click();
+  await seed(state);await page.locator('[data-lobby-view="shop"]').click();
   for(let count=2;count<=7;count++){
    await page.locator('[data-exchange="0"]').click();await page.locator('#confirm-exchange-btn').click();
    await page.locator('.recruit-skip').click();await page.locator('#result-dialog[open]').waitFor();
