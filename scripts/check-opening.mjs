@@ -10,6 +10,7 @@ try {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(origin);
+  await page.locator('[data-lobby-view="gacha"]').click();
   await page.locator('#sound-btn').click();
   await page.locator('[data-pull="10"]').click();
   const handle = await page.locator('.seal-handle').boundingBox();
@@ -47,6 +48,7 @@ try {
   assert.deepEqual(await saved(),{...original,history:[]});
   assert.equal(await page.locator('.history-row').count(),0);
   await page.reload();
+  await page.locator('[data-lobby-view="gacha"]').click();
   assert.deepEqual(await saved(),{...original,history:[]});
   await page.locator('[data-pull="1"]').click();
   await page.locator('.recruit-skip').click();
@@ -64,7 +66,7 @@ try {
   const fresh={...initialState(),sound:false};delete fresh.farmUpdatedAt;
   assert.deepEqual(await saved(),fresh);
   await page.reload(); assert.equal(await page.locator('#pity-count').textContent(),'0');
-  await page.locator('[data-view="collection"]').click();
+  await page.locator('[data-lobby-view="collection"]').click();
   assert.equal(await page.locator('.collection-card').count(),roster.length);
   for(const [rarity,count] of [3,4,5].map(n=>[n,roster.filter(x=>x.stars===n).length])) {
     await page.locator(`[data-filter="${rarity}"]`).click();
@@ -83,6 +85,7 @@ try {
       Math.random=()=>({3:.9,4:.3,5:.05,6:.5})[rarity];
     },{rarity});
     await phone.goto(origin);
+    await phone.locator('[data-lobby-view="gacha"]').tap();
     await phone.locator('[data-pull="1"]').click();
     await phone.locator('.seal-handle').press('Enter');
     await phone.locator('.recruit-scene[data-phase="deck"]').waitFor({timeout:4000});

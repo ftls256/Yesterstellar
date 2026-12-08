@@ -14,7 +14,7 @@ try{
   await page.evaluate(state=>{const data=JSON.stringify(state);localStorage.setItem('gachamu-v1',data);window.dispatchEvent(new StorageEvent('storage',{key:'gachamu-v1',newValue:data}));},state);
   await page.reload();
   const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('gachamu-v1')));
-  await page.locator('.nav-item[data-view="shop"]').click();
+  await page.locator('[data-lobby-view="shop"]').click();
   await page.evaluate(()=>{
     window.revealPhases=[];
     new MutationObserver(()=>window.revealPhases.push(document.querySelector('.recruit-scene').dataset.phase)).observe(document.querySelector('.recruit-scene'),{attributes:true,attributeFilter:['data-phase']});

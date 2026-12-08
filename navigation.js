@@ -1,13 +1,12 @@
-// Remember entering the game independently of the saved roster.
+// Remember the chosen home screen independently of the saved roster.
 const enteredKey = 'yesterstellar-entered';
 const home = document.documentElement.dataset.page === 'home';
-let entered = location.hash === '#menu';
-try { entered ||= localStorage.getItem(enteredKey) === '1'; } catch {}
+let entered = true;
+try { entered = location.hash === '#menu' || localStorage.getItem(enteredKey) !== '0'; } catch {}
 function remember(value) {
   entered = value;
   try {
-    if (value) localStorage.setItem(enteredKey,'1');
-    else localStorage.removeItem(enteredKey);
+    localStorage.setItem(enteredKey,value ? '1' : '0');
   } catch {}
 }
 function showHome() {
@@ -29,7 +28,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 });
 window.addEventListener('pageshow',()=>{
   if (!home) return;
-  try { entered = localStorage.getItem(enteredKey) === '1'; } catch {}
+  try { entered = localStorage.getItem(enteredKey) !== '0'; } catch {}
   if (location.hash === '#menu') remember(true);
   showHome();
 });

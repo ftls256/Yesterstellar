@@ -74,9 +74,9 @@ function update() {
   setText('#guarantee-caption',poolFirstGuarantee(state,pool) ? '首次五星及以上保障已达成' : `本池再寻访 ${Math.max(1,10-progress.pulls)} 次内必得五星及以上`);
 
 }
-function changeView(view) {
+function changeView(view, hash = view === 'farm' ? '#farm' : '') {
   settleProduction(state);
-  history.replaceState(null,'',location.pathname + location.search + (view === 'farm' ? '#farm' : ''));
+  history.replaceState(null,'',location.pathname + location.search + hash);
   for (const id of ['gacha','farm']) $(`#${id}-view`).hidden = id !== view;
   document.querySelectorAll('[data-view]').forEach(button => button.classList.toggle('active',button.dataset.view === view));
 
@@ -96,6 +96,23 @@ function renderHistory() {
   $('#history-prev').disabled = historyPage === 0;
   $('#history-next').disabled = historyPage >= pageCount - 1;
   $('#history-list').scrollTop = 0;
+}
+function openHistory() {
+  const dialog = $('#history-dialog');
+  if (dialog.open) return;
+  historyPage = 0;
+  renderHistory();
+  dialog.showModal();
+}
+function syncLinkedView() {
+  const hash = location.hash;
+  if (hash === '#history') {
+    if ($('#gacha-view').hidden) changeView('gacha', hash);
+    openHistory();
+    return;
+  }
+  $('#history-dialog').close();
+  if (hash === '#farm') changeView('farm');
 }
 function applyImportedState(payload) {
   if (busy) throw new Error('寻访进行中，请稍后再导入存档');
@@ -163,8 +180,11 @@ document.querySelectorAll('[data-pull]').forEach(button=>button.addEventListener
 document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{changeView(button.dataset.view);button.closest('dialog')?.close();}));
 document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>button.closest('dialog').close()));
 document.querySelectorAll('dialog').forEach(dialog=>dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}}));
-$('#history-btn').addEventListener('click',()=>{
-  historyPage = 0; renderHistory(); $('#history-dialog').showModal();
+$('#history-btn').addEventListener('click',openHistory);
+$('#history-dialog').addEventListener('close',event=>{
+  if (location.hash === '#history' && !event.currentTarget.open) {
+    history.replaceState(null,'',location.pathname + location.search);
+  }
 });
 $('#history-prev').addEventListener('click',()=>{if(historyPage>0){historyPage--;renderHistory();}});
 $('#history-next').addEventListener('click',()=>{
@@ -184,7 +204,7 @@ cheatUI = installCheatPanel({ getState: () => state, save, update, replaceState:
 if(!isSynced())toast('无法校验服务器时间，离线收益会在下次联网时结算');
 else if(showBackfill)toast(`历史奖励已补发：普通凭证 +${state.rewardBackfill.ordinary}，高级凭证 +${state.rewardBackfill.advanced}${offlineJade?`；工坊产出 ${offlineJade} 合成玉`:''}`);
 else if(offlineJade)toast(`欢迎回来。你离线了 ${formatDuration(offlineMs)}，工坊产出 ${offlineJade.toLocaleString('zh-CN')} 合成玉`);
-if (location.hash === '#farm') changeView('farm');
+syncLinkedView();
 // 等寻访页首屏（卡池大图、按钮、记录入口）布局完成后再收起加载遮罩。
 revealPage();
 let lastAutosave=Date.now();
@@ -206,4 +226,4 @@ function refreshSavedState() {
 }
 window.addEventListener('pageshow',event=>{if(event.persisted)refreshSavedState();});
 
-window.addEventListener('hashchange',()=>{if(location.hash==='#farm')changeView('farm');});
+window.addEventListener('hashchange',syncLinkedView);

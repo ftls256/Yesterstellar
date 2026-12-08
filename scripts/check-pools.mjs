@@ -14,6 +14,7 @@ try{
   const seed=async state=>{await page.evaluate(state=>{const data=JSON.stringify(state);localStorage.setItem('gachamu-v1',data);window.dispatchEvent(new StorageEvent('storage',{key:'gachamu-v1',newValue:data}));},state);await page.reload();};
   const skip=async count=>{await page.locator(`[data-pull="${count}"]`).click();await page.locator('.recruit-skip').click();await page.locator('#result-dialog[open]').waitFor();};
   const closeResult=()=>page.locator('#result-dialog .result-actions [data-close]').click();
+  await page.locator('[data-lobby-view="gacha"]').click();
   await page.locator('[data-pool="java-001"]').click();
   assert.equal(await page.locator('.hero-character-label h3').textContent(),'袁茗茏');
   assert.equal(await page.locator('#contract-shop-btn').isVisible(),false);
@@ -34,7 +35,8 @@ try{
   assert.equal(await page.locator('#contract-shop-btn').isVisible(),true);
   await skip(1);await closeResult();state=await saved();assert.equal(poolProgress(state).contracts,1);
   Object.assign(poolProgress(state,STANDARD_POOL),{pulls:150,withoutUp:150,pity:0,firstGuarantee:true});state.activePoolId=STANDARD_POOL.id;
-  await seed(state);await page.evaluate(()=>{Math.random=()=>.9;});await skip(1);await closeResult();
+  await seed(state);await page.locator('[data-lobby-view="gacha"]').click();
+  await page.evaluate(()=>{Math.random=()=>.9;});await skip(1);await closeResult();
   assert.equal(await page.locator('#up-misses').textContent(),'151');assert.match(await page.locator('#standard-up-note').textContent(),/保障已激活/);
   await page.evaluate(()=>{const values=[0,.99,.99];Math.random=()=>values.shift()??.99;});
   await page.locator('[data-pull="1"]').click();await page.locator('.seal-handle').press('Enter');
@@ -43,7 +45,8 @@ try{
   assert.equal(await page.locator('.reveal-identity h2').textContent(),'袁茗茏');assert.match(await page.locator('.reveal-art img').getAttribute('src'),/java-character/);
   await page.locator('.reveal-next').click();await closeResult();
   state=await saved();assert.equal(poolProgress(state,STANDARD_POOL).withoutUp,0);assert.equal(poolProgress(state).contracts,1);
-  await page.reload();assert.equal(await page.locator('.hero-character-label h3').textContent(),'袁茗茏');
+  await page.reload();await page.locator('[data-lobby-view="gacha"]').click();
+  assert.equal(await page.locator('.hero-character-label h3').textContent(),'袁茗茏');
   await page.locator('.nav-item[data-view="shop"]').click();assert.equal(await page.locator('[data-exchange]').count(),7);
   const exchangeNames=await page.locator('#contract-offers .operator-info h3').allTextContents();
   assert.deepEqual(exchangeNames,poolOperators(CURRENT_POOL).filter(x=>x.stars===6).map(x=>x.name));

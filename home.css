@@ -6,30 +6,10 @@ body>.game-topbar{flex:0 0 auto}
 main{flex:1 1 0;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 45% 40%,#324746,transparent 70%)}
 #opening{height:100%;display:grid;place-content:center;justify-items:center;text-align:center;padding:20px}
 html[data-screen=menu] #opening{display:none}
-h1{margin:0;line-height:1}
-h1 strong{display:block;font:italic 950 clamp(28px,11vw,152px)/.95 "Arial Black",sans-serif;letter-spacing:-.08em;padding-right:.09em;color:#e2f89c;text-shadow:3px 4px #415849}
-h1::before{content:"✦";display:block;color:#d5ed98;font-size:clamp(18px,4dvh,32px);margin-bottom:12px}
-h1 small{display:inline-block;font-size:clamp(14px,2vw,28px);letter-spacing:.55em;text-indent:.55em;margin-top:18px;border-inline:2px solid #b6c885;padding-inline:1em}
+#opening h1{margin:0;line-height:1}
+#opening h1 strong{display:block;font:italic 950 clamp(28px,11vw,152px)/.95 "Arial Black",sans-serif;letter-spacing:-.08em;padding-right:.09em;color:#e2f89c;text-shadow:3px 4px #415849}
+#opening h1::before{content:"✦";display:block;color:#d5ed98;font-size:clamp(18px,4dvh,32px);margin-bottom:12px}
+#opening h1 small{display:inline-block;font-size:clamp(14px,2vw,28px);letter-spacing:.55em;text-indent:.55em;margin-top:18px;border-inline:2px solid #b6c885;padding-inline:1em}
 #start{color:inherit;text-decoration:none;letter-spacing:.18em;margin-top:clamp(20px,8dvh,85px);padding:15px 25px;border-bottom:1px solid #98aa83}
-#menu{display:none;height:100%;min-height:0;position:relative;isolation:isolate;grid-template-columns:auto minmax(240px,1fr);grid-template-rows:minmax(0,1fr);align-items:center;gap:clamp(10px,1.8vw,28px);padding:0 clamp(16px,4vw,72px);overflow:hidden}
-html[data-screen=menu] #menu{display:grid;min-height:0}
-#menu>img{position:relative;inset:auto;grid-column:1;grid-row:1;height:100%;width:auto;aspect-ratio:1177/1200;min-height:0;object-fit:contain;object-position:right bottom}
-#menu nav{grid-column:2;grid-row:1;display:grid;grid-template-rows:repeat(4,minmax(0,1fr)) minmax(0,.7fr);gap:clamp(4px,1.6dvh,14px);width:100%;height:min(74dvh,580px);max-height:100%;min-height:0;perspective:900px}
-#menu nav>*{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;min-height:0;margin:0;padding:0 10%;border:1px solid #84958a;border-left:4px solid #a1b1a5;background:#243636f5;color:#c6d1c6;text-decoration:none;font-family:inherit;font-size:clamp(12px,min(1.5vw,3.4dvh),30px);font-weight:700;transform:translateX(var(--offset,0%)) rotateY(-9deg) skewX(-7deg);transition:transform .18s,box-shadow .18s}
-#menu nav>:nth-child(2n){--offset:-4%}
-#menu nav>a{background:#dbf49c;color:#162622;border-color:#dbf49c}
-#menu nav>a:hover,#menu nav>a:focus-visible{transform:translateX(var(--offset,0%)) scale(1.035) skewX(-7deg);box-shadow:0 9px 24px #0005}
-#menu nav>.menu-pair,#menu nav>.menu-footer{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;gap:10px;padding:0;border:0;background:none;transform:none;box-shadow:none}
-.menu-pair a,.menu-footer button{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;min-height:0;padding:0 12px;border:1px solid #dbf49c;border-left:4px solid #dbf49c;border-radius:5px;background:#dbf49c;color:#162622;font-size:clamp(11px,min(1.32vw,3.2dvh),25px);font-family:inherit;font-weight:700;text-decoration:none;transform:skewX(-7deg);transition:transform .18s}
-.menu-pair a:hover,.menu-pair a:focus-visible,.menu-footer button:hover{transform:skewX(-7deg) scale(1.035)}
-.menu-footer button{justify-content:center;border-color:#84958a;background:#243636f5;color:#e2f89c;font-size:clamp(10px,min(1.1vw,2.8dvh),20px);cursor:pointer}
-#menu button:disabled{cursor:default;color:#98a59c}
-@media(max-width:600px){
- html[data-screen=menu] #menu{display:flex;align-items:flex-end;justify-content:flex-end;padding:0 12px 16px}
- #menu>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:46% 34%;opacity:.62}
- #menu nav{width:min(62vw,252px);height:auto;grid-template-rows:repeat(4,clamp(42px,6.8dvh,56px)) clamp(36px,5.6dvh,46px);gap:clamp(5px,1.2dvh,10px)}
- #menu nav>*{padding:0 12px;font-size:14px}
- .menu-pair a,.menu-footer button{padding-inline:8px;gap:4px;font-size:12px}
- .menu-footer button{font-size:12px}
-}
-@media(prefers-reduced-motion:reduce){#menu nav>*,.menu-pair a,.menu-footer button{transition:none}}
+#menu{display:none}
+html[data-screen=menu] #menu{display:block}
