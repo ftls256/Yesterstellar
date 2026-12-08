@@ -252,8 +252,12 @@ dialog:not(#recruitment-dialog){box-sizing:border-box;max-height:calc(100dvh - 2
 /* 寻访页：顶栏回归，各区块整体缩小一档，留出呼吸空间。 */
 .recruitment-page .app-shell>main{padding:clamp(10px,2dvh,18px) clamp(12px,2.4vw,32px)}
 .recruitment-page #gacha-view{grid-template-rows:minmax(0,1fr) clamp(96px,15.5dvh,140px);gap:clamp(12px,2dvh,18px)}
-.recruitment-page .pool-stage{--pool-inset:clamp(26px,3.6vw,64px);padding:0 var(--pool-inset)}
-.recruitment-page .pool-stage .banner{border-radius:10px}
+.recruitment-page .pool-stage{--pool-inset:clamp(44px,5.4vw,96px);padding:0 var(--pool-inset)}
+.recruitment-page .pool-stage .banner{border-radius:10px;position:relative;isolation:isolate;background:#0c1918}
+.pool-stage .banner-bg{position:absolute;inset:0;z-index:0;background-position:center;background-size:cover;background-repeat:no-repeat}
+.pool-stage .banner-shade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(6,14,14,.9) 0%,rgba(6,14,14,.8) 26%,rgba(6,14,14,.46) 48%,rgba(6,14,14,.12) 68%,rgba(6,14,14,.38) 100%),linear-gradient(0deg,rgba(6,14,14,.78) 0%,rgba(6,14,14,0) 32%)}
+.pool-stage .character-art.pair{z-index:2}
+.pool-stage .banner-top{z-index:4}
 .recruitment-page .pool-stage .banner-top{top:clamp(10px,1.5dvh,15px);left:clamp(12px,1.5vw,18px);right:clamp(12px,1.5vw,18px)}
 .recruitment-page .pool-stage .banner-top .pill{font-size:10px;padding:5px 9px}
 .recruitment-page .pool-stage .hero-copy{padding-top:clamp(44px,6.2dvh,58px)}
@@ -262,13 +266,13 @@ dialog:not(#recruitment-dialog){box-sizing:border-box;max-height:calc(100dvh - 2
 .recruitment-page .pool-stage .limited-caption{margin-top:9px}
 .recruitment-page .pool-stage .up-label{margin-top:6px}
 .recruitment-page .pool-stage .up-label strong{font-size:clamp(19px,3.2dvh,32px)}
-.recruitment-page .pool-stage .character-art.pair{inset:8% 3% 7% auto;width:52%;height:75%;gap:10px}
+.recruitment-page .pool-stage .character-art.pair{inset:auto 2.5% 8% auto;width:46%;height:auto;gap:10px;align-items:flex-end}
+.recruitment-page .pool-stage .pair-card{height:auto;width:100%}
+.recruitment-page .pool-stage .pair-frame{flex:0 0 auto;aspect-ratio:1/1.02;width:100%}
 .recruitment-page .pool-stage .pair-card figcaption{padding:8px 10px}
 .recruitment-page .pool-stage .pair-card figcaption strong{font-size:clamp(11px,1.15vw,17px)}
 .recruitment-page .pool-stage .pair-card figcaption small{font-size:9px}
 .pool-arrow{width:36px;height:54px;font-size:31px}
-.recruitment-page .pool-previous{left:max(0px,calc(var(--pool-inset) - 18px))}
-.recruitment-page .pool-next{right:max(0px,calc(var(--pool-inset) - 18px))}
 .pity-overlay{left:var(--pool-inset);bottom:clamp(10px,1.5dvh,16px);gap:6px;max-width:44%}
 .compact-pity{padding:8px 10px;width:clamp(150px,19vw,260px);font-size:11px}
 .compact-pity strong,.compact-pity b{font-size:12.5px}
@@ -288,7 +292,7 @@ dialog:not(#recruitment-dialog){box-sizing:border-box;max-height:calc(100dvh - 2
  .recruitment-page .app-shell>main{padding:0 8px 8px}
  .recruitment-page #gacha-view{grid-template-rows:minmax(0,1fr) clamp(84px,13dvh,104px);gap:8px}
  .recruitment-page .toast{bottom:calc(clamp(84px,13dvh,104px) + 88px);max-width:calc(100vw - 32px)}
- .recruitment-page .pool-stage{--pool-inset:14px;padding:0 var(--pool-inset)}
+ .recruitment-page .pool-stage{--pool-inset:clamp(30px,9vw,40px);padding:0 var(--pool-inset)}
  .recruitment-page .pool-stage .banner-top{top:9px;left:10px;right:10px}
  .recruitment-page .pool-stage .hero-copy{padding-top:44px}
  .recruitment-page .pool-stage .character-art.pair{inset:28% 7% auto auto;width:88%;height:auto;align-items:flex-start;gap:8px}
@@ -315,7 +319,9 @@ dialog:not(#recruitment-dialog){box-sizing:border-box;max-height:calc(100dvh - 2
  .recruitment-page .pool-stage .banner-top{top:8px;left:10px;right:10px}
  .recruitment-page .pool-stage .hero-copy{padding-top:34px;width:46%}
  .recruitment-page .pool-stage .hero-copy h2{font-size:21px;margin:4px 0}
- .recruitment-page .pool-stage .character-art.pair{inset:5% 4% 6% auto;width:46%;height:84%}
+ .recruitment-page .pool-stage .character-art.pair{inset:auto 4% 6% auto;width:46%;height:auto}
+ .recruitment-page .pool-stage .pair-card{height:auto;width:100%}
+ .recruitment-page .pool-stage .pair-frame{aspect-ratio:1/1}
  .pity-overlay{left:var(--pool-inset);bottom:8px;max-width:45%}
  .compact-pity{width:170px;padding:5px 8px;font-size:9px}
  .compact-pity p{font-size:8px}

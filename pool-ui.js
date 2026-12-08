@@ -25,7 +25,10 @@ export class PoolUI {
         <figcaption><span class="pair-stars">★★★★★★</span><strong>${escape(item.name)}</strong><small>${escape(item.role)}</small></figcaption>
       </figure>`;
     }).join('');
-    return `<div class="banner-grid"></div>
+    const backdrop = banner.background
+      ? `<div class="banner-bg" style="background-image:url('${escape(banner.background)}')"></div><div class="banner-shade" aria-hidden="true"></div>`
+      : '';
+    return `${backdrop}<div class="banner-grid"></div>
       <div class="banner-top"><span class="pill"><span></span> ${banner.pill||pool.name}</span><span class="banner-no">${banner.no||''}</span></div>
       <div class="hero-copy"><div class="hero-kicker"><span></span> ${banner.kicker||''}</div><h2>${banner.title?.join(' · ')||pool.name}<span class="title-square">▰</span></h2><div class="hero-line"></div><p>${banner.description||''}</p><div class="limited-caption"><span>${banner.caption||''}</span><b>★★★★★★</b></div><div class="up-label"><strong>${banner.upRate??50}<small>%</small></strong><span>${banner.upNote||''}</span><i>↑</i></div></div>
       <div class="character-art pair">${cards}</div>
