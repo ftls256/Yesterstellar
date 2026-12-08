@@ -7,7 +7,7 @@ export function enablePanning(viewport, { axis = 'x', onPan } = {}) {
   const horizontalOnly = axis === 'x';
 
   const WHEEL_SCALE = 0.62;       // 滚轮位移折算
-  const WHEEL_IMPULSE = WHEEL_SCALE / 333; // 让滚轮总位移约等于 delta * 0.62
+  const WHEEL_IMPULSE = WHEEL_SCALE / 333 * 2.5; // 滚轮总位移约等于 delta * 1.55（0.62 × 2.5）
   const FRICTION = 0.95;          // 界内惯性衰减
   const OVERSHOOT_FRICTION = 0.75; // 越界后更快刹车
   const MIN_SPEED = 0.02;         // px/ms
