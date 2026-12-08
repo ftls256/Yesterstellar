@@ -4,12 +4,59 @@ const escape=value=>String(value).replace(/[&<>"]/g,char=>({'&':'&amp;','<':'&lt
 export class PoolUI {
   constructor({getState,save,update,openRoster}){
     Object.assign(this,{getState,save,update,openRoster});
+    this.switching = false;
     document.querySelectorAll('[data-pool-step]').forEach(button=>button.addEventListener('click',()=>{
-      const current = POOLS.findIndex(pool=>pool.id===activePool(this.getState()).id);
-      const next = (current+Number(button.dataset.poolStep)+POOLS.length)%POOLS.length;
-      this.getState().activePoolId=POOLS[next].id;this.save();this.render();this.update();
+      this.switchPool(Number(button.dataset.poolStep));
     }));
     $('#preview-grid').addEventListener('click',event=>{if(event.target.closest('[data-preview]'))this.openRoster(6);});
+  }
+  advancePool(step) {
+    const current = POOLS.findIndex(pool=>pool.id===activePool(this.getState()).id);
+    const next = (current+step+POOLS.length)%POOLS.length;
+    this.getState().activePoolId=POOLS[next].id;this.save();this.render();this.update();
+  }
+  // 切池：旧卡池整体向一侧滑出，新卡池从另一侧滑入。
+  switchPool(step) {
+    if (!step || this.switching) return;
+    const banner = $('.banner');
+    const stage = banner?.parentElement;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!banner || !stage || reduce) { this.advancePool(step); return; }
+    this.switching = true;
+    const direction = step > 0 ? 1 : -1;
+    const stageRect = stage.getBoundingClientRect();
+    const rect = banner.getBoundingClientRect();
+    const ghost = banner.cloneNode(true);
+    ghost.classList.add('banner-ghost');
+    Object.assign(ghost.style, {
+      position: 'absolute',
+      left: `${rect.left - stageRect.left}px`,
+      top: `${rect.top - stageRect.top}px`,
+      width: `${rect.width}px`,
+      height: `${rect.height}px`,
+      margin: '0',
+      zIndex: '4',
+      pointerEvents: 'none',
+    });
+    stage.append(ghost);
+    this.advancePool(step);
+    banner.style.transform = `translateX(${direction * 18}%)`;
+    banner.style.opacity = '0';
+    const timing = { duration: 360, easing: 'cubic-bezier(.22,.75,.25,1)' };
+    const out = ghost.animate(
+      [{ transform: 'translateX(0)', opacity: 1 }, { transform: `translateX(${-direction * 18}%)`, opacity: 0 }],
+      { ...timing, fill: 'forwards' }
+    );
+    const enter = banner.animate(
+      [{ transform: `translateX(${direction * 18}%)`, opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }],
+      timing
+    );
+    Promise.allSettled([out.finished, enter.finished]).then(() => {
+      ghost.remove();
+      banner.style.transform = '';
+      banner.style.opacity = '';
+      this.switching = false;
+    });
   }
   bannerMarkup(pool){
     const banner=pool.banner||{};
