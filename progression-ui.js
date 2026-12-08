@@ -23,7 +23,7 @@ export class ProgressionUI {
     });
     this.viewport = document.querySelector('#upgrade-viewport');
     this.grid = document.querySelector('#upgrade-grid');
-    enablePanning(this.viewport);
+    enablePanning(this.viewport, { axis: 'x' });
     this.resizeObserver = new ResizeObserver(()=>this.updateBoard());
     this.resizeObserver.observe(this.viewport);
     this.grid.addEventListener('click', event => {
@@ -31,43 +31,37 @@ export class ProgressionUI {
       if (card) this.openDetails(roster[Number(card.dataset.character)]);
     });
   }
-  // 视口里大致排 5 列，整块棋盘比视口更大，靠拖动平移而不是分页。
-  updateBoard(count = null) {
+  // 固定两行铺满视口高度，卡宽按 5:7 推出；横向滚动查看后面的卡。
+  updateBoard() {
     if (!this.viewport) return;
-    const width = this.viewport.clientWidth || 1200;
+    const styles = getComputedStyle(this.grid);
+    const gap = parseFloat(styles.columnGap) || 14;
+    const padding = (parseFloat(styles.paddingTop) || 0) + (parseFloat(styles.paddingBottom) || 0);
     const height = this.viewport.clientHeight || 800;
-    const short = height < 520;
-    const card = Math.round(Math.min(short ? 150 : 260, Math.max(short ? 112 : 150, width * (short ? 0.16 : 0.19))));
-    const total = count ?? this.grid.querySelectorAll('.upgrade-card').length;
-    const maxColumns = Math.max(3, Math.min(8, Math.round(width / card) + 1));
-    const columns = total > 0 ? Math.max(1, Math.min(maxColumns, total)) : 1;
+    const rowHeight = Math.max(120, (height - padding - gap) / 2);
+    const card = Math.round(Math.min(360, Math.max(110, rowHeight * 5 / 7)));
     this.grid.style.setProperty('--card-w', `${card}px`);
-    this.grid.style.setProperty('--cols', columns);
     this.updateCentering();
   }
-  // 棋盘比视口小时居中，比视口大时贴左上角，避免居中把左侧内容挤出可视区。
+  // 只有卡牌少到撑不满宽度时才需要居中。
   updateCentering() {
     if (!this.viewport) return;
     requestAnimationFrame(() => {
       const board = this.grid.getBoundingClientRect();
-      const fits = board.width <= this.viewport.clientWidth + 1 && board.height <= this.viewport.clientHeight + 1;
-      this.grid.classList.toggle('is-centered', fits);
+      this.grid.classList.toggle('is-centered', board.width <= this.viewport.clientWidth + 1);
     });
   }
   renderCards() {
     const state = this.getState();
     const owned = roster.filter(item => state.collection[item.name]);
-    const keep = this.viewport ? {left: this.viewport.scrollLeft, top: this.viewport.scrollTop} : null;
-    this.updateBoard(owned.length);
+    const keep = this.viewport ? this.viewport.scrollLeft : 0;
+    this.updateBoard();
     this.grid.classList.toggle('is-empty', !owned.length);
     this.grid.innerHTML = owned.length
       ? owned.map(item => `<button class="upgrade-card" data-character="${roster.indexOf(item)}"><img src="${operatorPortrait(item)}" alt="${item.name}" draggable="false"><span class="character-stars">${'★'.repeat(item.stars)}</span><strong>${item.name}</strong><span class="breakthrough-badge" aria-label="突破 ${breakthroughCount(state,item.name)} 次">${breakthroughCount(state,item.name)}</span></button>`).join('')
       : '<div class="upgrade-empty">尚未获得角色<p><a href="recruitment.html">前往寻访 ↗</a></p></div>';
     this.updateCentering();
-    if (keep && this.viewport) {
-      this.viewport.scrollLeft = keep.left;
-      this.viewport.scrollTop = keep.top;
-    }
+    if (this.viewport) this.viewport.scrollLeft = keep;
   }
 
   frame(content) {
