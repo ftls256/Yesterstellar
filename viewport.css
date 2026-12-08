@@ -252,7 +252,7 @@ dialog:not(#recruitment-dialog){box-sizing:border-box;max-height:calc(100dvh - 2
 /* 寻访页：顶栏回归，各区块整体缩小一档，留出呼吸空间。 */
 .recruitment-page .app-shell>main{padding:clamp(10px,2dvh,18px) clamp(12px,2.4vw,32px)}
 .recruitment-page #gacha-view{grid-template-rows:minmax(0,1fr) clamp(96px,15.5dvh,140px);gap:clamp(12px,2dvh,18px)}
-.recruitment-page .pool-stage{padding:0 clamp(14px,2.2vw,32px)}
+.recruitment-page .pool-stage{--pool-inset:clamp(26px,3.6vw,64px);padding:0 var(--pool-inset)}
 .recruitment-page .pool-stage .banner{border-radius:10px}
 .recruitment-page .pool-stage .banner-top{top:clamp(10px,1.5dvh,15px);left:clamp(12px,1.5vw,18px);right:clamp(12px,1.5vw,18px)}
 .recruitment-page .pool-stage .banner-top .pill{font-size:10px;padding:5px 9px}
@@ -267,7 +267,9 @@ dialog:not(#recruitment-dialog){box-sizing:border-box;max-height:calc(100dvh - 2
 .recruitment-page .pool-stage .pair-card figcaption strong{font-size:clamp(11px,1.15vw,17px)}
 .recruitment-page .pool-stage .pair-card figcaption small{font-size:9px}
 .pool-arrow{width:36px;height:54px;font-size:31px}
-.pity-overlay{left:clamp(18px,2.2vw,36px);bottom:clamp(10px,1.5dvh,16px);gap:6px;max-width:44%}
+.recruitment-page .pool-previous{left:max(0px,calc(var(--pool-inset) - 18px))}
+.recruitment-page .pool-next{right:max(0px,calc(var(--pool-inset) - 18px))}
+.pity-overlay{left:var(--pool-inset);bottom:clamp(10px,1.5dvh,16px);gap:6px;max-width:44%}
 .compact-pity{padding:8px 10px;width:clamp(150px,19vw,260px);font-size:11px}
 .compact-pity strong,.compact-pity b{font-size:12.5px}
 .compact-pity .pity-meter{height:3px;margin:6px 0}
@@ -286,7 +288,7 @@ dialog:not(#recruitment-dialog){box-sizing:border-box;max-height:calc(100dvh - 2
  .recruitment-page .app-shell>main{padding:0 8px 8px}
  .recruitment-page #gacha-view{grid-template-rows:minmax(0,1fr) clamp(84px,13dvh,104px);gap:8px}
  .recruitment-page .toast{bottom:calc(clamp(84px,13dvh,104px) + 88px);max-width:calc(100vw - 32px)}
- .recruitment-page .pool-stage{padding:0 10px}
+ .recruitment-page .pool-stage{--pool-inset:14px;padding:0 var(--pool-inset)}
  .recruitment-page .pool-stage .banner-top{top:9px;left:10px;right:10px}
  .recruitment-page .pool-stage .hero-copy{padding-top:44px}
  .recruitment-page .pool-stage .character-art.pair{inset:28% 7% auto auto;width:88%;height:auto;align-items:flex-start;gap:8px}
@@ -294,7 +296,7 @@ dialog:not(#recruitment-dialog){box-sizing:border-box;max-height:calc(100dvh - 2
  .recruitment-page .pool-stage .pair-frame{flex:0 0 auto;aspect-ratio:3/4;width:100%;overflow:hidden}
  .recruitment-page .pool-stage .pair-frame img{object-fit:cover;object-position:50% 30%}
  .pool-arrow{width:30px;height:44px;font-size:26px}
- .pity-overlay{left:16px;bottom:10px;max-width:calc(100% - 56px);width:auto}
+ .pity-overlay{left:var(--pool-inset);bottom:10px;max-width:calc(100% - 56px);width:auto}
  .compact-pity{width:auto;padding:6px 8px;font-size:10px}
  .compact-pity strong,.compact-pity b{font-size:11.5px}
  .compact-pity p{font-size:8.5px}
@@ -309,11 +311,12 @@ dialog:not(#recruitment-dialog){box-sizing:border-box;max-height:calc(100dvh - 2
 @media(orientation:landscape) and (max-height:500px){
  .recruitment-page #gacha-view{grid-template-rows:minmax(0,1fr) 62px;gap:6px}
  .recruitment-page .app-shell>main{padding:4px 12px 6px}
+ .recruitment-page .pool-stage{--pool-inset:20px}
  .recruitment-page .pool-stage .banner-top{top:8px;left:10px;right:10px}
  .recruitment-page .pool-stage .hero-copy{padding-top:34px;width:46%}
  .recruitment-page .pool-stage .hero-copy h2{font-size:21px;margin:4px 0}
  .recruitment-page .pool-stage .character-art.pair{inset:5% 4% 6% auto;width:46%;height:84%}
- .pity-overlay{left:14px;bottom:8px;max-width:45%}
+ .pity-overlay{left:var(--pool-inset);bottom:8px;max-width:45%}
  .compact-pity{width:170px;padding:5px 8px;font-size:9px}
  .compact-pity p{font-size:8px}
  .compact-pity .pity-meter{margin:4px 0}
