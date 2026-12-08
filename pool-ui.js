@@ -4,18 +4,12 @@ const escape=value=>String(value).replace(/[&<>"]/g,char=>({'&':'&amp;','<':'&lt
 export class PoolUI {
   constructor({getState,save,update,openRoster}){
     Object.assign(this,{getState,save,update,openRoster});
-    this.renderSwitcher();
-    document.querySelectorAll('[data-pool]').forEach(button=>button.addEventListener('click',()=>{
-      const pool=POOLS.find(x=>x.id===button.dataset.pool);if(!pool)return;
-      this.getState().activePoolId=pool.id;this.save();this.render();this.update();
+    document.querySelectorAll('[data-pool-step]').forEach(button=>button.addEventListener('click',()=>{
+      const current = POOLS.findIndex(pool=>pool.id===activePool(this.getState()).id);
+      const next = (current+Number(button.dataset.poolStep)+POOLS.length)%POOLS.length;
+      this.getState().activePoolId=POOLS[next].id;this.save();this.render();this.update();
     }));
     $('#preview-grid').addEventListener('click',event=>{if(event.target.closest('[data-preview]'))this.openRoster(6);});
-  }
-  renderSwitcher(){
-    $('.pool-switcher').innerHTML=POOLS.map(pool=>{
-      const six=poolOperators(pool).filter(x=>x.stars===6).map(x=>x.name).join(' · ');
-      return `<button data-pool="${escape(pool.id)}" class="${pool.limited?'limited':'programming'}" aria-pressed="false"><span>${pool.limited?'限定寻访':'普通寻访'}</span><b>${escape(pool.name)}</b><small>${escape(six)}</small></button>`;
-    }).join('');
   }
   bannerMarkup(pool){
     const banner=pool.banner||{};
@@ -33,7 +27,7 @@ export class PoolUI {
     }).join('');
     return `<div class="banner-grid"></div>
       <div class="banner-top"><span class="pill"><span></span> ${banner.pill||pool.name}</span><span class="banner-no">${banner.no||''}</span></div>
-      <div class="hero-copy"><div class="hero-kicker"><span></span> ${banner.kicker||''}</div><h2>${banner.title?.[0]||pool.name}<br><span>${banner.title?.[1]||''}</span><span class="title-square">▰</span></h2><div class="hero-line"></div><p>${banner.description||''}</p><div class="limited-caption"><span>${banner.caption||''}</span><b>★★★★★★</b></div><div class="up-label"><strong>${banner.upRate??50}<small>%</small></strong><span>${banner.upNote||''}</span><i>↑</i></div></div>
+      <div class="hero-copy"><div class="hero-kicker"><span></span> ${banner.kicker||''}</div><h2>${banner.title?.join(' · ')||pool.name}<span class="title-square">▰</span></h2><div class="hero-line"></div><p>${banner.description||''}</p><div class="limited-caption"><span>${banner.caption||''}</span><b>★★★★★★</b></div><div class="up-label"><strong>${banner.upRate??50}<small>%</small></strong><span>${banner.upNote||''}</span><i>↑</i></div></div>
       <div class="character-art pair">${cards}</div>
       <div class="art-coordinate">${banner.coordinate||''}</div>
       <div class="banner-bottom"><span>${banner.footer||pool.name}</span><span>${banner.tagline||''}</span></div>`;
@@ -42,11 +36,6 @@ export class PoolUI {
     const pool=activePool(this.getState()),standard=!pool.limited;
     document.querySelectorAll('[data-pool]').forEach(button=>{button.classList.toggle('selected',button.dataset.pool===pool.id);button.setAttribute('aria-pressed',String(button.dataset.pool===pool.id));});
     const banner=$('.banner');banner.innerHTML=this.bannerMarkup(pool);banner.classList.toggle('programming-banner',standard);
-    $('.slide-number').innerHTML=`${standard?'02':'01'} <small>/ ${String(POOLS.length).padStart(2,'0')}</small>`;
-    $('.banner-selector>div>span:last-child').textContent=pool.name;
-    $('.pool-status').innerHTML=`<span></span>${standard?'普通卡池 · 无契约产出':'限定卡池 · 每抽获得一份契约'}`;
-    $('#standard-up-guarantee').hidden=!standard;
-    $('#contract-shop-btn').hidden=standard;
     const six=poolOperators(pool).filter(x=>x.stars===6);
     const previews=six.slice(0,4);
     $('#preview-grid').innerHTML=previews.map((item,i)=>`<button class="operator-preview" data-preview="${i}"><div class="mini-portrait portrait-${i}"><img src="${operatorPortrait(item)}" alt=""></div><div class="operator-info"><span>★★★★★★</span><h3>${escape(item.name)}</h3><p>${pool.upNames.includes(item.name)?'本期 UP · 概率提升':escape(item.role)}</p></div><span class="preview-arrow">↗</span></button>`).join('');

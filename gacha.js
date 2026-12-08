@@ -12,15 +12,16 @@ export function poolProgress(state, pool = CURRENT_POOL) {
   state.poolProgress ??= {};
   return state.poolProgress[pool.id] ??= emptyPoolProgress();
 }
-export const initialState = () => ({ total: 0, pity: 0, firstGuarantee: false, collection: {}, history: [], sound: true, economyVersion: 1, tickets: 20, jade: 0, ordinary: 0, advanced: 0, deployed: [], farmUpdatedAt: 0, lastLoginAt: 0, jadeRemainder: 0, jadeProduced: 0, activePoolId:CURRENT_POOL.id, poolProgress: { [CURRENT_POOL.id]: emptyPoolProgress(),[STANDARD_POOL.id]:emptyPoolProgress() }, rewardBackfill: {version:1,ordinary:0,advanced:0,reviewed:0,unrecorded:0,uncertain:0} });
+export const initialState = () => ({ total: 0, pity: 0, firstGuarantee: false, collection: {}, breakthroughs: {}, exchangedTokens: {}, history: [], player: {name:'',avatar:null}, sound: true, economyVersion: 1, tickets: 20, jade: 0, ordinary: 0, advanced: 0, deployed: [], farmUpdatedAt: 0, lastLoginAt: 0, jadeRemainder: 0, jadeProduced: 0, activePoolId:CURRENT_POOL.id, poolProgress: { [CURRENT_POOL.id]: emptyPoolProgress(),[STANDARD_POOL.id]:emptyPoolProgress() }, rewardBackfill: {version:1,ordinary:0,advanced:0,reviewed:0,unrecorded:0,uncertain:0} });
 export function acquisitionReward(stars, count) {
   if (count === 1) return {currency:'advanced',amount:1};
+  if (stars <= 2) return {currency:'ordinary',amount:1};
   if (stars === 3 || stars === 4) return {currency:'ordinary',amount:stars === 3 ? 5 : 30};
   return {currency:'advanced',amount:stars === 5 ? (count <= 6 ? 5 : 8) : (count <= 6 ? 10 : 15)};
 }
 export function resetProgress(state, mode) {
   if (mode === 'history') return { ...state, history: [] };
-  if (mode === 'all') return { ...initialState(), sound: state.sound };
+  if (mode === 'all') return { ...initialState(), sound: state.sound, player: {name:state.player?.name || '',avatar:null} };
   throw new Error('未知的重置方式');
 }
 export const sixRate = pity => Math.min(1, .02 + Math.max(0, pity - 49) * .02);

@@ -445,7 +445,7 @@ dialog::backdrop{background:rgba(0,0,0,.32);-webkit-backdrop-filter:blur(18px) s
 }
 .deployment-card:hover{background:var(--surface);transform:translateY(-3px);box-shadow:var(--shadow-md)}
 .slot-number{color:var(--subtle);font-size:8px;letter-spacing:1.2px}
-.deployment-card>img{height:136px;border-radius:12px;object-fit:cover;object-position:center 28%;mix-blend-mode:normal;background:#f2f3f6}
+.deployment-card>img{height:136px;border-radius:12px;object-fit:cover;object-position:center 28%;mix-blend-mode:normal;background:transparent}
 .deployment-card>img[src$="yuan-minglong.png"]{object-position:50% 40%}
 .deployed-stars{color:var(--gold);font-size:9px;letter-spacing:1px;margin-top:9px}
 .deployment-card h3{font-size:12px;font-weight:600;margin:8px 0 10px;min-height:0;line-height:1.6}
@@ -468,27 +468,6 @@ dialog::backdrop{background:rgba(0,0,0,.32);-webkit-backdrop-filter:blur(18px) s
 .workshop-notes{border-top:1px solid var(--line);margin:32px 0 12px;padding-top:20px}
 .workshop-notes h3{font-size:14px;font-weight:600;color:var(--ink)}
 .workshop-notes p{font-size:11px;color:var(--muted);line-height:2}
-.workshop-command{
-  display:grid;
-  grid-template-columns:minmax(0,1fr) auto;
-  gap:8px;
-  max-width:480px;
-  margin-top:24px;
-}
-.workshop-command label,.workshop-command [role="status"]{grid-column:1 / -1}
-.workshop-command label{font-size:14px;font-weight:600}
-.workshop-command input{
-  width:100%;
-  min-width:0;
-  padding:10px 12px;
-  border:1px solid var(--line-strong);
-  border-radius:12px;
-  background:var(--surface);
-  color:var(--ink);
-  font:16px ui-monospace,monospace;
-}
-.workshop-command input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-.workshop-command [role="status"]{margin:0;min-height:1.5em;color:var(--muted);font-size:12px;line-height:1.5}
 .solid-button{background:var(--ink);color:#fff;border-radius:999px;padding:11px 18px;font-size:11px;font-weight:500;letter-spacing:.2px;transition:opacity .2s var(--ease)}
 .solid-button:hover{background:var(--ink);opacity:.82}
 button:disabled{opacity:.32}

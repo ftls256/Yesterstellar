@@ -1,5 +1,7 @@
+import {normalizePlayer} from './player.js';
 import { roster, initialState, pull, acquisitionReward, CURRENT_POOL, STANDARD_POOL, activePool, poolOperators, poolProgress, emptyPoolProgress, acquireOperator } from './gacha.js';
 import { backfillRewards } from './reward-backfill.js';
+import { trustedNow } from './clock.js';
 
 const HOUR = 3600000;
 const integer = value => Number.isSafeInteger(value) && value >= 0;
@@ -34,6 +36,17 @@ export function restoreState(saved, now = Date.now()) {
   if (!saved || !integer(saved.total) || !integer(saved.pity) || saved.pity > 98 || !saved.collection || typeof saved.collection !== 'object' || Array.isArray(saved.collection) || !Array.isArray(saved.history)) return state;
   Object.assign(state, saved);
   state.collection = Object.fromEntries(roster.filter(x => integer(saved.collection[x.name]) && saved.collection[x.name] > 0).map(x=>[x.name,saved.collection[x.name]]));
+  state.player = normalizePlayer(saved.player,state.collection);
+  state.sound = typeof saved.sound === 'boolean' ? saved.sound : true;
+  state.breakthroughs = {};
+  state.exchangedTokens = {};
+  for (const item of roster) {
+    const duplicates = Math.max(0, (state.collection[item.name] || 0) - 1);
+    const level = saved.breakthroughs?.[item.name];
+    state.breakthroughs[item.name] = integer(level) ? Math.min(5, duplicates, level) : 0;
+    const exchanged = saved.exchangedTokens?.[item.name];
+    state.exchangedTokens[item.name] = state.breakthroughs[item.name] === 5 && integer(exchanged) ? Math.min(duplicates - 5, exchanged) : 0;
+  }
   state.history = saved.history.filter(x=>roster.some(item=>item.name===x.name)).slice(0,300);
   state.poolProgress = {};
   if (saved.poolProgress && typeof saved.poolProgress === 'object' && !Array.isArray(saved.poolProgress)) {
@@ -79,7 +92,10 @@ export function restoreState(saved, now = Date.now()) {
   else if(saved.rewardBackfill?.version!==1)state.rewardBackfill=initialState().rewardBackfill;
   return state;
 }
-export function settleProduction(state, now = Date.now()) {
+export function settleProduction(state, time = trustedNow()) {
+  // 时间未与服务器校准时不结算离线收益，避免改本机时钟刷玉。
+  if (time === null) return 0;
+  const now = time;
   if (!state.farmUpdatedAt) { state.farmUpdatedAt = now; return 0; }
   if (now <= state.farmUpdatedAt) return 0;
   const work = state.jadeRemainder + (now - state.farmUpdatedAt) * totalRate(state);
@@ -88,9 +104,9 @@ export function settleProduction(state, now = Date.now()) {
   state.jade += earned; state.jadeProduced += earned; state.farmUpdatedAt = now;
   return earned;
 }
-export function deploy(state, names, now = Date.now()) {
+export function deploy(state, names, time = trustedNow()) {
   if (!Array.isArray(names) || names.length > 5 || new Set(names).size !== names.length || names.some(name=>!roster.some(x=>x.name===name) || !state.collection[name])) throw new Error('请选择最多 5 名不同的已获得干员');
-  settleProduction(state, now);
+  settleProduction(state, time);
   state.deployed = [...names];
 }
 export function drawCost(state, count) {
@@ -98,20 +114,20 @@ export function drawCost(state, count) {
   const tickets = Math.min(state.tickets, count);
   return {tickets,jade:(count-tickets)*600};
 }
-export function paidDraw(state, count, rng = Math.random, now = Date.now(), pool = activePool(state)) {
-  settleProduction(state, now);
+export function paidDraw(state, count, rng = Math.random, time = trustedNow(), pool = activePool(state)) {
+  settleProduction(state, time);
   const cost = drawCost(state, count);
   if (state.jade < cost.jade) throw new Error(`资源不足，还需 ${(cost.jade-state.jade).toLocaleString('zh-CN')} 合成玉；可前往共鸣工坊或凭证商店`);
   state.tickets -= cost.tickets; state.jade -= cost.jade;
   return Array.from({length:count},()=>pull(state,rng,pool));
 }
-export function exchangeSixStar(state, name, pool = CURRENT_POOL, now = Date.now()) {
+export function exchangeSixStar(state, name, pool = CURRENT_POOL, time = trustedNow()) {
   if (!pool.limited) throw new Error('只有限定卡池可以使用寻访数据契约');
   const item=poolOperators(pool).find(x=>x.name===name && x.stars===6);
   if(!item)throw new Error('只能兑换本卡池内的六星干员');
   const progress=poolProgress(state,pool);
   if(progress.contracts<300)throw new Error('寻访数据契约不足，需要 300 份');
-  settleProduction(state,now);
+  settleProduction(state,time);
   progress.contracts-=300;progress.exchanges++;
   return {...item,...acquireOperator(state,item)};
 }

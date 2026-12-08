@@ -1,0 +1,18 @@
+/* Keep the home screen inside the viewport in both orientations. */
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{height:100dvh;display:flex;flex-direction:column;background:#101d20;color:#edf1df;font-family:Inter,"Microsoft YaHei",sans-serif}
+body>.game-topbar{flex:0 0 auto}
+main{flex:1 1 0;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 45% 40%,#324746,transparent 70%)}
+#opening{height:100%;display:grid;place-content:center;justify-items:center;text-align:center;padding:20px}
+html[data-screen=menu] #opening{display:none}
+#opening h1{margin:0;line-height:1}
+#opening h1 strong{display:block;font:italic 950 clamp(28px,11vw,152px)/.95 "Arial Black",sans-serif;letter-spacing:-.08em;padding-right:.09em;color:#e2f89c;text-shadow:3px 4px #415849}
+#opening h1::before{content:"✦";display:block;color:#d5ed98;font-size:clamp(18px,4dvh,32px);margin-bottom:12px}
+#opening h1 small{display:inline-block;font-size:clamp(14px,2vw,28px);letter-spacing:.55em;text-indent:.55em;margin-top:18px;border-inline:2px solid #b6c885;padding-inline:1em}
+#start{color:inherit;text-decoration:none;letter-spacing:.18em;margin-top:clamp(20px,8dvh,85px);padding:15px 25px;border-bottom:1px solid #98aa83}
+#loader{position:fixed;inset:0;background:#101d20;display:flex;align-items:flex-end;padding:0 8vw max(5dvh,16px);z-index:2}
+#loader[hidden]{display:none}
+progress{width:100%;height:5px;accent-color:#dbf49c}
+#menu{display:none}
+html[data-screen=menu] #menu{display:block}

@@ -5,9 +5,11 @@
   --lobby-line: #ece5e5;
   width: 100%;
   max-width: none;
-  min-height: 100svh;
+  height: 100%;
   padding: 0 0 48px;
-  background: #fff;
+  overflow-y: auto;
+  background: linear-gradient(180deg, #17262e42, #17262e1f 40%, #17262e73),
+    url('assets/lobby-background.webp') center / cover no-repeat #52616a;
   color: var(--lobby-ink);
 }
 
@@ -23,14 +25,17 @@
   align-items: center;
   gap: 20px;
   min-height: 88px;
-  border-bottom: 1px solid var(--lobby-line);
+  border-bottom: 1px solid #edf5fa4d;
+  background: #1b282fce;
 }
 
-.lobby-brand, .lobby-balance {
+.lobby-brand {
   display: flex;
   align-items: center;
   gap: 12px;
 }
+
+.lobby-brand { color: #fff; }
 
 .lobby-brand-mark {
   display: grid;
@@ -39,6 +44,7 @@
   aspect-ratio: 1;
   background: var(--lobby-ink);
   color: #fff;
+  border: 1px solid #ffffff45;
   border-radius: 11px 11px 3px 11px;
   font-size: 22px;
   font-weight: 750;
@@ -46,7 +52,7 @@
 
 .lobby-brand strong, .lobby-brand small { display: block; }
 .lobby-brand strong { font-size: 14px; letter-spacing: .1em; }
-.lobby-brand small { margin-top: 2px; font-size: 11px; color: var(--lobby-muted); }
+.lobby-brand small { margin-top: 2px; font-size: 11px; color: #e0eaef; }
 
 .lobby-utilities {
   display: flex;
@@ -54,41 +60,37 @@
   gap: 16px;
 }
 
-.lobby-utilities button:disabled {
+.lobby-utilities button, .lobby-exit {
+  border: 1px solid #edf5fa4d;
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: #1b282fce;
+  color: #e0eaef;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.lobby-utilities button {
   display: grid;
   justify-items: center;
   gap: 4px;
   min-width: 44px;
+}
+
+.lobby-utilities button:disabled {
+  border-color: transparent;
   background: transparent;
-  color: #766e71;
-  font-size: 11px;
-  opacity: 1;
+  cursor: default;
 }
 
 .lobby-utilities button span { font-size: 17px; line-height: 1.1; }
 
-.lobby-balance {
+.lobby-exit {
   justify-self: end;
-  min-width: 112px;
-  padding: 9px 15px;
-  border-radius: 12px;
-  border: 1px solid #f0dce0;
-  background: #fff6f7;
-  text-align: left;
-  color: #91263b;
 }
 
-.lobby-balance:hover { border-color: #d598a4; }
-.lobby-balance-text { display: grid; gap: 2px; }
-.lobby-balance-text span { font-size: 11px; font-weight: 600; }
-.lobby-balance-text strong { font-size: 20px; font-variant-numeric: tabular-nums; line-height: 1; }
-
-.lobby-gem {
-  flex: 0 0 22px;
-  height: 26px;
-  clip-path: polygon(50% 0, 88% 21%, 100% 59%, 50% 100%, 0 59%, 12% 21%);
-  background: conic-gradient(from 20deg at 48% 48%, #f68a94 0deg 67deg, #b52d49 67deg 140deg, #d8465e 140deg 214deg, #ef7080 214deg 298deg, #ba2942 298deg);
-}
+.lobby-utilities button:enabled:hover, .lobby-exit:hover { background: #374b56; }
 
 .lobby-layout {
   display: grid;
@@ -105,9 +107,9 @@
   place-items: center;
   overflow: hidden;
   height: clamp(325px, min(49vw, 61vh), 585px);
-  border: 1px solid #f1e9e7;
+  border: 1px solid #edf5fa80;
   border-radius: 26px 26px 5px 26px;
-  background: radial-gradient(ellipse at 50% 63%, #f6e5e1 0, #faf4f1 54%, #fdfbfa 85%);
+  background: radial-gradient(ellipse at 50% 63%, #f4f8fac2, #e9f2f46b 60%, #dee9ed30 100%);
 }
 
 .lobby-stage::before {
@@ -115,8 +117,8 @@
   inset: 0;
   content: '';
   background:
-    repeating-radial-gradient(circle at 50% 53%, transparent 0 58px, #99655920 58px 59px, transparent 59px 83px),
-    radial-gradient(#9c67652e 1px, transparent 1.5px) 0 0 / 22px 22px;
+    repeating-radial-gradient(circle at 50% 53%, transparent 0 58px, #39596325 58px 59px, transparent 59px 83px),
+    radial-gradient(#3959632e 1px, transparent 1.5px) 0 0 / 22px 22px;
   mask-image: radial-gradient(ellipse, #000, #0009 54%, transparent 88%);
 }
 
@@ -154,15 +156,20 @@
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 16px 0 0;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px solid #edf5fa45;
+  border-radius: 12px;
+  background: #1b282fce;
+  color: #fff;
 }
 
 .lobby-assistant-info { min-width: 0; }
 .lobby-assistant-info h2 { margin: 0 0 5px; font-size: clamp(18px, 2.1vw, 28px); line-height: 1.2; overflow-wrap: anywhere; }
-.lobby-assistant-info p { margin: 0; color: var(--lobby-muted); font-size: 13px; }
+.lobby-assistant-info p { margin: 0; color: #e0eaef; font-size: 13px; }
 
 .lobby-portrait-picker { display: grid; gap: 4px; width: min(180px, 44%); flex-shrink: 0; }
-.lobby-portrait-picker label { font-size: 11px; color: var(--lobby-muted); }
+.lobby-portrait-picker label { font-size: 11px; color: #e0eaef; }
 .lobby-portrait-picker select {
   width: 100%;
   min-height: 39px;
@@ -179,6 +186,8 @@
   font-size: clamp(36px, 4.15vw, 60px);
   font-weight: 750;
   letter-spacing: -.045em;
+  color: #fff;
+  text-shadow: 0 2px 4px #18262e, 0 4px 18px #18262ebf;
 }
 
 .lobby-menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -196,9 +205,10 @@
   padding: 16px;
   border: 1px solid var(--lobby-line);
   border-radius: 14px;
-  background: #faf8f8;
+  background: #faf8f8e8;
   color: var(--lobby-ink);
   text-align: left;
+  text-decoration: none;
   transition: border-color .18s ease, background-color .18s ease;
 }
 
@@ -208,7 +218,7 @@
 .lobby-tile-icon, .lobby-tile-arrow { position: absolute; top: 13px; }
 .lobby-tile-icon { left: 16px; color: #8c626c; font-size: 19px; }
 .lobby-tile-arrow { right: 15px; color: #7e6870; font-size: 18px; }
-.lobby-tile-workshop { background: #fbf2ef; }
+.lobby-tile-workshop { background: #fbf2efe8; }
 
 .lobby-tile-primary {
   grid-column: 1 / -1;
@@ -239,12 +249,13 @@
 .lobby-tile-primary small, .lobby-tile-primary .lobby-tile-arrow { color: #f2cbd6; }
 .lobby-tile-primary .lobby-tile-arrow { top: 17px; right: 21px; }
 
-.lobby-view button:focus-visible, .lobby-view select:focus-visible {
+.lobby-view :is(a, button, select):focus-visible {
   outline: 2px solid var(--lobby-accent);
   outline-offset: 3px;
 }
 
 @media (max-width: 740px) {
+  .lobby-view { background-position: 50% center, 35% center; }
   .lobby-header, .lobby-layout { padding-inline: 18px; }
   .lobby-header {
     grid-template-columns: minmax(0, 1fr) auto;

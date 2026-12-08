@@ -1,0 +1,324 @@
+/* All screens occupy the viewport. Long secondary content remains touch-scrollable. */
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
+html,body{height:100%;overflow:hidden}
+body{height:100dvh;min-height:0;display:flex;flex-direction:column;margin:0}
+body>.game-topbar.topbar{flex:0 0 auto;min-height:62px;height:auto;padding:10px 24px;gap:12px;flex-wrap:nowrap}
+.game-topbar .top-actions{width:auto;flex-wrap:nowrap;min-width:0;margin-left:auto}
+.game-topbar .resource{padding:7px 10px;min-width:0}
+.game-topbar .resource b{max-width:8ch}
+body>main,.app-shell,.app-shell>main{min-height:0;min-width:0;flex:1 1 0;overflow:hidden}
+.app-shell{display:flex;flex-direction:column;width:100%;margin:0}
+.app-shell>main{display:flex;flex-direction:column;width:100%;max-width:none;margin:0;padding:clamp(8px,2dvh,20px) clamp(12px,3vw,44px)}
+[hidden]{display:none!important}
+dialog:not(#recruitment-dialog){box-sizing:border-box;max-height:calc(100dvh - 24px);max-width:calc(100vw - 24px);overflow:auto}
+.game-topbar .player-identity{flex:0 1 auto;min-width:0}
+/* 卡牌提升：固定两行铺满视口，滚轮或拖动横向平移查看后面的卡牌。 */
+.upgrade-screen .upgrade-page{display:flex;flex-direction:column;min-height:0;max-width:1600px;width:100%;padding:clamp(8px,2dvh,18px) clamp(10px,2.6vw,36px);margin:0 auto}
+.upgrade-screen .upgrade-viewport{flex:1 1 auto;min-height:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;touch-action:pan-x;cursor:grab;border-radius:10px;scrollbar-width:none}
+.upgrade-screen .upgrade-viewport::-webkit-scrollbar{display:none}
+.upgrade-screen .upgrade-viewport.is-panning{cursor:grabbing}
+.upgrade-screen .upgrade-viewport:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.upgrade-screen .upgrade-grid{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-template-rows:repeat(2,minmax(0,1fr));grid-auto-columns:var(--card-w,280px);gap:clamp(8px,1.1vw,16px);padding:6px;width:max-content;min-width:100%;height:100%;align-content:stretch;justify-content:start}
+.upgrade-screen .upgrade-grid.is-centered{justify-content:center}
+.upgrade-screen .upgrade-grid.is-empty{grid-auto-flow:row;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+.upgrade-screen .upgrade-card{display:grid;grid-template-rows:minmax(0,1fr) auto auto;width:var(--card-w,280px);min-height:0;min-width:0;padding:0 0 8px;border-radius:10px;overflow:hidden;user-select:none;cursor:pointer}
+.upgrade-screen .upgrade-card img{width:100%;height:100%;min-height:0;object-fit:contain;pointer-events:none}
+@media(min-width:701px){.upgrade-screen .upgrade-card img{object-fit:cover;object-position:center 18%}}
+.upgrade-screen .upgrade-card strong{font-size:clamp(10px,1.1vw,15px);margin:6px 26px 0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.upgrade-screen .character-stars{font-size:clamp(8px,.9vw,11px);margin:6px 10px 0}
+.upgrade-screen .breakthrough-badge{width:22px;height:22px;bottom:8px;right:6px;font-size:12px}
+.upgrade-screen .upgrade-card:hover{transform:none;border-color:var(--lime)}
+.upgrade-empty{grid-column:1/-1;display:grid;place-items:center;min-height:min(60dvh,520px);gap:6px;color:var(--muted);text-align:center}
+.upgrade-empty p{margin:0}
+.upgrade-empty a{color:var(--lime);text-decoration:none}
+/* Shop categories share a catalog of product cards. */
+.shop-page .shop-layout{display:grid;grid-template-columns:180px minmax(0,1fr);gap:24px;width:100%;padding:clamp(10px,2dvh,24px) clamp(12px,3vw,44px)}
+.shop-sidebar{display:flex;flex-direction:column;gap:12px;min-width:0;padding:12px 12px 12px 0;border-right:1px solid var(--line)}
+.shop-sidebar button{padding:18px 12px;background:#243636;border:1px solid #526c5f;border-left:3px solid #718677;color:#c7d4c8;border-radius:5px;text-align:left;font:600 14px Inter,"Microsoft YaHei",sans-serif}
+.shop-sidebar button.selected{background:#dbf49c;color:#162622;border-color:#dbf49c}
+.shop-catalog{min-height:0;min-width:0;overflow:hidden}
+.shop-catalog .shop-department{height:100%;min-height:0;display:flex;flex-direction:column;padding:clamp(12px,2vw,26px);margin:0;border:1px solid #465e55;border-radius:10px}
+.shop-catalog .department-heading{flex:0 0 auto;margin:0 0 16px;padding:0 0 12px}
+.shop-catalog .department-heading h2{font-size:clamp(16px,2.1vw,28px);margin:8px 0}
+.shop-catalog .department-heading p,.shop-catalog .department-heading .eyebrow,.shop-catalog .contract-rule{display:none}
+.shop-catalog .department-balance>b{font-size:clamp(24px,3vw,38px)}
+.shop-catalog #ordinary-offers,.shop-catalog #advanced-offers,.shop-catalog .contract-offers{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),240px));grid-auto-rows:minmax(0,1fr);gap:16px;min-height:0;flex:1;overflow:auto;align-content:start}
+.shop-catalog .shop-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;min-width:0;max-height:430px;background:#243636;border:1px solid #62796b;border-radius:8px}
+.shop-catalog .shop-card .eyebrow,.shop-catalog .shop-card>p{display:none}
+.shop-catalog .shop-ticket{font-size:clamp(45px,12dvh,110px);margin:0;line-height:1}
+.shop-catalog .shop-card h3{font-size:clamp(16px,1.8vw,23px);margin:4px 0}
+.shop-catalog .shop-card>strong{margin:4px 0;font-size:clamp(22px,3vw,32px);text-align:center}
+.shop-catalog .shop-buy-actions{display:flex;flex-direction:column;gap:8px;width:100%}
+.shop-catalog .shop-buy-actions button{font-size:12px;padding:10px;min-height:0}
+.shop-catalog .contract-operator{display:flex;flex-direction:column;min-width:0;min-height:0;max-height:430px;overflow:hidden;border:1px solid #62796b;border-radius:8px}
+.shop-catalog .contract-operator>.operator-preview{display:flex;flex-direction:column;flex:1;min-height:0;gap:0;overflow:hidden}
+.shop-catalog .contract-operator .mini-portrait{width:100%;height:auto;flex:1;min-height:0;overflow:hidden}
+.shop-catalog .contract-operator .mini-portrait img{width:100%;height:100%;object-fit:contain}
+.shop-catalog .operator-info{padding:10px;width:100%;flex:0 0 auto}
+.shop-catalog .operator-info h3{font-size:14px}
+.shop-catalog .operator-info p{font-size:10px}
+.shop-catalog .contract-exchange-footer{padding:12px;gap:12px;flex:0 0 auto;flex-wrap:wrap}
+.shop-catalog .contract-exchange-footer>span{font-size:22px}
+.shop-bottom{display:flex;justify-content:flex-end;gap:16px;padding:10px 24px;border-top:1px solid #465e55;flex:0 0 auto;margin:0}
+.shop-bottom button{padding:10px 16px;border:1px solid #718677;background:#243636;border-radius:5px;color:#dbf49c}
+/* Recruitment is a single pool image and a short action strip. */
+#gacha-view{display:grid;grid-template-rows:minmax(0,1fr) clamp(86px,18dvh,140px);gap:clamp(8px,2dvh,18px);height:100%;min-height:0}
+.pool-stage{position:relative;min-height:0;min-width:0;padding:0 28px}
+.pool-stage .banner{height:100%;min-height:0;width:100%;margin:0;border-radius:10px;overflow:hidden}
+.pool-stage .banner-top{top:18px;left:22px;right:22px}
+.pool-stage .banner-no,.pool-stage .banner-bottom,.pool-stage .art-coordinate,.pool-stage .hero-line,.pool-stage .hero-copy>p{display:none}
+.pool-stage .hero-copy{position:absolute;inset:0 auto auto 0;padding:clamp(55px,9dvh,90px) 3vw 0;width:48%;z-index:3}
+.pool-stage .hero-kicker{font-size:clamp(9px,1vw,12px)}
+.pool-stage .hero-copy h2{font-size:clamp(22px,min(4vw,7dvh),64px);line-height:1.2;white-space:nowrap;margin:12px 0;letter-spacing:-1px}
+.pool-stage .title-square{display:none}
+.pool-stage .limited-caption{margin-top:12px}
+.pool-stage .up-label{margin-top:8px}
+.pool-stage .up-label strong{font-size:clamp(22px,4dvh,38px)}
+.pool-stage .character-art.pair{position:absolute;inset:7% 2% 5% auto;width:55%;height:88%;display:flex;gap:12px;margin:0;align-items:center}
+.pool-stage .pair-card{height:88%;flex:1;min-width:0;display:flex;flex-direction:column;margin:0;overflow:hidden;border-radius:10px}
+.pool-stage .pair-frame{flex:1;min-height:0;height:auto;width:100%;aspect-ratio:auto}
+.pool-stage .pair-frame img{height:100%;width:100%;object-fit:contain}
+.pool-stage .pair-card figcaption{position:static;flex:0 0 auto;padding:10px 12px}
+.pool-stage .pair-card figcaption strong{font-size:clamp(12px,1.4vw,22px)}
+.pool-stage .pair-card figcaption small{font-size:10px}
+.pool-arrow{position:absolute;top:45%;width:42px;height:64px;z-index:5;font-size:38px;line-height:1}
+.pool-previous{left:0}.pool-next{right:0}
+.pity-overlay{position:absolute;left:clamp(42px,5vw,80px);bottom:16px;z-index:5;display:flex;gap:8px;align-items:center;max-width:47%}
+.compact-pity{background:#132725eb;border:1px solid #718677;border-radius:7px;padding:10px 12px;min-width:0;width:clamp(170px,24vw,330px);font-size:12px;color:#c7d4c8;box-shadow:0 8px 24px #0003}
+.compact-pity strong,.compact-pity b{color:#dbf49c;font-size:14px}
+.compact-pity .pity-meter{height:3px;margin:8px 0}
+.compact-pity p{font-size:10px;margin:0;line-height:1.5;color:#aebfb3}
+.pity-overlay .history-entry{width:34px;height:34px;flex-shrink:0;padding:0;display:grid;place-items:center}
+.magnifier{position:relative;display:block;width:13px;height:13px;border:2px solid #dbf49c;border-radius:50%}
+.magnifier::after{content:"";position:absolute;right:-5px;bottom:-4px;width:7px;height:2px;background:#dbf49c;transform:rotate(45deg)}
+.recruitment-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,.55fr) minmax(120px,.55fr);gap:14px;min-height:0}
+.recruitment-actions>.draw-btn{height:100%;min-height:0;padding:12px 18px;display:flex;flex-direction:column;justify-content:center;gap:8px;border-radius:8px}
+.recruitment-actions .draw-btn>span{font-size:clamp(14px,2vw,26px)}
+.recruitment-actions .draw-btn small{font-size:clamp(9px,1vw,12px)}
+.encounter-strip{display:flex;flex-direction:column;min-width:0;min-height:0;background:#203535;border:1px solid #465e55;border-radius:8px;padding:10px 12px}
+.encounter-heading{display:flex;justify-content:space-between;align-items:center;color:#c7d4c8;font-size:12px;flex:0 0 auto}
+.encounter-heading .text-button{padding:0;font-size:16px}
+.encounter-strip .preview-grid{display:flex;gap:10px;min-height:0;flex:1}
+.encounter-strip .operator-preview{position:relative;display:block;flex:1;min-width:0;min-height:0;padding:0;border:0;box-shadow:none;background:#162a28;border-radius:6px;overflow:hidden;text-align:left}
+.encounter-strip .mini-portrait{position:absolute;inset:0;height:100%;width:100%;flex:0 0 auto;border-radius:0;min-height:0;overflow:hidden}
+.encounter-strip .mini-portrait img{height:100%;width:100%;object-fit:cover;object-position:50% 20%}
+.encounter-strip .operator-info{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 6px;min-width:0;background:linear-gradient(transparent,#0e1c1bd9 62%)}
+.encounter-strip .operator-info>span,.encounter-strip .operator-info>p,.encounter-strip .preview-arrow{display:none}
+.encounter-strip .operator-info h3{font-size:clamp(10px,1vw,14px);margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Workshop detail moves to a dialog so all five deployment slots stay in view. */
+#farm-view{height:100%;min-height:0;display:flex;flex-direction:column;gap:12px}
+#farm-view>.text-button{align-self:flex-start;margin:0;padding:0}
+#farm-view .workshop-hero{padding:12px 18px;min-height:0;flex:0 0 auto}
+#farm-view .workshop-hero h2,#farm-view .workshop-hero p,#farm-view .resonator{display:none}
+#farm-view .workshop-hero .eyebrow{display:none}
+#farm-view .economy-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:none;border:0;margin:0;flex:0 0 auto}
+#farm-view .economy-stats>div{display:flex;flex-direction:column;gap:5px;padding:10px 14px;border:1px solid #465e55;border-radius:6px;min-width:0}
+#farm-view .economy-stats b{font-size:clamp(18px,3vw,30px)}
+#farm-view .economy-stats small{font-size:9px}
+#farm-view .section-title{margin:0;flex:0 0 auto}
+#farm-view .section-title h2{font-size:clamp(12px,1.5vw,20px)}
+#farm-view .deployment-slots{flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+#farm-view .deployment-card{height:100%;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:10px;overflow:hidden}
+#farm-view .deployment-card>img{min-height:0;height:auto;flex:1;object-fit:contain}
+#farm-view .deployment-card h3{font-size:12px;min-height:0;margin:8px 0}
+#farm-view .deployment-card>strong{font-size:18px;margin:4px 0}
+#farm-view .work-status,#farm-view .slot-number{font-size:8px;margin:0}
+#farm-view .production-level{font-size:8px;line-height:1.4;margin:2px 0}
+#farm-view .empty-slot-icon{margin:0}
+#farm-view .empty-slot p{display:none}
+.farm-bottom{flex:0 0 auto;display:flex;justify-content:flex-end;text-align:right}
+@media(max-width:700px){
+ body>.game-topbar.topbar{min-height:52px;padding:8px 12px;gap:8px}
+ .game-topbar .return-home{font-size:11px;padding:9px 8px}
+ .game-topbar .top-actions{gap:6px;width:auto;margin-left:auto;flex-wrap:nowrap}
+ .game-topbar .resource{padding:6px 8px;gap:4px}
+ .game-topbar .resource .resource-name{display:none}
+ .game-topbar .resource b{font-size:12px;max-width:6ch}
+ .game-topbar .resource .resource-plus{padding-left:5px;margin-left:1px;font-size:16px}
+ .game-topbar .player-name{max-width:22vw;font-size:12px}
+ .upgrade-screen .upgrade-grid{gap:8px;padding:4px}
+ .upgrade-screen .upgrade-card strong{font-size:10px;margin:5px 20px 0 8px}
+ .upgrade-screen .breakthrough-badge{height:18px;width:18px;font-size:10px;right:4px;bottom:4px}
+ .shop-page .shop-layout{grid-template-columns:86px minmax(0,1fr);gap:10px;padding:10px}
+ .shop-sidebar{gap:8px;padding:0 8px 0 0}
+ .shop-sidebar button{font-size:11px;padding:14px 6px;line-height:1.6}
+ .shop-catalog .shop-department{padding:10px}
+ .shop-catalog .department-heading{flex-direction:column;gap:4px;margin-bottom:10px;padding-bottom:8px}
+ .shop-catalog .department-heading h2{font-size:16px;margin:0}
+ .shop-catalog .department-balance{display:flex;align-items:center;gap:8px;text-align:left}
+ .shop-catalog .department-balance>span{font-size:9px}.shop-catalog .department-balance>b{font-size:24px}
+ .shop-catalog #ordinary-offers,.shop-catalog #advanced-offers,.shop-catalog .contract-offers{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto}
+ .shop-catalog .shop-card{max-height:none;padding:12px}
+ .shop-catalog .contract-offers{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}
+ .shop-catalog .contract-operator{flex:0 0 100%;scroll-snap-align:start;max-height:none}
+ .shop-bottom{padding:8px 12px;gap:10px}.shop-bottom button{font-size:11px;padding:9px}
+ .pool-stage{padding:0 16px}
+ .pool-arrow{width:30px;height:48px;font-size:30px}
+ .pool-stage .banner-top{top:10px;left:12px;right:12px}
+ .pool-stage .pill{font-size:8px;padding:5px 8px}
+ .pool-stage .hero-copy{padding:44px 12px 0;width:100%}
+ .pool-stage .hero-kicker,.pool-stage .limited-caption,.pool-stage .up-label{display:none}
+ .pool-stage .hero-copy h2{font-size:clamp(20px,5vw,30px);margin:0}
+ .pool-stage .character-art.pair{inset:20% 7% auto auto;width:86%;height:58%;gap:8px}
+ .pool-stage .pair-card{height:100%;border-radius:6px;transform:none}
+ .pool-stage .pair-card figcaption{padding:6px}.pool-stage .pair-card figcaption strong{font-size:11px}
+ .pool-stage .pair-card figcaption small,.pool-stage .pair-stars{display:none}
+ .pity-overlay{left:36px;bottom:12px;max-width:calc(100% - 72px);width:calc(100% - 72px)}
+ .compact-pity{width:auto;flex:1;padding:7px 9px;font-size:10px}
+ .compact-pity strong,.compact-pity b{font-size:12px}.compact-pity p{font-size:9px}
+ #gacha-view{grid-template-rows:minmax(0,1fr) clamp(80px,15dvh,108px);gap:8px}
+ .recruitment-actions{grid-template-columns:minmax(0,1fr) minmax(80px,.7fr) minmax(80px,.7fr);gap:8px}
+ .recruitment-actions>.draw-btn{padding:8px;gap:5px}.recruitment-actions .draw-btn>span{font-size:13px}.recruitment-actions .draw-btn small{font-size:9px}
+ .encounter-strip{padding:6px}.encounter-heading{font-size:10px}
+ .encounter-strip .preview-grid{gap:3px}.encounter-strip .mini-portrait{width:100%;flex:1}
+ .encounter-strip .operator-info{display:none}
+ #farm-view{gap:8px}.app-shell>main{padding:8px 10px}
+ #farm-view .workshop-hero{padding:8px}
+ #farm-view .economy-stats>div{padding:8px;gap:3px}#farm-view .economy-stats small{display:none}
+ #farm-view .economy-stats>div>span{font-size:9px}
+ #farm-view .deployment-slots{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:8px}
+ #farm-view .deployment-card{display:grid;grid-template-columns:40% 1fr;grid-template-rows:auto auto auto;padding:6px;gap:2px}
+ #farm-view .deployment-card>img{height:100%;width:100%;grid-row:1/4}
+ #farm-view .slot-number,#farm-view .work-status,#farm-view .deployed-stars{display:none}
+ #farm-view .deployment-card h3{font-size:10px;margin:0;grid-column:2}
+ #farm-view .production-level{grid-column:2;font-size:7px}
+ #farm-view .deployment-card>strong{grid-column:2;font-size:14px;margin:0}
+ #farm-view .empty-slot{display:flex}.empty-slot h3{font-size:10px}
+}
+@media(orientation:landscape) and (max-height:500px){
+ body>.game-topbar.topbar{min-height:44px;padding:5px 14px}
+ .game-topbar .return-home{padding:6px 10px;font-size:11px}
+ .game-topbar .user-avatar{height:30px;width:30px}
+ .upgrade-screen .upgrade-grid{gap:6px;padding:4px}
+ .upgrade-screen .upgrade-card strong{font-size:9px;margin:4px 18px 0 6px}
+ #gacha-view{grid-template-rows:minmax(0,1fr) 66px;gap:6px}
+ .pool-stage .banner-top{top:8px;left:12px}
+ .pool-stage .hero-copy{padding:40px 16px 0;width:50%}
+ .pool-stage .hero-kicker,.pool-stage .limited-caption,.pool-stage .up-label{display:none}
+ .pool-stage .hero-copy h2{font-size:24px;margin:0}
+ .pool-stage .character-art.pair{inset:4% 5% auto auto;width:43%;height:90%}
+ .pool-stage .pair-card figcaption{padding:4px}.pool-stage .pair-stars,.pool-stage .pair-card figcaption small{display:none}
+ .pool-stage .pair-card figcaption strong{font-size:10px}
+ .pity-overlay{left:52px;bottom:8px;width:auto;max-width:45%}
+ .compact-pity{padding:5px 8px;width:180px;font-size:9px}.compact-pity p{font-size:8px}.compact-pity strong,.compact-pity b{font-size:11px}.compact-pity .pity-meter{margin:4px 0}
+ .recruitment-actions>.draw-btn{padding:6px 12px;gap:4px}.recruitment-actions .draw-btn>span{font-size:14px}
+ .encounter-strip{padding:4px 8px}.encounter-strip .operator-info{display:none}
+ .encounter-strip .mini-portrait{width:38px;flex:0 0 38px}
+ .shop-sidebar button{padding:10px;font-size:12px}.shop-page .shop-layout{padding:8px 14px;grid-template-columns:140px 1fr}
+ .shop-catalog .shop-department{padding:10px}.shop-catalog .department-heading{margin-bottom:8px;padding-bottom:6px;flex-direction:row}
+ .shop-catalog .department-heading h2{font-size:16px}.shop-catalog .department-balance>b{font-size:22px}
+ .shop-catalog #ordinary-offers,.shop-catalog #advanced-offers{grid-template-columns:minmax(0,300px)}
+ .shop-catalog .shop-card{display:grid;grid-template-columns:60px 1fr;gap:6px;padding:8px}
+ .shop-catalog .shop-card .shop-ticket{grid-row:1/4;grid-column:1;font-size:60px}
+ .shop-catalog .shop-card h3{font-size:16px;margin:0}.shop-catalog .shop-card>strong{font-size:20px;margin:0}
+ .shop-catalog .shop-buy-actions{flex-direction:row}.shop-catalog .shop-buy-actions button{padding:6px;font-size:10px}
+ .shop-catalog .contract-offers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .shop-catalog .contract-operator>.operator-preview{flex-direction:row}.shop-catalog .contract-operator .mini-portrait{width:70px;height:100%;flex:0 0 70px}
+ .shop-catalog .operator-info{width:auto;flex:1;padding:5px}.shop-catalog .operator-info h3{font-size:11px}.shop-catalog .operator-info p{font-size:8px}
+ .shop-catalog .contract-exchange-footer{padding:5px;gap:8px}.shop-catalog .contract-exchange-footer>span{font-size:16px}.shop-catalog .contract-exchange-footer button{padding:6px;font-size:10px}
+ .shop-bottom{padding:5px 14px}.shop-bottom button{padding:6px 10px}
+ #farm-view{gap:6px}.workshop-hero{display:none}#farm-view .economy-stats>div{padding:6px 10px;gap:3px}#farm-view .economy-stats small{display:none}
+ #farm-view .deployment-slots{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:1fr}
+ #farm-view .deployment-card{padding:5px}.production-level{display:none}
+ #farm-view .deployment-card h3{font-size:9px}.farm-bottom .text-button{padding:0;font-size:10px}
+}
+
+.pool-stage .banner .pill{background:#243636;color:#dbf49c;border-color:#718677}
+.character-dialog .character-layout{min-height:0;height:min(680px,82dvh);grid-template-columns:1fr 1fr}
+.character-dialog .upgrade-detail-art{height:100%;max-height:100%;min-height:0}
+.character-dialog .character-info{min-height:0;overflow:auto;padding:clamp(18px,3vw,40px);display:flex;flex-direction:column;justify-content:center;gap:10px}
+.character-dialog .character-info h2{font-size:clamp(18px,2.5vw,30px);margin:0}
+.character-dialog .english-name{margin:0;font-size:12px}
+.character-dialog .character-level{margin:10px 0;font-size:16px}
+.character-dialog .character-level strong{font-size:28px}
+.character-dialog .breakthrough-entry{padding:14px}
+.character-dialog .character-info h3{margin:6px 0;font-size:16px}
+.character-dialog .skill-slots{min-height:0}
+.character-dialog .skill-slots div{height:clamp(32px,8dvh,70px)}
+@media(max-width:600px) and (orientation:portrait){
+ .character-dialog .character-layout{grid-template-columns:1fr;grid-template-rows:minmax(0,.8fr) minmax(0,1.2fr);height:82dvh}
+ .character-dialog .character-info{padding:16px 22px;gap:8px}
+ .character-dialog .character-level{margin:4px 0}
+ .character-dialog .breakthrough-entry{padding:10px}
+}
+@media(orientation:landscape) and (max-height:500px){
+ .character-dialog .character-info{padding:16px 22px;gap:5px}
+ .character-dialog .character-level{margin:0}
+ .character-dialog .breakthrough-entry{padding:8px}
+ .character-dialog .skill-slots div{height:30px}
+}
+
+/* 寻访页：顶栏回归，各区块整体缩小一档，留出呼吸空间。 */
+.recruitment-page .app-shell>main{padding:clamp(10px,2dvh,18px) clamp(12px,2.4vw,32px)}
+.recruitment-page #gacha-view{grid-template-rows:minmax(0,1fr) clamp(96px,15.5dvh,140px);gap:clamp(12px,2dvh,18px)}
+.recruitment-page .pool-stage{padding:0 clamp(14px,2.2vw,32px)}
+.recruitment-page .pool-stage .banner{border-radius:10px}
+.recruitment-page .pool-stage .banner-top{top:clamp(10px,1.5dvh,15px);left:clamp(12px,1.5vw,18px);right:clamp(12px,1.5vw,18px)}
+.recruitment-page .pool-stage .banner-top .pill{font-size:10px;padding:5px 9px}
+.recruitment-page .pool-stage .hero-copy{padding-top:clamp(44px,6.2dvh,58px)}
+.recruitment-page .pool-stage .hero-kicker{font-size:clamp(8px,.85vw,11px)}
+.recruitment-page .pool-stage .hero-copy h2{font-size:clamp(19px,min(3.1vw,5.2dvh),48px);margin:9px 0}
+.recruitment-page .pool-stage .limited-caption{margin-top:9px}
+.recruitment-page .pool-stage .up-label{margin-top:6px}
+.recruitment-page .pool-stage .up-label strong{font-size:clamp(19px,3.2dvh,32px)}
+.recruitment-page .pool-stage .character-art.pair{inset:8% 3% 7% auto;width:52%;height:75%;gap:10px}
+.recruitment-page .pool-stage .pair-card figcaption{padding:8px 10px}
+.recruitment-page .pool-stage .pair-card figcaption strong{font-size:clamp(11px,1.15vw,17px)}
+.recruitment-page .pool-stage .pair-card figcaption small{font-size:9px}
+.pool-arrow{width:36px;height:54px;font-size:31px}
+.pity-overlay{left:clamp(18px,2.2vw,36px);bottom:clamp(10px,1.5dvh,16px);gap:6px;max-width:44%}
+.compact-pity{padding:8px 10px;width:clamp(150px,19vw,260px);font-size:11px}
+.compact-pity strong,.compact-pity b{font-size:12.5px}
+.compact-pity .pity-meter{height:3px;margin:6px 0}
+.compact-pity p{font-size:9px;line-height:1.45}
+.pity-overlay .history-entry{width:30px;height:30px}
+.magnifier{width:11px;height:11px;border-width:2px}
+.magnifier::after{right:-4px;bottom:-3px;width:6px;height:2px}
+.recruitment-actions{gap:10px}
+.recruitment-actions>.draw-btn{padding:9px 14px;gap:5px;border-radius:7px}
+.recruitment-actions .draw-btn>span{font-size:clamp(13px,1.55vw,20px)}
+.recruitment-actions .draw-btn small{font-size:clamp(9px,.85vw,11px)}
+.encounter-strip{padding:8px 10px;border-radius:7px}
+.encounter-heading{font-size:11px}
+.recruitment-page .toast{bottom:calc(clamp(96px,15.5dvh,140px) + 26px)}
+@media(max-width:700px){
+ .recruitment-page .app-shell>main{padding:0 8px 8px}
+ .recruitment-page #gacha-view{grid-template-rows:minmax(0,1fr) clamp(84px,13dvh,104px);gap:8px}
+ .recruitment-page .toast{bottom:calc(clamp(84px,13dvh,104px) + 88px);max-width:calc(100vw - 32px)}
+ .recruitment-page .pool-stage{padding:0 10px}
+ .recruitment-page .pool-stage .banner-top{top:9px;left:10px;right:10px}
+ .recruitment-page .pool-stage .hero-copy{padding-top:44px}
+ .recruitment-page .pool-stage .character-art.pair{inset:28% 7% auto auto;width:88%;height:auto;align-items:flex-start;gap:8px}
+ .recruitment-page .pool-stage .pair-card{height:auto;width:100%}
+ .recruitment-page .pool-stage .pair-frame{flex:0 0 auto;aspect-ratio:3/4;width:100%;overflow:hidden}
+ .recruitment-page .pool-stage .pair-frame img{object-fit:cover;object-position:50% 30%}
+ .pool-arrow{width:30px;height:44px;font-size:26px}
+ .pity-overlay{left:16px;bottom:10px;max-width:calc(100% - 56px);width:auto}
+ .compact-pity{width:auto;padding:6px 8px;font-size:10px}
+ .compact-pity strong,.compact-pity b{font-size:11.5px}
+ .compact-pity p{font-size:8.5px}
+ .pity-overlay .history-entry{width:26px;height:26px}
+ .recruitment-actions{gap:7px}
+ .recruitment-actions>.draw-btn{padding:7px 9px;gap:4px}
+ .recruitment-actions .draw-btn>span{font-size:12.5px}
+ .recruitment-actions .draw-btn small{font-size:9px}
+ .encounter-strip{padding:6px 7px}
+ .encounter-heading{font-size:10px}
+}
+@media(orientation:landscape) and (max-height:500px){
+ .recruitment-page #gacha-view{grid-template-rows:minmax(0,1fr) 62px;gap:6px}
+ .recruitment-page .app-shell>main{padding:4px 12px 6px}
+ .recruitment-page .pool-stage .banner-top{top:8px;left:10px;right:10px}
+ .recruitment-page .pool-stage .hero-copy{padding-top:34px;width:46%}
+ .recruitment-page .pool-stage .hero-copy h2{font-size:21px;margin:4px 0}
+ .recruitment-page .pool-stage .character-art.pair{inset:5% 4% 6% auto;width:46%;height:84%}
+ .pity-overlay{left:14px;bottom:8px;max-width:45%}
+ .compact-pity{width:170px;padding:5px 8px;font-size:9px}
+ .compact-pity p{font-size:8px}
+ .compact-pity .pity-meter{margin:4px 0}
+ .pity-overlay .history-entry{width:24px;height:24px}
+ .recruitment-actions>.draw-btn{padding:5px 10px}
+ .encounter-strip{padding:4px 8px}
+}
+

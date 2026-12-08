@@ -1,0 +1,38 @@
+import {avatarMarkup} from './player.js';
+export class GameTopbar {
+  constructor({getState}) {
+    this.getState = getState;
+    this.home = document.documentElement.dataset.page === 'home';
+    this.element = document.createElement('header');
+    this.element.className = 'topbar game-topbar';
+    this.element.setAttribute('aria-label','游戏顶栏');
+    this.element.innerHTML = `<a class="return-home" href="./#menu">← 返回主界面</a><div class="top-actions"><a class="resource resource-link" href="shop.html" title="前往凭证商店"><span class="ticket-icon">▱</span><span class="resource-name">寻访凭证</span><b id="ticket-balance">0</b><span class="resource-plus" aria-hidden="true">+</span></a><a class="resource source resource-link" href="recruitment.html#farm" title="前往共鸣工坊"><span>◇</span><span class="resource-name">合成玉</span><b id="jade-balance">0</b><span class="resource-plus" aria-hidden="true">+</span></a></div>`;
+    const previous = document.querySelector('.topbar');
+    if (previous) previous.replaceWith(this.element);
+    else document.body.prepend(this.element);
+    if (this.home) {
+      this.element.querySelector('.return-home').remove();
+      this.identity = document.createElement('div');
+      this.identity.className = 'player-identity';
+      this.element.prepend(this.identity);
+    }
+    this.update();
+  }
+  update() {
+    const state = this.getState();
+    for (const [id,value] of [['ticket-balance',state.tickets],['jade-balance',state.jade]]) {
+      const node = this.element.querySelector(`#${id}`);
+      const text = value.toLocaleString('zh-CN');
+      if (node.textContent !== text) node.textContent = text;
+    }
+    if (this.home) {
+      const player = state.player || {name:'',avatar:null};
+      const signature = JSON.stringify(player);
+      if (this.identity.dataset.player !== signature) {
+        this.identity.dataset.player = signature;
+        this.identity.innerHTML = avatarMarkup(player.avatar) + '<span class="player-name"></span>';
+        this.identity.querySelector('.player-name').textContent = player.name || '新玩家';
+      }
+    }
+  }
+}
