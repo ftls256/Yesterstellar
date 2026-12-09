@@ -30,6 +30,8 @@ dialog:not(#recruitment-dialog){box-sizing:border-box;max-height:calc(100dvh - 2
 .upgrade-screen .breakthrough-badge{width:22px;height:22px;bottom:8px;right:6px;font-size:12px}
 .upgrade-screen .upgrade-card:hover{transform:none;border-color:var(--lime)}
 .upgrade-empty{grid-column:1/-1;display:grid;place-items:center;min-height:min(60dvh,520px);gap:6px;color:var(--muted);text-align:center}
+.upgrade-screen .upgrade-empty{color:#e9f3e1;background:rgba(10,24,24,.58);border:1px solid #465e55;border-radius:12px;padding:26px 30px;width:min(420px,86vw);margin:auto;min-height:0;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.upgrade-screen .upgrade-empty p a{color:#dbf49c}
 .upgrade-empty p{margin:0}
 .upgrade-empty a{color:var(--lime);text-decoration:none}
 /* Shop categories share a catalog of product cards. */
@@ -347,4 +349,33 @@ body{
     url('assets/lobby-background.webp') center / cover no-repeat,
     #52616a;
   background-attachment: fixed;
+}
+/* 图鉴：未获得的干员只显示问号剪影。 */
+.mini-portrait.is-locked{display:grid;place-items:center;background:radial-gradient(circle at 50% 36%,#314c4a,#132525 72%);color:#8fa9a0}
+.mini-portrait.is-locked>span{font-size:clamp(18px,3.4vw,34px);font-weight:700;letter-spacing:3px;opacity:.8;line-height:1}
+.operator-preview.is-locked .operator-info h3{color:#9fb3a6;letter-spacing:2px}
+.operator-preview.is-locked .operator-info p{color:#7e938a}
+/* 卡池切换箭头：加深底色与描边，让左右箭头在任何背景上都清晰可见。 */
+.pool-arrow{
+  width:44px;height:62px;font-size:32px;
+  display:grid;place-items:center;
+  background:rgba(8,22,22,.72);
+  border:1px solid rgba(219,244,156,.55);
+  border-radius:12px;
+  color:#dbf49c;
+  font-family:inherit;font-weight:700;
+  text-shadow:0 2px 10px rgba(0,0,0,.55);
+  box-shadow:0 8px 22px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.16);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  cursor:pointer;
+  transition:background .18s ease,border-color .18s ease,color .18s ease,transform .12s ease;
+}
+.pool-arrow:hover{background:rgba(219,244,156,.24);border-color:#dbf49c;color:#f6ffd9}
+.pool-arrow:active{transform:scale(.94)}
+.pool-arrow:focus-visible{outline:2px solid #dbf49c;outline-offset:2px}
+@media(max-width:700px){
+  .pool-arrow{width:42px;height:58px;font-size:30px;border-radius:11px;background:rgba(8,22,22,.82)}
+}
+@media(orientation:landscape) and (max-height:500px){
+  .pool-arrow{width:36px;height:48px;font-size:24px}
 }

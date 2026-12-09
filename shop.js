@@ -63,6 +63,11 @@ revealPage();
 cheatUI = installCheatPanel({getState:()=>state, save, update, replaceState:payload=>{
   if (busy) throw new Error('角色揭晓进行中，请稍后再导入存档');
   state = restoreState(payload.state, trustedNow() ?? 0);save();update();render();
+}, onReset:()=>{
+  try { localStorage.removeItem(SAVE_KEY); } catch {}
+  state = initialState();
+  save(); update(); render();
+  document.querySelectorAll('dialog[open]').forEach(dialog=>{if(dialog.id!=='cheat-dialog')dialog.close();});
 }});
 document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>button.closest('dialog').close()));
 window.addEventListener('storage',event=>{

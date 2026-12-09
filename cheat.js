@@ -14,7 +14,7 @@ const RESOURCES = [
 const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
 const short = n => n >= 10000 ? `${+(n / 10000).toFixed(1)}万` : n >= 1000 ? `${+(n / 1000).toFixed(1)}k` : String(n);
 
-export function installCheatPanel({ getState, save, update, replaceState }) {
+export function installCheatPanel({ getState, save, update, replaceState, onReset }) {
   const dialog = document.createElement('dialog');
   dialog.id = 'cheat-dialog';
   dialog.setAttribute('aria-label', '资源注入后台');
@@ -61,8 +61,15 @@ export function installCheatPanel({ getState, save, update, replaceState }) {
         <input type="file" accept="${SAVE_EXTENSION}" data-cheat-file hidden>
         <div class="cheat-save-meta" data-cheat-save-meta>最后登录：—</div>
       </div>
+      <div class="cheat-saves">
+        <div class="cheat-saves-head">
+          <span>删除存档</span>
+          <small>清空本机全部进度，回到初始状态</small>
+        </div>
+        <button class="cheat-danger" data-cheat-reset>删除存档并重置</button>
+      </div>
       <div class="cheat-status" data-cheat-status>已连接本地存档 · 修改即时生效</div>
-      <p class="cheat-hint">再次依次按下 <kbd>↑</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd><kbd>←</kbd><kbd>→</kbd><kbd>B</kbd><kbd>A</kbd> 可关闭面板</p>
+      <p class="cheat-hint">再次依次按下 <kbd>↑</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd><kbd>←</kbd><kbd>→</kbd><kbd>B</kbd><kbd>A</kbd> 可关闭面板 · 依次点击左上、右下、左上、右下角可打开</p>
     </div>`;
   document.body.append(dialog);
 
@@ -188,6 +195,17 @@ export function installCheatPanel({ getState, save, update, replaceState }) {
       for (const item of RESOURCES) write(item.key, 0);
       return commit('所有资源已归零');
     }
+    if (event.target.closest('[data-cheat-reset]')) {
+      if (!resetArmed) {
+        resetArmed = true;
+        resetButton.textContent = '再点一次删除全部存档';
+        resetButton.classList.add('is-armed');
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(disarmReset, 3600);
+        return flash('删除后无法恢复，再点一次确认');
+      }
+      return resetSave();
+    }
     if (event.target.closest('[data-cheat-export]')) return exportSave();
     if (event.target.closest('[data-cheat-import]')) return fileInput.click();
     if (event.target.closest('[data-cheat-custom]')) return inject(targetSelect.value, Math.floor(Number(amountInput.value)));
@@ -196,7 +214,7 @@ export function installCheatPanel({ getState, save, update, replaceState }) {
       if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
     }
   });
-  dialog.addEventListener('close', disarmZero);
+  dialog.addEventListener('close', () => { disarmZero(); disarmReset(); });
 
   amountInput.addEventListener('keydown', event => {
     if (event.key === 'Enter') {
@@ -210,6 +228,25 @@ export function installCheatPanel({ getState, save, update, replaceState }) {
     fileInput.value = '';
     if (file) importSave(file);
   });
+
+  // 删除存档：需要连点两次确认，避免误触。
+  const resetButton = dialog.querySelector('[data-cheat-reset]');
+  let resetArmed = false;
+  let resetTimer;
+  function disarmReset() {
+    resetArmed = false;
+    clearTimeout(resetTimer);
+    if (!resetButton) return;
+    resetButton.textContent = '删除存档并重置';
+    resetButton.classList.remove('is-armed');
+  }
+  function resetSave() {
+    disarmReset();
+    if (typeof onReset !== 'function') return flash('当前页面不支持重置存档');
+    onReset();
+    refresh();
+    flash('存档已删除 · 已回到初始状态');
+  }
 
   const open = () => { refresh(); if (!dialog.open) dialog.showModal(); };
 
@@ -225,6 +262,65 @@ export function installCheatPanel({ getState, save, update, replaceState }) {
       }
     } else {
       cursor = key === KONAMI[0] ? 1 : 0;
+    }
+  });
+
+  // 手势后门一：依次点击左上 → 右下 → 左上 → 右下四个角落。
+  const CORNER_STEPS = ['tl', 'br', 'tl', 'br'];
+  const CORNER_GAP = 2600;
+  let cornerStep = 0;
+  let cornerAt = 0;
+  // 手势后门二：移动端在同一位置连续点击 15 次。
+  const TAP_TARGET = 15;
+  const TAP_RADIUS = 32;
+  const TAP_GAP = 700;
+  // 触摸设备或窄屏（移动端）都启用连点后门。
+  const coarsePointer = (window.matchMedia?.('(pointer: coarse)').matches ?? false) || (window.matchMedia?.('(max-width: 760px)').matches ?? false);
+  let tapCount = 0;
+  let tapAt = 0;
+  let tapX = 0;
+  let tapY = 0;
+
+  function cornerAt_(x, y) {
+    const w = window.innerWidth, h = window.innerHeight;
+    if (x <= w * .18 && y <= h * .22) return 'tl';
+    if (x >= w * .82 && y >= h * .78) return 'br';
+    return '';
+  }
+
+  window.addEventListener('pointerup', event => {
+    if (event.target instanceof Element && event.target.closest('#cheat-dialog')) return;
+    // 不抢真实按钮/链接的点击，只在空白区域触发隐藏手势。
+    if (event.target instanceof Element && event.target.closest('button,a,input,select,textarea,label,[role="button"]')) return;
+    const now = Date.now();
+    const corner = cornerAt_(event.clientX, event.clientY);
+    if (corner) {
+      const continues = corner === CORNER_STEPS[cornerStep] && (cornerStep === 0 || now - cornerAt <= CORNER_GAP);
+      if (continues) {
+        cornerAt = now;
+        cornerStep += 1;
+        if (cornerStep === CORNER_STEPS.length) {
+          cornerStep = 0;
+          open();
+          return;
+        }
+      } else {
+        cornerStep = corner === CORNER_STEPS[0] ? 1 : 0;
+        cornerAt = now;
+      }
+    } else {
+      cornerStep = 0;
+      cornerAt = 0;
+    }
+    if (!coarsePointer) return;
+    if (now - tapAt <= TAP_GAP && Math.abs(event.clientX - tapX) <= TAP_RADIUS && Math.abs(event.clientY - tapY) <= TAP_RADIUS) tapCount += 1;
+    else tapCount = 1;
+    tapAt = now;
+    tapX = event.clientX;
+    tapY = event.clientY;
+    if (tapCount >= TAP_TARGET) {
+      tapCount = 0;
+      open();
     }
   });
 

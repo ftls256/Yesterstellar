@@ -54,7 +54,13 @@ function update() {
     if (node.textContent !== text) node.textContent = text;
   }
 }
-const cheat = installCheatPanel({getState:()=>state,save,update,replaceState:payload=>{state=restoreState(payload.state,trustedNow() ?? 0);save();update();renderLobbyPortrait();settings.ensureNamed();}});
+const cheat = installCheatPanel({getState:()=>state,save,update,
+  onReset:()=>{
+    try { localStorage.removeItem('gachamu-v1'); localStorage.removeItem(LOBBY_PORTRAIT_KEY); } catch {}
+    state = initialState();
+    save(); update(); renderLobbyPortrait();
+  },
+  replaceState:payload=>{state=restoreState(payload.state,trustedNow() ?? 0);save();update();renderLobbyPortrait();settings.ensureNamed();}});
 const settings = new SettingsUI({getState:()=>state,save,update,onDebug:()=>cheat.open()});
 document.querySelector('#cheat-dialog').addEventListener('close',()=>settings.ensureNamed());
 window.addEventListener('storage',event=>{if(event.key==='gachamu-v1'){load();update();renderLobbyPortrait();settings.ensureNamed();if(settings.dialog.open)settings.renderOptions();}});
