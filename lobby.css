@@ -278,6 +278,7 @@
 }
 /* 大厅铺满视口：内容按视口高度收缩，任何尺寸下都不出现滚动条。 */
 .lobby-view{display:flex;flex-direction:column;height:100%;min-height:0;padding:0;overflow:hidden}
+html[data-screen=menu] #menu.lobby-view{display:flex;flex-direction:column}
 .lobby-header{flex:0 0 auto;min-height:clamp(62px,8.4vh,88px)}
 .lobby-layout{flex:1 1 auto;min-height:0;width:100%;overflow:hidden;align-items:center;padding-block:clamp(10px,2.6vh,34px)}
 .lobby-destinations{min-height:0;min-width:0}
@@ -333,7 +334,7 @@
 .lobby-tools button span{font-size:16px;line-height:1}
 .lobby-tools button:disabled{opacity:.42;cursor:default;background:#1b282f8f}
 .lobby-tools button:enabled:hover{background:#374b56}
-.lobby-layout{padding-top:clamp(78px,10.4vh,104px)}
+.lobby-layout{padding-top:calc(clamp(10px,1.6vh,16px) + 34px);padding-bottom:0;align-content:center}
 .lobby-assistant-bar{justify-content:flex-start}
 .lobby-tile{position:relative;overflow:hidden;isolation:isolate}
 .lobby-tile strong,.lobby-tile small{position:relative;z-index:1}
@@ -344,10 +345,10 @@
   .lobby-tools{top:8px;left:10px;gap:5px}
   .lobby-tools button{width:30px;height:30px;border-radius:8px}
   .lobby-tools button span{font-size:14px}
-  .lobby-layout{padding-top:78px}
+  .lobby-layout{padding-top:calc(8px + 30px)}
   .lobby-tile-icon{font-size:clamp(66px,18vw,112px)}
 }
 @media (orientation: landscape) and (max-height: 520px) {
-  .lobby-layout{padding-top:66px}
+  .lobby-layout{padding-top:calc(clamp(10px,1.6vh,16px) + 34px)}
   .lobby-tile-icon{font-size:clamp(52px,14vh,104px)}
 }
