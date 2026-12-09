@@ -179,7 +179,13 @@ poolUI = new PoolUI({getState:()=>state,save,update,openRoster:filter=>economyUI
 document.querySelectorAll('[data-pull]').forEach(button=>button.addEventListener('click',()=>startDraw(Number(button.dataset.pull))));
 document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{changeView(button.dataset.view);button.closest('dialog')?.close();}));
 document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>button.closest('dialog').close()));
-document.querySelectorAll('dialog').forEach(dialog=>dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}}));
+document.querySelectorAll('dialog').forEach(dialog=>dialog.addEventListener('click',event=>{
+  if(event.target!==dialog) return;
+  // 拖拽结束在视口外松开时，浏览器会补发一个坐标越界的 click；不能当成点击遮罩关闭。
+  if(event.clientX<0||event.clientY<0||event.clientX>window.innerWidth||event.clientY>window.innerHeight) return;
+  const r=dialog.getBoundingClientRect();
+  if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom) dialog.close();
+}));
 $('#history-btn').addEventListener('click',openHistory);
 $('#history-dialog').addEventListener('close',event=>{
   if (location.hash === '#history' && !event.currentTarget.open) {

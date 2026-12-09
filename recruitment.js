@@ -34,6 +34,11 @@ export class RecruitmentSequence {
       reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     });
     this.dialog.addEventListener('cancel', event => { event.preventDefault(); this.flow.skip(); });
+    // 兜底：任何方式意外关闭揭晓弹窗时，也要把这次寻访正常结算，避免卡在 busy 状态。
+    this.dialog.addEventListener('close', () => {
+      const phase = this.flow.phase;
+      if (phase !== 'idle' && phase !== 'done') this.flow.skip();
+    });
     this.$('.recruit-skip').addEventListener('click', () => this.flow.skip());
     this.$('.reveal-next').addEventListener('click', () => this.flow.reveal());
     this.$('.card-fan').addEventListener('click', event => { if (event.target.closest('.card-back')) this.flow.reveal(); });
