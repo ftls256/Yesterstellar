@@ -16,49 +16,37 @@
 <body class="battle-page">
 <div id="page-loader" role="status" aria-label="正在加载战场"><progress max="1" value="0"></progress></div>
 
-<header class="game-topbar battle-topbar">
-  <a class="return-home" href="./#menu">← 返回主界面</a>
-  <div class="battle-heading">
-    <span class="eyebrow">TACTICAL SANDBOX / 战斗测试</span>
-    <h1>星轨演武场</h1>
-  </div>
-  <div class="battle-hud" aria-label="战场状态">
-    <span>敌方 <b id="enemy-count">3</b></span>
-    <span>已部署 <b id="deploy-count">0</b></span>
-  </div>
-</header>
-
 <main class="battle-main">
   <div id="battle-stage">
     <canvas id="battle-canvas" aria-label="三维战场"></canvas>
     <div class="stage-vignette" aria-hidden="true"></div>
-    <div class="stage-badge" aria-hidden="true">DEPLOYMENT · TEST</div>
-    <div class="stage-hint" id="stage-hint">点击手牌选择干员，再点击地面部署</div>
+    <div id="unit-labels"></div><div class="battle-hud battlefield-status"><span>敌方 <b id="enemy-count">3</b></span><span>已部署 <b id="deploy-count">0</b></span><span>保护目标 <b id="protection-hp">140 / 140</b></span></div><div id="battle-command" class="battle-hud"><button type="button" id="end-turn">结束回合</button></div><div class="stage-badge" aria-hidden="true">DEPLOYMENT · TEST</div>
+    <div class="battle-cost-panel" aria-label="部署费用"><span>部署费用</span><b id="battle-cost">3</b><small>每回合 +1</small></div><div class="stage-hint" id="stage-hint">点击手牌选择干员，再点击地面部署</div>
     <div class="stage-loading" id="stage-loading">正在建立三维战场…</div>
   </div>
 
   <aside class="reserve-panel" aria-label="后备区">
-    <header><span>后备区</span><small id="reserve-count">0</small></header>
+    <header><button type="button" id="reserve-toggle" aria-expanded="true" aria-controls="reserve-list">后备区 <small id="reserve-count">0</small><span aria-hidden="true">‹</span></button></header>
     <div class="reserve-list" id="reserve-list">
-      <p class="reserve-empty" id="reserve-empty">部署后的干员会进入这里</p>
+      <p class="reserve-empty" id="reserve-empty">未出战或已休整的干员在这里</p>
     </div>
   </aside>
 </main>
 
 <section class="hand-bar" aria-label="手牌">
   <div class="hand-head">
-    <span>手牌 <small id="hand-note">—</small></span>
-    <button type="button" id="reset-battle">重置战场 ↺</button>
+    <button type="button" id="hand-toggle" aria-expanded="true">手牌 <small id="hand-note">—</small><span aria-hidden="true">⌃</span></button>
+    <div class="hand-actions"><button type="button" id="release-card">部署 / 释放</button><button type="button" id="swap-card">同职业换牌</button><button type="button" id="discard-card">弃牌</button><button type="button" id="reset-battle">重置战场 ↺</button></div>
   </div>
   <div class="hand-scroll" id="hand"></div>
 </section>
 
-<dialog id="preview-dialog" aria-labelledby="preview-name">
+<aside id="operator-inspector" aria-labelledby="preview-name" hidden>
   <div class="preview-shell">
     <button class="preview-close" type="button" data-preview-close aria-label="关闭预览">×</button>
     <div class="preview-art"><img id="preview-art" src="character.svg" alt=""></div>
     <div class="preview-info">
-      <span class="eyebrow">RESERVE / 后备区档案</span>
+      <span class="eyebrow">OPERATOR / 干员档案</span>
       <h2 id="preview-name">—</h2>
       <div class="preview-stars" id="preview-stars"></div>
       <p id="preview-role"></p>
@@ -66,8 +54,9 @@
       <button class="preview-back" type="button" data-preview-close>返回战场</button>
     </div>
   </div>
-</dialog>
+</aside>
 
+<dialog id="result-dialog"><h2 id="result-title"></h2><p id="result-description"></p><button type="button" id="result-retry">再来一局</button><a href="./#menu">返回主界面</a></dialog>
 <script type="module" src="battle.js"></script>
 </body>
 </html>
