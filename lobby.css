@@ -308,7 +308,7 @@ html[data-screen=menu] #menu.lobby-view{display:flex;flex-direction:column}
   .lobby-brand strong{font-size:12px}
   .lobby-brand small{font-size:9px}
   .lobby-layout{gap:clamp(10px,2.4vw,20px);padding-block:6px}
-  .lobby-stage{height:min(52vh,210px)}
+  .lobby-stage{height:min(46vh,186px)}
   .lobby-assistant-bar{margin-top:5px;padding:5px 8px}
   .lobby-assistant-info h2{font-size:15px;margin-bottom:2px}
   .lobby-assistant-info p{font-size:10px}
@@ -316,8 +316,8 @@ html[data-screen=menu] #menu.lobby-view{display:flex;flex-direction:column}
   .lobby-portrait-picker label{font-size:9px}
   .lobby-portrait-picker select{min-height:26px;font-size:11px;padding:2px 6px}
   .lobby-menu{gap:6px}
-  .lobby-tile{min-height:54px;padding:8px 10px;gap:2px}
-  .lobby-tile-primary{min-height:70px;padding:10px 12px;gap:3px}
+  .lobby-tile{min-height:50px;padding:7px 10px;gap:2px}
+  .lobby-tile-primary{min-height:64px;padding:9px 12px;gap:3px}
   .lobby-tile strong{font-size:14px}
   .lobby-tile-primary strong{font-size:20px}
   .lobby-tile small{font-size:9px}
@@ -334,7 +334,7 @@ html[data-screen=menu] #menu.lobby-view{display:flex;flex-direction:column}
 .lobby-tools button span{font-size:16px;line-height:1}
 .lobby-tools button:disabled{opacity:.42;cursor:default;background:#1b282f8f}
 .lobby-tools button:enabled:hover{background:#374b56}
-.lobby-layout{padding-top:calc(clamp(10px,1.6vh,16px) + 34px);padding-bottom:0;align-content:center}
+.lobby-layout{padding-top:0;padding-bottom:0;align-content:center}
 .lobby-assistant-bar{justify-content:flex-start}
 .lobby-tile{position:relative;overflow:hidden;isolation:isolate}
 .lobby-tile strong,.lobby-tile small{position:relative;z-index:1}
@@ -345,10 +345,10 @@ html[data-screen=menu] #menu.lobby-view{display:flex;flex-direction:column}
   .lobby-tools{top:8px;left:10px;gap:5px}
   .lobby-tools button{width:30px;height:30px;border-radius:8px}
   .lobby-tools button span{font-size:14px}
-  .lobby-layout{padding-top:calc(8px + 30px)}
+  .lobby-layout{padding-top:0}
   .lobby-tile-icon{font-size:clamp(66px,18vw,112px)}
 }
 @media (orientation: landscape) and (max-height: 520px) {
-  .lobby-layout{padding-top:calc(clamp(10px,1.6vh,16px) + 34px)}
+  .lobby-layout{padding-top:0}
   .lobby-tile-icon{font-size:clamp(52px,14vh,104px)}
 }
