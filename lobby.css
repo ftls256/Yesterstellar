@@ -333,7 +333,7 @@
 .lobby-tools button span{font-size:16px;line-height:1}
 .lobby-tools button:disabled{opacity:.42;cursor:default;background:#1b282f8f}
 .lobby-tools button:enabled:hover{background:#374b56}
-.lobby-layout{padding-top:clamp(60px,8.4vh,78px)}
+.lobby-layout{padding-top:clamp(78px,10.4vh,104px)}
 .lobby-assistant-bar{justify-content:flex-start}
 .lobby-tile{position:relative;overflow:hidden;isolation:isolate}
 .lobby-tile strong,.lobby-tile small{position:relative;z-index:1}
@@ -344,10 +344,10 @@
   .lobby-tools{top:8px;left:10px;gap:5px}
   .lobby-tools button{width:30px;height:30px;border-radius:8px}
   .lobby-tools button span{font-size:14px}
-  .lobby-layout{padding-top:58px}
+  .lobby-layout{padding-top:78px}
   .lobby-tile-icon{font-size:clamp(66px,18vw,112px)}
 }
 @media (orientation: landscape) and (max-height: 520px) {
-  .lobby-layout{padding-top:56px}
+  .lobby-layout{padding-top:66px}
   .lobby-tile-icon{font-size:clamp(52px,14vh,104px)}
 }
