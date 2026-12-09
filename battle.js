@@ -85,16 +85,22 @@ function measureHandSpace() {
 const hintMeasure = document.createElement('canvas').getContext('2d');
 let hintFitKey = '';
 let expandedHandRight = 0;
+let expandedHintWidth = 0;
+let expandedHintFontSize = 0;
 function fitHintText(width) {
   const style = getComputedStyle(stageHint);
   const baseSize = Math.min(12, Math.max(9, innerWidth * .01));
-  const key = [stageHint.textContent, width, baseSize, style.fontFamily, style.fontWeight].join('|');
+  const folded = document.body.classList.contains('hand-folded');
+  const key = [stageHint.textContent, width, baseSize, style.fontFamily, style.fontWeight, folded].join('|');
   if (key === hintFitKey) return;
   hintFitKey = key;
   hintMeasure.font = style.fontWeight + ' ' + baseSize + 'px ' + style.fontFamily;
   const available = Math.max(0, width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 2);
   const measured = hintMeasure.measureText(stageHint.textContent).width;
-  stageHint.style.fontSize = Math.min(baseSize, baseSize * available / Math.max(1, measured)) + 'px';
+  let fittedSize = Math.min(baseSize, baseSize * available / Math.max(1, measured));
+  if (folded && expandedHintFontSize) fittedSize = Math.min(fittedSize, expandedHintFontSize);
+  if (!folded) expandedHintFontSize = fittedSize;
+  stageHint.style.fontSize = fittedSize + 'px';
 }
 function alignBattleOverlays() {
   const gap = 12;
@@ -116,7 +122,8 @@ function alignBattleOverlays() {
   const right = Math.floor(fee.left - gap);
   stageHint.style.left = left + 'px';
   stageHint.style.width = Math.max(0, right - left) + 'px';
-  fitHintText(Math.max(0, right - left));
+  if (!folded) expandedHintWidth = Math.max(0, right - left);
+  fitHintText(expandedHintWidth || Math.max(0, right - left));
   stageHint.style.bottom = Math.max(12, innerHeight - fee.bottom) + 'px';
   if (!previewDialog.hidden) {
     const info = previewDialog.querySelector('.preview-info');
@@ -790,6 +797,7 @@ function animate(now) {
 
   projectMarkers();
   alignBattleOverlays();
+  if (handDragging && pointerDrag) highlightDropSlot(pointerDrag.x, pointerDrag.y);
   renderer.render(scene, camera);
 }
 
@@ -828,13 +836,14 @@ canvas.addEventListener('pointerdown', event => {
 
 resetButton.addEventListener('click', resetBattle);
 
+const deploymentRings = [];
 const slotPoints=[{x:-3,z:1.4},{x:-.9,z:.5},{x:1.2,z:1.4},{x:3.3,z:.5}];
 const labels=document.querySelector('#unit-labels');
 let protectionMesh;
 function createBattleObjects(){
   slotPoints.forEach(p=>{
     const ring=new THREE.Mesh(new THREE.RingGeometry(.64,.73,48),new THREE.MeshBasicMaterial({color:0xdbf49c,transparent:true,opacity:.5,side:THREE.DoubleSide}));
-    ring.rotation.x=-Math.PI/2;ring.position.set(p.x,.03,p.z);scene.add(ring);
+    ring.rotation.x=-Math.PI/2;ring.position.set(p.x,.03,p.z);scene.add(ring);deploymentRings.push(ring);
   });
   protectionMesh=new THREE.Mesh(new THREE.OctahedronGeometry(.7),new THREE.MeshStandardMaterial({color:0xdbf49c,emissive:0x43684d,metalness:.7,roughness:.2}));
   protectionMesh.position.set(-5.2,1,1);scene.add(protectionMesh);
@@ -985,31 +994,53 @@ document.addEventListener('pointermove', event => {
     handDragging = true; syncHandFold();
     drag.el.setPointerCapture(event.pointerId);
   }
+  drag.x = event.clientX; drag.y = event.clientY;
   drag.ghost.style.left=event.clientX+'px';
   drag.ghost.style.top=event.clientY+'px';
 }, {passive:false});
+function dropSlotAt(x, y, card) {
+  const target = document.elementFromPoint(x, y);
+  const marker = target?.closest('[data-deploy-slot]');
+  if (marker) return Number(marker.dataset.deploySlot);
+  if (target !== canvas) return -1;
+  const rect = canvas.getBoundingClientRect();
+  raycaster.setFromCamera({x:(x-rect.left)/rect.width*2-1,y:-(y-rect.top)/rect.height*2+1}, camera);
+  const point = new THREE.Vector3();
+  if (!raycaster.ray.intersectPlane(groundPlane, point)) return -1;
+  return card?.type === '瞬发' ? 0 : slotPoints.findIndex(p => Math.hypot(point.x-p.x,point.z-p.z)<1.25);
+}
+function highlightDropSlot(x, y) {
+  const card = battle.hand[pointerDrag?.index];
+  const index = card?.type === '驻场' ? dropSlotAt(x, y, card) : -1;
+  const valid = index >= 0 && !battle.battle[index] && battle.cost >= card.cost && battle.actions.play;
+  labels.querySelectorAll('[data-deploy-slot]').forEach(el => {
+    const active = Number(el.dataset.deploySlot) === index;
+    el.classList.toggle('drop-ready', active && valid);
+    el.classList.toggle('drop-blocked', active && !valid);
+  });
+  deploymentRings.forEach((ring, i) => {
+    const active = i === index;
+    ring.material.color.setHex(active ? valid ? 0xdcff91 : 0xff786c : 0xdbf49c);
+    ring.material.opacity = active ? 1 : .5;
+    ring.scale.setScalar(active ? 1.25 : 1);
+  });
+}
+function clearDropHighlight() {
+  labels.querySelectorAll('.drop-ready,.drop-blocked').forEach(el => el.classList.remove('drop-ready','drop-blocked'));
+  deploymentRings.forEach(ring => {ring.material.color.setHex(0xdbf49c);ring.material.opacity=.5;ring.scale.setScalar(1);});
+}
 function finishDrag(event, cancelled = false) {
   if (!pointerDrag || pointerDrag.id !== event.pointerId) return;
   const drag = pointerDrag;
   pointerDrag = null;
   if (!drag.ghost) return;
-  const target = cancelled ? null : document.elementFromPoint(event.clientX, event.clientY);
-  const dropRect = canvas.getBoundingClientRect();
+  const card = battle.hand[drag.index];
+  const slotIndex = cancelled ? -1 : dropSlotAt(event.clientX, event.clientY, card);
+  clearDropHighlight();
   handDragging = false;
   openPreview(null);
   if (drag.el.hasPointerCapture(event.pointerId)) drag.el.releasePointerCapture(event.pointerId);
   suppressClickUntil = performance.now() + 600;
-  const card = battle.hand[drag.index];
-  let slot = target?.closest('[data-deploy-slot]');
-  let slotIndex = slot ? Number(slot.dataset.deploySlot) : -1;
-  if (!cancelled && target === canvas && card) {
-    const pos = {x:(event.clientX-dropRect.left)/dropRect.width*2-1, y:-(event.clientY-dropRect.top)/dropRect.height*2+1};
-    raycaster.setFromCamera(pos, camera);
-    const point = new THREE.Vector3();
-    if (raycaster.ray.intersectPlane(groundPlane, point)) {
-      slotIndex = card.type === '瞬发' ? 0 : slotPoints.findIndex(p => Math.hypot(point.x-p.x, point.z-p.z) < 1.25);
-    }
-  }
   if (!cancelled && card && slotIndex >= 0) {
     const result = playCard(battle, card.uid, slotIndex);
     if (result.ok) {
@@ -1024,3 +1055,11 @@ function finishDrag(event, cancelled = false) {
 }
 document.addEventListener('pointerup',event=>finishDrag(event));
 document.addEventListener('pointercancel',event=>finishDrag(event,true));
+
+// Explicit paging keeps every hand card reachable while touch dragging stays precise.
+document.querySelectorAll('[data-hand-scroll]').forEach(button => {
+  button.addEventListener('click', () => {
+    if (busy || handDragging || handReturning) return;
+    hand.scrollBy({left:Number(button.dataset.handScroll)*Math.max(80, hand.clientWidth*.75),behavior:'smooth'});
+  });
+});

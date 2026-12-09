@@ -541,3 +541,37 @@ body.battle-page{
 /* Animation copies preserve typography independently of the button wrapper. */
 .hand-name{font-family:var(--font),sans-serif;text-align:center;white-space:nowrap;word-break:normal;overflow-wrap:normal}
 #operator-inspector .preview-info,.hand-folded #operator-inspector .preview-info{bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0}
+.unit-label.drop-ready{background:#ccefa2;color:#132a20;border:2px solid #edffc8;box-shadow:0 0 24px #d9ff9c99}
+.unit-label.drop-blocked{background:#602c2b;color:#ffd7cc;border:2px solid #ff9283;box-shadow:0 0 20px #ff786c66}
+.hand-paging{display:none}
+@media(max-width:760px),(pointer:coarse){
+ .hand-paging{display:flex;justify-content:space-between;gap:8px;pointer-events:auto}
+ .hand-paging button{min-width:40px;min-height:32px;border:1px solid #99ba9855;border-radius:8px;background:#102723cc;color:#dfefbd;font-size:22px;touch-action:manipulation}
+ .hand-folded .hand-paging{display:none}
+ .battle-page .hand-actions button{min-height:32px;padding:6px 8px}
+ .battle-page #hand-toggle{min-height:32px}
+ .battle-page #end-turn{min-height:38px}
+ .battle-page .hand-head{transform:translateY(-4px);gap:5px}
+ .battle-page .hand-bar{bottom:max(6px,env(safe-area-inset-bottom))}
+ .battle-page .unit-label{min-width:42px;padding:6px 5px}
+ #operator-inspector .preview-info{font-size:11px}
+ #operator-inspector .preview-close{min-width:40px;min-height:40px}
+}
+@media(max-width:480px){
+ .battle-page{--hint-lane:88px}
+ .battle-page .hand-scroll{--expanded-hand-height:128px;height:128px;padding-top:14px}
+ .battle-page.hand-folded .hand-scroll{height:35px}
+ .battle-page .hand-slot{width:68px;height:104px}
+ .battle-page .hand-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:3px}
+ .battle-page .hand-actions[hidden]{display:none}
+ .battle-page .reserve-panel{width:88px}
+ .battle-page .reserve-thumb{width:22px}
+ .battle-page .reserve-meta{min-width:0}
+ #operator-inspector .preview-info{padding:8px;gap:4px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ .hand-paging{position:absolute;left:0;right:0;bottom:-2px;pointer-events:none}
+ .hand-paging button{pointer-events:auto;min-width:28px;min-height:26px;font-size:18px;background:#102723e6}
+ .battle-page .hand-actions button{min-height:28px;padding:4px 6px}
+ .battle-page .hand-head{flex-wrap:wrap}
+}
