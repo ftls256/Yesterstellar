@@ -2,12 +2,10 @@ import {installCheatPanel} from './cheat.js';
 import {initialState,operatorPortrait,roster} from './gacha.js';
 import {restoreState,settleProduction,totalRate} from './economy.js';
 import {GameTopbar} from './topbar.js';
-import {SettingsUI} from './settings.js';
+import {SettingsUI,LOBBY_PORTRAIT_KEY} from './settings.js';
 import {syncClock,trustedNow} from './clock.js';
 import {revealPage,playLoading} from './loading.js';
 
-const operatorPreference = 'gachamu-lobby-operator';
-const operatorSelect = document.querySelector('#lobby-operator-select');
 const portrait = document.querySelector('#lobby-portrait');
 const operatorName = document.querySelector('#lobby-operator-name');
 const operatorRole = document.querySelector('#lobby-operator-role');
@@ -15,27 +13,27 @@ const ticketBalance = document.querySelector('#lobby-ticket-balance');
 const workshopRate = document.querySelector('#lobby-workshop-rate');
 const operatorCount = document.querySelector('#lobby-operator-count');
 
-function renderPortrait(operator) {
+// 大厅立绘只使用已获得的干员，切换入口在设置的「主界面立绘」页。
+function lobbyOperator() {
+  let preferred = '';
+  try { preferred = localStorage.getItem(LOBBY_PORTRAIT_KEY) || ''; } catch {}
+  const owned = roster.filter(item => state.collection[item.name]);
+  return owned.find(item => item.name === preferred) || owned[0] || null;
+}
+function renderLobbyPortrait() {
+  const operator = lobbyOperator();
+  if (!operator) {
+    portrait.src = 'character.svg';
+    portrait.alt = '暂无干员立绘';
+    operatorName.textContent = '尚未获得干员';
+    operatorRole.textContent = '前往寻访结识第一位干员';
+    return;
+  }
   portrait.src = operatorPortrait(operator);
   portrait.alt = `${operator.name}的立绘`;
   operatorName.textContent = operator.name;
-  operatorRole.textContent = operator.role;
+  operatorRole.textContent = operator.role + (operator.limited ? ' · 限定' : '');
 }
-
-let preferredOperator;
-try { preferredOperator = localStorage.getItem(operatorPreference); } catch {}
-const selectedOperator = roster.find(operator => operator.name === preferredOperator)
-  || roster.find(operator => operator.name === '焰影棍母')
-  || roster[0];
-operatorSelect.replaceChildren(...roster.map(operator => new Option(operator.name,operator.name)));
-operatorSelect.value = selectedOperator.name;
-renderPortrait(selectedOperator);
-operatorSelect.addEventListener('change',() => {
-  const operator = roster.find(item => item.name === operatorSelect.value);
-  if (!operator) return;
-  renderPortrait(operator);
-  try { localStorage.setItem(operatorPreference,operator.name); } catch {}
-});
 
 await syncClock();
 let state = initialState();
@@ -47,6 +45,7 @@ function save() {
   try {localStorage.setItem('gachamu-v1',JSON.stringify(state));} catch {}
 }
 load();
+renderLobbyPortrait();
 const topbar = new GameTopbar({getState:()=>state});
 function update() {
   topbar.update();
@@ -55,11 +54,12 @@ function update() {
     if (node.textContent !== text) node.textContent = text;
   }
 }
-const cheat = installCheatPanel({getState:()=>state,save,update,replaceState:payload=>{state=restoreState(payload.state,trustedNow() ?? 0);save();update();settings.ensureNamed();}});
+const cheat = installCheatPanel({getState:()=>state,save,update,replaceState:payload=>{state=restoreState(payload.state,trustedNow() ?? 0);save();update();renderLobbyPortrait();settings.ensureNamed();}});
 const settings = new SettingsUI({getState:()=>state,save,update,onDebug:()=>cheat.open()});
 document.querySelector('#cheat-dialog').addEventListener('close',()=>settings.ensureNamed());
-window.addEventListener('storage',event=>{if(event.key==='gachamu-v1'){load();update();settings.ensureNamed();if(settings.dialog.open)settings.renderOptions();}});
-window.addEventListener('pageshow',()=>{load();update();settings.ensureNamed();});
+window.addEventListener('storage',event=>{if(event.key==='gachamu-v1'){load();update();renderLobbyPortrait();settings.ensureNamed();if(settings.dialog.open)settings.renderOptions();}});
+window.addEventListener('pageshow',()=>{load();update();renderLobbyPortrait();settings.ensureNamed();});
+window.addEventListener('lobby-portrait-change',()=>renderLobbyPortrait());
 document.addEventListener('visibilitychange',()=>{
   const settle=()=>{if(settleProduction(state))save();update();};
   if(document.visibilityState==='visible')syncClock().then(settle,settle);else settle();

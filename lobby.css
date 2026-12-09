@@ -326,3 +326,28 @@
   .lobby-level{padding:4px 6px;min-width:40px;top:8px;left:8px}
   .lobby-level strong{font-size:18px}
 }
+/* 左上角图标工具条、卡片水印图标（大厅第二顶栏已移除）。 */
+.lobby-view{position:relative}
+.lobby-tools{position:absolute;z-index:6;top:clamp(10px,1.6vh,16px);left:clamp(12px,2vw,24px);display:flex;gap:6px}
+.lobby-tools button{width:34px;height:34px;display:grid;place-items:center;padding:0;border:1px solid #edf5fa55;border-radius:9px;background:#1b282fcf;color:#e0eaef;font:16px/1 Inter,sans-serif;cursor:pointer;transition:background .18s}
+.lobby-tools button span{font-size:16px;line-height:1}
+.lobby-tools button:disabled{opacity:.42;cursor:default;background:#1b282f8f}
+.lobby-tools button:enabled:hover{background:#374b56}
+.lobby-layout{padding-top:clamp(46px,6.8vh,62px)}
+.lobby-assistant-bar{justify-content:flex-start}
+.lobby-tile{position:relative;overflow:hidden;isolation:isolate}
+.lobby-tile strong,.lobby-tile small{position:relative;z-index:1}
+.lobby-tile-icon{position:absolute;z-index:0;inset:0;display:grid;place-items:center;font-size:clamp(88px,13.6vh,172px);line-height:1;color:#22323a;opacity:.14;pointer-events:none;transform:none}
+.lobby-tile-primary .lobby-tile-icon{display:none}
+.lobby-tile-arrow{display:none}
+@media(max-width:740px){
+  .lobby-tools{top:8px;left:10px;gap:5px}
+  .lobby-tools button{width:30px;height:30px;border-radius:8px}
+  .lobby-tools button span{font-size:14px}
+  .lobby-layout{padding-top:44px}
+  .lobby-tile-icon{font-size:clamp(66px,18vw,112px)}
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .lobby-layout{padding-top:46px}
+  .lobby-tile-icon{font-size:clamp(52px,14vh,104px)}
+}

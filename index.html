@@ -14,37 +14,24 @@
 <div id="page-loader" role="status" aria-label="正在加载页面"><progress max="1" value="0"></progress></div>
 <main inert>
 <section id="menu" class="lobby-view" aria-label="大厅">
-  <header class="lobby-header">
-    <div class="lobby-brand">
-      <span class="lobby-brand-mark" aria-hidden="true">✦</span>
-      <span><strong>YESTERSTELLAR</strong><small>昨日星河</small></span>
-    </div>
-    <div class="lobby-utilities" role="group" aria-label="快捷工具">
-      <button class="settings-button" type="button"><span aria-hidden="true">⚙</span>设置</button>
-      <button type="button" disabled><span aria-hidden="true">◉</span>公告</button>
-      <button type="button" disabled><span aria-hidden="true">✉</span>邮件</button>
-      <button type="button" disabled><span aria-hidden="true">▦</span>签到</button>
-      <button type="button" disabled><span aria-hidden="true">♙</span>好友</button>
-      <button type="button" disabled><span aria-hidden="true">▧</span>档案</button>
-    </div>
-  </header>
+  <div class="lobby-tools" role="group" aria-label="快捷工具">
+    <button class="settings-button" type="button" aria-label="设置" title="设置"><span aria-hidden="true">⚙</span></button>
+    <button type="button" disabled aria-label="公告" title="公告"><span aria-hidden="true">◉</span></button>
+    <button type="button" disabled aria-label="邮件" title="邮件"><span aria-hidden="true">✉</span></button>
+    <button type="button" disabled aria-label="签到" title="签到"><span aria-hidden="true">▦</span></button>
+    <button type="button" disabled aria-label="好友" title="好友"><span aria-hidden="true">♙</span></button>
+    <button type="button" disabled aria-label="档案" title="档案"><span aria-hidden="true">▧</span></button>
+  </div>
 
   <div class="lobby-layout">
     <section class="lobby-assistant" aria-labelledby="lobby-operator-name">
       <div class="lobby-stage">
-        <div class="lobby-level"><span>等级</span><strong>0</strong></div>
-        <img id="lobby-portrait" src="assets/characters/fireshadow.png" alt="焰影棍母立绘" width="1100" height="1092" fetchpriority="high">
+        <img id="lobby-portrait" src="character.svg" alt="大厅立绘" width="1100" height="1092" fetchpriority="high">
       </div>
       <div class="lobby-assistant-bar">
         <div class="lobby-assistant-info">
-          <h2 id="lobby-operator-name">焰影棍母</h2>
-          <p id="lobby-operator-role">余烬 / 近卫</p>
-        </div>
-        <div class="lobby-portrait-picker">
-          <label for="lobby-operator-select">更换立绘</label>
-          <select id="lobby-operator-select">
-            <option value="焰影棍母">焰影棍母</option>
-          </select>
+          <h2 id="lobby-operator-name">尚未获得干员</h2>
+          <p id="lobby-operator-role">前往寻访结识第一位干员</p>
         </div>
       </div>
     </section>
@@ -52,27 +39,26 @@
     <section class="lobby-destinations" aria-label="大厅入口">
       <nav class="lobby-menu" aria-label="游戏入口">
         <a class="lobby-tile lobby-tile-primary" href="recruitment.html" data-lobby-view="gacha">
-          <span class="lobby-tile-arrow" aria-hidden="true">↗</span>
           <strong>干员寻访</strong>
           <small>寻访凭证 <span id="lobby-ticket-balance">20</span></small>
         </a>
         <a class="lobby-tile lobby-tile-workshop" href="recruitment.html#farm" data-lobby-view="farm">
-          <span class="lobby-tile-icon" aria-hidden="true">◇</span><span class="lobby-tile-arrow" aria-hidden="true">↗</span>
+          <span class="lobby-tile-icon" aria-hidden="true">◇</span>
           <strong>共鸣工坊</strong>
           <small><span id="lobby-workshop-rate">0</span> 玉 / 小时</small>
         </a>
         <a class="lobby-tile" href="upgrade.html" data-lobby-view="collection">
-          <span class="lobby-tile-icon" aria-hidden="true">▤</span><span class="lobby-tile-arrow" aria-hidden="true">↗</span>
+          <span class="lobby-tile-icon" aria-hidden="true">▤</span>
           <strong>卡牌提升</strong>
           <small>已收集 <span id="lobby-operator-count">0</span> 名</small>
         </a>
         <a class="lobby-tile" href="shop.html" data-lobby-view="shop">
-          <span class="lobby-tile-icon" aria-hidden="true">▱</span><span class="lobby-tile-arrow" aria-hidden="true">↗</span>
+          <span class="lobby-tile-icon" aria-hidden="true">▱</span>
           <strong>凭证商店</strong>
           <small>兑换寻访资源</small>
         </a>
         <button class="lobby-tile lobby-tile-exit" type="button" data-exit>
-          <span class="lobby-tile-icon" aria-hidden="true">⏻</span><span class="lobby-tile-arrow" aria-hidden="true">↩</span>
+          <span class="lobby-tile-icon" aria-hidden="true">⏻</span>
           <strong>退出</strong>
           <small>返回开屏界面</small>
         </button>

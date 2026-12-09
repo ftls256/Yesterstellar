@@ -1,6 +1,8 @@
-import {roster} from './gacha.js';
+import {roster,operatorPortrait} from './gacha.js';
 import {avatarMarkup,validPlayerName,DEBUG_PLAYER_NAME} from './player.js';
 import {playTone} from './audio.js';
+
+export const LOBBY_PORTRAIT_KEY = 'gachamu-lobby-operator';
 
 export class SettingsUI {
   constructor({getState,save,update,onDebug}) {
@@ -19,10 +21,32 @@ export class SettingsUI {
     this.dialog = document.createElement('dialog');
     this.dialog.className = 'profile-dialog settings-dialog';
     this.dialog.setAttribute('aria-labelledby','settings-title');
-    this.dialog.innerHTML = `<div class="settings-heading"><h2 id="settings-title">设置</h2><button type="button" class="settings-close" aria-label="关闭设置">×</button></div><form id="rename-form"><label for="rename-input">玩家名称</label><div class="rename-controls"><input id="rename-input" required placeholder="3—15 个字符"><button class="profile-primary" type="submit">修改名字</button></div></form><label class="sound-setting"><span>游戏音效</span><input type="checkbox" id="settings-sound"></label><h3>玩家头像</h3><div id="avatar-options" class="avatar-options"></div>`;
+    this.dialog.innerHTML = `
+      <div class="settings-heading"><h2 id="settings-title">设置</h2><button type="button" class="settings-close" aria-label="关闭设置">×</button></div>
+      <div class="settings-tabs" role="tablist" aria-label="设置分类">
+        <button type="button" role="tab" data-settings-tab="general" aria-selected="true">基础设置</button>
+        <button type="button" role="tab" data-settings-tab="avatar" aria-selected="false">更换头像</button>
+        <button type="button" role="tab" data-settings-tab="portrait" aria-selected="false">主界面立绘</button>
+      </div>
+      <section class="settings-panel" data-settings-panel="general">
+        <form id="rename-form"><label for="rename-input">玩家名称</label><div class="rename-controls"><input id="rename-input" required placeholder="3—15 个字符"><button class="profile-primary" type="submit">修改名字</button></div></form>
+        <label class="sound-setting"><span>游戏音效</span><input type="checkbox" id="settings-sound"></label>
+      </section>
+      <section class="settings-panel" data-settings-panel="avatar" hidden>
+        <p class="settings-hint">只能选择已获得的干员。</p>
+        <div id="avatar-options" class="avatar-options"></div>
+      </section>
+      <section class="settings-panel" data-settings-panel="portrait" hidden>
+        <p class="settings-hint">只能选择已获得的干员，显示在大厅左侧。</p>
+        <div id="portrait-options" class="portrait-options"></div>
+      </section>`;
     this.dialog.querySelector('#rename-form').addEventListener('submit',event=>{event.preventDefault();this.submitName(this.dialog.querySelector('#rename-input'),false);});
     this.dialog.querySelector('#rename-input').addEventListener('input',event=>event.target.setCustomValidity(''));
     this.dialog.querySelector('.settings-close').addEventListener('click',()=>this.dialog.close());
+    this.dialog.querySelector('.settings-tabs').addEventListener('click',event=>{
+      const tab = event.target.closest('[data-settings-tab]');
+      if (tab) this.selectTab(tab.dataset.settingsTab);
+    });
     this.dialog.querySelector('#settings-sound').addEventListener('change',event=>{
       this.getState().sound = event.target.checked;this.save();this.update();
       if (event.target.checked) playTone(3,true);
@@ -33,8 +57,18 @@ export class SettingsUI {
       const item = roster[Number(button.dataset.avatarIndex)];
       if (item && !this.getState().collection[item.name]) return;
       this.getState().player.avatar = item?.name || null;
-      this.save();this.update();this.renderOptions();
-      this.dialog.querySelector(`[data-avatar-index="${button.dataset.avatarIndex}"]`).focus();
+      this.save();this.update();this.renderAvatarOptions();
+      this.dialog.querySelector(`[data-avatar-index="${button.dataset.avatarIndex}"]`)?.focus();
+    });
+    this.dialog.querySelector('#portrait-options').addEventListener('click',event=>{
+      const button = event.target.closest('[data-portrait-name]');
+      if (!button) return;
+      const name = button.dataset.portraitName;
+      if (!this.getState().collection[name]) return;
+      try { localStorage.setItem(LOBBY_PORTRAIT_KEY,name); } catch {}
+      this.renderPortraitOptions();
+      window.dispatchEvent(new CustomEvent('lobby-portrait-change',{detail:{name}}));
+      this.dialog.querySelector(`[data-portrait-name="${name}"]`)?.focus();
     });
     document.body.append(this.nameDialog,this.dialog);
     document.querySelector('.settings-button').addEventListener('click',()=>this.open());
@@ -43,6 +77,14 @@ export class SettingsUI {
     const loader = document.querySelector('#page-loader');
     if (loader) this.observer.observe(loader,{attributes:true,attributeFilter:['hidden']});
     this.ensureNamed();
+  }
+  selectTab(name) {
+    for (const button of this.dialog.querySelectorAll('[data-settings-tab]')) {
+      button.setAttribute('aria-selected',String(button.dataset.settingsTab === name));
+    }
+    for (const panel of this.dialog.querySelectorAll('[data-settings-panel]')) {
+      panel.hidden = panel.dataset.settingsPanel !== name;
+    }
   }
   submitName(input,initial) {
     const name = input.value.trim();
@@ -64,14 +106,32 @@ export class SettingsUI {
       this.nameDialog.showModal();
     }
   }
-  renderOptions() {
+  renderAvatarOptions() {
     const state = this.getState();
     const options = [{name:'默认头像',avatar:null,index:-1},...roster.filter(item=>state.collection[item.name]).map(item=>({name:item.name,avatar:item.name,index:roster.indexOf(item)}))];
     this.dialog.querySelector('#avatar-options').innerHTML = options.map(item=>`<button type="button" data-avatar-index="${item.index}" aria-pressed="${state.player.avatar===item.avatar}">${avatarMarkup(item.avatar)}<span>${item.name}</span></button>`).join('');
   }
+  renderPortraitOptions() {
+    const state = this.getState();
+    const owned = roster.filter(item=>state.collection[item.name]);
+    let current = '';
+    try { current = localStorage.getItem(LOBBY_PORTRAIT_KEY) || ''; } catch {}
+    const container = this.dialog.querySelector('#portrait-options');
+    if (!owned.length) {
+      container.innerHTML = '<p class="settings-empty">还没有已获得的干员，先去寻访结识一位吧。</p>';
+      return;
+    }
+    container.innerHTML = owned.map(item=>`<button type="button" data-portrait-name="${item.name}" aria-pressed="${item.name===current}"><img src="${operatorPortrait(item)}" alt="${item.name}立绘"><span>${item.name}</span></button>`).join('');
+  }
+  renderOptions() {
+    this.renderAvatarOptions();
+    this.renderPortraitOptions();
+  }
   open() {
     this.dialog.querySelector('#rename-input').value = this.getState().player.name;
     this.dialog.querySelector('#settings-sound').checked = this.getState().sound;
-    this.renderOptions();this.dialog.showModal();
+    this.selectTab('general');
+    this.renderOptions();
+    this.dialog.showModal();
   }
 }
