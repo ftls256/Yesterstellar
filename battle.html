@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN" data-page="battle">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1617">
+<title>YesterStellar · 星轨演武场</title>
+<link rel="stylesheet" href="game-theme.css">
+<link rel="stylesheet" href="topbar.css">
+<link rel="stylesheet" href="viewport.css">
+<link rel="stylesheet" href="battle.css">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+</head>
+<body class="battle-page">
+<div id="page-loader" role="status" aria-label="正在加载战场"><progress max="1" value="0"></progress></div>
+
+<header class="game-topbar battle-topbar">
+  <a class="return-home" href="./#menu">← 返回主界面</a>
+  <div class="battle-heading">
+    <span class="eyebrow">TACTICAL SANDBOX / 战斗测试</span>
+    <h1>星轨演武场</h1>
+  </div>
+  <div class="battle-hud" aria-label="战场状态">
+    <span>敌方 <b id="enemy-count">3</b></span>
+    <span>已部署 <b id="deploy-count">0</b></span>
+  </div>
+</header>
+
+<main class="battle-main">
+  <div id="battle-stage">
+    <canvas id="battle-canvas" aria-label="三维战场"></canvas>
+    <div class="stage-vignette" aria-hidden="true"></div>
+    <div class="stage-badge" aria-hidden="true">DEPLOYMENT · TEST</div>
+    <div class="stage-hint" id="stage-hint">点击手牌选择干员，再点击地面部署</div>
+    <div class="stage-loading" id="stage-loading">正在建立三维战场…</div>
+  </div>
+
+  <aside class="reserve-panel" aria-label="后备区">
+    <header><span>后备区</span><small id="reserve-count">0</small></header>
+    <div class="reserve-list" id="reserve-list">
+      <p class="reserve-empty" id="reserve-empty">部署后的干员会进入这里</p>
+    </div>
+  </aside>
+</main>
+
+<section class="hand-bar" aria-label="手牌">
+  <div class="hand-head">
+    <span>手牌 <small id="hand-note">—</small></span>
+    <button type="button" id="reset-battle">重置战场 ↺</button>
+  </div>
+  <div class="hand-scroll" id="hand"></div>
+</section>
+
+<dialog id="preview-dialog" aria-labelledby="preview-name">
+  <div class="preview-shell">
+    <button class="preview-close" type="button" data-preview-close aria-label="关闭预览">×</button>
+    <div class="preview-art"><img id="preview-art" src="character.svg" alt=""></div>
+    <div class="preview-info">
+      <span class="eyebrow">RESERVE / 后备区档案</span>
+      <h2 id="preview-name">—</h2>
+      <div class="preview-stars" id="preview-stars"></div>
+      <p id="preview-role"></p>
+      <p class="preview-quote" id="preview-quote"></p>
+      <button class="preview-back" type="button" data-preview-close>返回战场</button>
+    </div>
+  </div>
+</dialog>
+
+<script type="module" src="battle.js"></script>
+</body>
+</html>

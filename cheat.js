@@ -68,6 +68,13 @@ export function installCheatPanel({ getState, save, update, replaceState, onRese
         </div>
         <button class="cheat-danger" data-cheat-reset>删除存档并重置</button>
       </div>
+      <div class="cheat-saves">
+        <div class="cheat-saves-head">
+          <span>测试功能</span>
+          <small>3D 战斗演武 · 独立页面</small>
+        </div>
+        <a class="cheat-battle" href="battle.html">进入战斗场景（测试）<span aria-hidden="true">→</span></a>
+      </div>
       <div class="cheat-status" data-cheat-status>已连接本地存档 · 修改即时生效</div>
       <p class="cheat-hint">再次依次按下 <kbd>↑</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd><kbd>←</kbd><kbd>→</kbd><kbd>B</kbd><kbd>A</kbd> 可关闭面板 · 依次点击左上、右下、左上、右下角可打开</p>
     </div>`;
