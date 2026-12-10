@@ -10,7 +10,7 @@ export const rosterData = [
   { name: '烬桢', englishName: 'Ember Matriarch', stars: 6, portrait: 'assets/characters/fireshadow.png', role: '余烬 / 近卫', quote: '火光散尽之前，我仍在这里。' },
   { name: '闲凌', englishName: 'Xianling', stars: 6, theme: 'programming', portrait: 'assets/characters/yuan-minglong.png', role: '虚拟机 / 术师', quote: '在编译之前，世界只是一段无人命名的源码。' },
   { name: '蔓迪', englishName: 'Mandi', stars: 6, portrait: 'assets/characters/xu-xinyuan.png', role: '乐理 / 术师', quote: '乐理不是束缚，是让世界与你共振的语法。' },
-  { name: '云蛛', englishName: 'Cloud Spider', stars: 6, portrait: 'assets/characters/yunzhu.png', role: '织网 / 狙击', quote: '网线尽头，我替你扣下这一发。' },
+  { name: '云蛛', englishName: 'Cloud Spider', stars: 6, portrait: 'assets/characters/yunzhu.jpg', role: '织网 / 狙击', quote: '网线尽头，我替你扣下这一发。' },
 
   // ===== 五星（9）=====
   { name: '许馨元的琴房志异', englishName: 'Xu Xinyuan’s Piano Room Tales', stars: 5, role: '异闻 / 辅助' },
