@@ -6,8 +6,8 @@
 
 export const rosterData = [
   // ===== 六星（4）=====
-  { name: '这是我第二次编曲', englishName: 'Second Composition', stars: 6, portrait: 'assets/characters/second-compose.png', role: '复调 / 作曲家', quote: 'G Bb C G —— 让世界跟着这一拍重新编译。' },
-  { name: '焰影棍母', englishName: 'Ember Matriarch', stars: 6, portrait: 'assets/characters/fireshadow.png', role: '余烬 / 近卫', quote: '火光散尽之前，我仍在这里。' },
+  { name: '复律', englishName: 'Second Composition', stars: 6, portrait: 'assets/characters/second-compose.png', role: '复调 / 作曲家', quote: 'G Bb C G —— 让世界跟着这一拍重新编译。' },
+  { name: '烬桢', englishName: 'Ember Matriarch', stars: 6, portrait: 'assets/characters/fireshadow.png', role: '余烬 / 近卫', quote: '火光散尽之前，我仍在这里。' },
   { name: '袁茗茏', englishName: 'Yuan Minglong', stars: 6, limited: true, theme: 'programming', portrait: 'assets/characters/yuan-minglong.png', role: '虚拟机 / 术师', quote: '在编译之前，世界只是一段无人命名的源码。' },
   { name: '许馨元', englishName: 'Xu Xinyuan', stars: 6, limited: true, portrait: 'assets/characters/xu-xinyuan.png', role: '乐理 / 术师', quote: '乐理不是束缚，是让世界与你共振的语法。' },
 
@@ -59,17 +59,17 @@ export const rosterData = [
   { name: '许馨元的五线谱', englishName: 'Xu Xinyuan’s Staff Paper', stars: 3, role: '谱纸 / 辅助' },
 ];
 
-// 普通寻访「复调 · 递归」：UP 这是我第二次编曲，六星 许馨元
+// 普通寻访「复调 · 递归」：UP 复律，六星 许馨元
 const standardNames = [
-  '这是我第二次编曲', '许馨元',
+  '复律', '许馨元',
   '许馨元的琴房志异', '芯片微光', '棍木·终场安可', '滚木·空白唱片', '茗茏的并发手记',
   '滚木·回声练习', '许馨元的午后和弦', '棍木·失落节拍', '这是我第零次混音', '滚幕·雨巷电台', '绲目·耳机漫游', '空指针实习生', '断点观察员', '字节码译者',
   '棍木', '滚木', '衮目', '古木·走调新星', '许馨元的节拍器', '分号', '括号搭档', '新建文件', '控制台回声',
 ];
 
-// 限定寻访「对位 · 编译」：双 UP 袁茗茏 · 焰影棍母
+// 限定寻访「对位 · 编译」：双 UP 袁茗茏 · 烬桢
 const limitedNames = [
-  '袁茗茏', '焰影棍母',
+  '袁茗茏', '烬桢',
   '许馨元的无终奇语', '闪身步', '棍木·暮色行者', '绲目·逆拍指挥',
   '滚木·回声练习', '许馨元的午后和弦', '绲目·夜班调音师', '许馨元的琴凳日记', '棍木·清晨试音', '滚木·晚风协奏', '衮牧·旧街鼓点', '古木·半拍迟到', '咖啡因补给站',
   '棍木', '滚木', '困木·休止符', '绲木·入门练习', '滚目·路边听众', '衮牧·搬琴学徒', '棍幕·报幕员', '许馨元的铅笔头', '许馨元的五线谱',
@@ -81,7 +81,7 @@ export const poolData = [
     name: '对位 · 编译',
     limited: true,
     theme: 'limited',
-    upNames: ['袁茗茏', '焰影棍母'],
+    upNames: ['袁茗茏', '烬桢'],
     operatorNames: limitedNames,
     banner: {
       background: 'assets/gacha_pools/1.png',
@@ -106,7 +106,7 @@ export const poolData = [
     limited: false,
     theme: 'programming',
     upGuarantee: 150,
-    upNames: ['这是我第二次编曲'],
+    upNames: ['复律'],
     operatorNames: standardNames,
     banner: {
       background: 'assets/gacha_pools/2.png',

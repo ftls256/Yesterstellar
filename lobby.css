@@ -352,3 +352,55 @@ html[data-screen=menu] #menu.lobby-view{display:flex;flex-direction:column}
   .lobby-layout{padding-top:0}
   .lobby-tile-icon{font-size:clamp(52px,14vh,104px)}
 }
+/* ==========================================================================
+   主界面立绘：去掉展示框，让角色立绘完整、放大并占据左侧。
+   ========================================================================== */
+.lobby-layout{align-items:stretch;align-content:stretch}
+.lobby-destinations{display:flex;flex-direction:column;justify-content:center;min-height:0}
+.lobby-assistant{
+  display:flex;flex-direction:column;
+  min-height:0;height:100%;position:relative;
+}
+.lobby-stage{
+  position:relative;isolation:isolate;flex:1 1 auto;min-height:0;height:auto;
+  display:flex;align-items:flex-end;justify-content:center;
+  border:0;border-radius:0;background:none;box-shadow:none;overflow:visible;
+}
+.lobby-stage::before{
+  content:'';position:absolute;z-index:0;left:50%;bottom:-6%;
+  width:min(116%,900px);aspect-ratio:1/1;transform:translateX(-50%);
+  background:radial-gradient(circle at 50% 58%,rgba(238,249,224,.62),rgba(204,231,172,.2) 48%,transparent 72%);
+  filter:blur(14px);pointer-events:none;
+}
+.lobby-stage img{
+  position:relative;z-index:1;
+  width:100%;height:100%;max-width:none;max-height:none;
+  object-fit:contain;object-position:center bottom;
+  filter:drop-shadow(0 30px 38px rgba(14,28,24,.42));
+}
+.lobby-assistant-bar{
+  position:absolute;left:0;right:0;bottom:0;z-index:2;
+  margin:0;padding:14px 18px;border-radius:16px;
+  background:rgba(10,24,24,.5);
+  border:1px solid rgba(255,255,255,.18);
+  -webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 20px 44px -24px rgba(0,0,0,.6);
+}
+.lobby-assistant-info h2{font-size:clamp(19px,2.2vw,30px);color:#fff}
+.lobby-assistant-info p{font-size:13px;color:#dbe8dd}
+
+@media(max-width:740px){
+  .lobby-view{overflow-y:auto;overscroll-behavior:contain}
+  .lobby-layout{align-items:stretch;align-content:start;overflow:visible}
+  .lobby-destinations{justify-content:flex-start}
+  .lobby-assistant{height:auto}
+  .lobby-stage{flex:none;height:clamp(250px,42dvh,420px);margin-inline:calc(-1 * clamp(18px,4vw,40px))}
+  .lobby-assistant-bar{margin:0;padding:11px 14px;border-radius:14px}
+  .lobby-stage::before{width:min(130%,620px);filter:blur(10px)}
+}
+@media(orientation:landscape) and (max-height:520px){
+  .lobby-assistant{height:100%}
+  .lobby-stage{flex:1 1 auto;height:auto;margin-inline:0}
+  .lobby-assistant-bar{padding:8px 12px;border-radius:12px}
+  .lobby-destinations{justify-content:center}
+}

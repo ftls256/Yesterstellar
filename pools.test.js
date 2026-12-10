@@ -17,16 +17,16 @@ test('after 150 misses low rarity can still occur, then the next six-star is for
   assert.equal(paidDraw(state,1,()=>.9,1000)[0].stars,3);
   assert.equal(progress.withoutUp,151);assert.equal(progress.contracts,0);
   let values=[0,.99,.99];const up=paidDraw(state,1,()=>values.shift(),1000)[0];
-  assert.equal(up.name,'这是我第二次编曲');assert.equal(up.contracts,0);assert.equal(progress.withoutUp,0);
-  values=[0,.99,0];assert.notEqual(paidDraw(state,1,()=>values.shift(),1000)[0].name,'这是我第二次编曲');
+  assert.equal(up.name,'复律');assert.equal(up.contracts,0);assert.equal(progress.withoutUp,0);
+  values=[0,.99,0];assert.notEqual(paidDraw(state,1,()=>values.shift(),1000)[0].name,'复律');
   assert.equal(progress.withoutUp,1);assert.equal(poolProgress(state).contracts,0);
 });
 test('the 150th pull is still a regular roll, while later six-stars activate UP protection',()=>{
   const state=initialState(),progress=poolProgress(state,STANDARD_POOL);
   progress.withoutUp=149;progress.pulls=149;
-  let values=[0,.99,0];assert.notEqual(pull(state,()=>values.shift(),STANDARD_POOL).name,'这是我第二次编曲');
+  let values=[0,.99,0];assert.notEqual(pull(state,()=>values.shift(),STANDARD_POOL).name,'复律');
   assert.equal(progress.withoutUp,150);
-  assert.equal(pull(state,()=>0,STANDARD_POOL).name,'这是我第二次编曲');
+  assert.equal(pull(state,()=>0,STANDARD_POOL).name,'复律');
 });
 test('normal and limited pools keep separate six-star pity and first-ten guarantees',()=>{
   const state=initialState();state.pity=49;

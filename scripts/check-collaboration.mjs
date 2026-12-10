@@ -11,7 +11,7 @@ try{
   const page=await browser.newPage({viewport:{width,height:1000}}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(process.env.GACHAMU_TEST_URL||'http://localhost:5173');
-  const state=initialState(),names=['这是我第二次编曲','这是我第一次编曲','棍母','焰影棍母','滚木'];
+  const state=initialState(),names=['复律','这是我第一次编曲','棍母','烬桢','滚木'];
   for(const name of names)state.collection[name]=1;
   const seed=async state=>{await page.evaluate(state=>{const data=JSON.stringify(state);localStorage.setItem('gachamu-v1',data);window.dispatchEvent(new StorageEvent('storage',{key:'gachamu-v1',newValue:data}));},state);await page.reload();};
   const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('gachamu-v1')));

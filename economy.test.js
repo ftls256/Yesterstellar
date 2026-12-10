@@ -92,8 +92,8 @@ test('each rarity has a clear production advantage even over the lower rarity wi
     const lower=roster.filter(x=>x.stars===stars-1).map(x=>productionRate(x.name));
     assert.ok(Math.min(...higher)>Math.floor(Math.max(...lower)*1.25));
   }
-  assert.equal(productionRate('这是我第二次编曲'),1800);
-  for(const item of roster.filter(x=>x.name!=='这是我第二次编曲'))assert.ok(1800>Math.floor(productionRate(item.name)*1.25*1.25));
+  assert.equal(productionRate('复律'),1800);
+  for(const item of roster.filter(x=>x.name!=='复律'))assert.ok(1800>Math.floor(productionRate(item.name)*1.25*1.25));
 });
 test('collaboration requires both distinct members deployed, adds only to their own production and supports multiple pairs',()=>{
   for(const rule of collaborations){
@@ -213,7 +213,7 @@ test('ten-pulls cross the sixth-copy boundary sequentially and keep all rewards'
   assert.equal(state.advanced,74);assert.equal(state.collection[name],14);
 });
 test('duplicate acquisitions upgrade production from levels one to six and stop at the cap',()=>{
-  const name='这是我第二次编曲';
+  const name='复律';
   const rates=[1800,1890,1980,2070,2160,2250,2250,2250];
   for(let i=0;i<rates.length;i++){
     const details=productionDetails(name,[name],{[name]:i+1});
@@ -228,7 +228,7 @@ test('upgrades multiply collaboration, survive reload, and preserve limited oper
   state.deployed=collaborations[0].members;
   assert.equal(productionDetails(state.deployed[0],state.deployed,state.collection).rate,2587);
   assert.equal(totalRate(restoreState(JSON.parse(JSON.stringify(state)),1000)),totalRate(state));
-  for(const item of roster.filter(x=>x.name!=='这是我第二次编曲'))assert.ok(Math.floor(productionRate(item.name)*1.25*1.25)<1800);
+  for(const item of roster.filter(x=>x.name!=='复律'))assert.ok(Math.floor(productionRate(item.name)*1.25*1.25)<1800);
 });
 test('drawing or redeeming an active operator settles previous income before applying the upgrade',()=>{
   const name='袁茗茏';

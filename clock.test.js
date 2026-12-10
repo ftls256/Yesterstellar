@@ -89,8 +89,8 @@ test('已校准的会话在后续重连失败时保持可信', async () => {
 
 test('未校准时间时不结算离线收益', () => {
   const state = initialState();
-  state.deployed = ['这是我第二次编曲'];
-  state.collection['这是我第二次编曲'] = 1;
+  state.deployed = ['复律'];
+  state.collection['复律'] = 1;
   state.farmUpdatedAt = 1_000_000;
   state.jade = 0;
   assert.equal(settleProduction(state, null), 0);

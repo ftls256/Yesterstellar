@@ -36,6 +36,12 @@ const previewName = document.querySelector('#preview-name');
 const previewStars = document.querySelector('#preview-stars');
 const previewRole = document.querySelector('#preview-role');
 const previewQuote = document.querySelector('#preview-quote');
+const prepScreen = document.querySelector('#battle-prep');
+const prepGrid = document.querySelector('#prep-grid');
+const prepCount = document.querySelector('#prep-count');
+const prepRest = document.querySelector('#prep-rest');
+const prepNote = document.querySelector('#prep-note');
+const prepStart = document.querySelector('#prep-start');
 
 // ---------------------------------------------------------------------------
 // 卡组：优先使用存档中已获得的干员，没有档案时退回演示卡组。
@@ -59,6 +65,8 @@ let hintTimer;
 let suppressClickUntil = 0;
 let handFolded = false;
 let handDragging = false;
+let prepOpen = false;
+let openingSelection = new Set([0, 1, 2, 3, 4, 5, 6]);
 let reserveBeforeDrag = null;
 let cameraShift = 0;
 let renderedWidth = 0;
@@ -82,61 +90,30 @@ function measureHandSpace() {
   const bar = document.querySelector('.hand-bar').getBoundingClientRect();
   document.body.style.setProperty('--hand-clearance', Math.ceil(innerHeight - bar.top + 8) + 'px');
 }
-const hintMeasure = document.createElement('canvas').getContext('2d');
-let hintFitKey = '';
-let expandedHandRight = 0;
-let expandedHintWidth = 0;
-let expandedHintFontSize = 0;
-function fitHintText(width) {
-  const style = getComputedStyle(stageHint);
-  const baseSize = Math.min(12, Math.max(9, innerWidth * .01));
-  const folded = document.body.classList.contains('hand-folded');
-  const key = [stageHint.textContent, width, baseSize, style.fontFamily, style.fontWeight, folded].join('|');
-  if (key === hintFitKey) return;
-  hintFitKey = key;
-  hintMeasure.font = style.fontWeight + ' ' + baseSize + 'px ' + style.fontFamily;
-  const available = Math.max(0, width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 2);
-  const measured = hintMeasure.measureText(stageHint.textContent).width;
-  let fittedSize = Math.min(baseSize, baseSize * available / Math.max(1, measured));
-  if (folded && expandedHintFontSize) fittedSize = Math.min(fittedSize, expandedHintFontSize);
-  if (!folded) expandedHintFontSize = fittedSize;
-  stageHint.style.fontSize = fittedSize + 'px';
-}
 function alignBattleOverlays() {
-  const gap = 12;
-  const fee = document.querySelector('.battle-cost-panel').getBoundingClientRect();
-  const dock = hand.getBoundingClientRect();
+  const bar = document.querySelector('.hand-bar').getBoundingClientRect();
   const folded = document.body.classList.contains('hand-folded');
-  const cards = [...hand.querySelectorAll('.hand-slot')];
-  let cardRight = dock.left;
-  for (const card of cards) {
-    if (card.classList.contains('drag-source')) continue;
-    const rect = card.getBoundingClientRect();
-    if (rect.right > dock.left && rect.left < dock.right) {
-      cardRight = Math.max(cardRight, Math.min(rect.right, dock.right));
-    }
+  const padding = 10;
+  let left = Math.max(padding, Math.round(bar.left));
+  let width = Math.round(bar.width);
+  if (folded) {
+    left = padding;
+    width = Math.min(innerWidth - padding * 2, 420);
   }
-  if (!folded) expandedHandRight = cardRight;
-  if (folded) cardRight = dock.right;
-  const left = Math.ceil(cardRight + gap);
-  const right = Math.floor(fee.left - gap);
   stageHint.style.left = left + 'px';
-  stageHint.style.width = Math.max(0, right - left) + 'px';
-  if (!folded) expandedHintWidth = Math.max(0, right - left);
-  fitHintText(expandedHintWidth || Math.max(0, right - left));
-  stageHint.style.bottom = Math.max(12, innerHeight - fee.bottom) + 'px';
+  stageHint.style.width = Math.max(0, width) + 'px';
+  stageHint.style.bottom = Math.max(10, Math.ceil(innerHeight - bar.top + 6)) + 'px';
+  stageHint.style.fontSize = '';
+  // 档案面板的位置完全交给 CSS，避免窗口尺寸变化后残留内联尺寸。
   if (!previewDialog.hidden) {
     const info = previewDialog.querySelector('.preview-info');
-    const panelLeft = Math.min(innerWidth - 100, Math.max(expandedHandRight + gap, innerWidth * .64));
-    info.style.left = panelLeft + 'px';
-    info.style.width = Math.max(0, innerWidth - panelLeft - gap) + 'px';
-    const panel = info.getBoundingClientRect();
-    const button = document.querySelector('#end-turn').getBoundingClientRect();
     const art = previewDialog.querySelector('.preview-art');
-    art.style.left = panel.left + 'px';
-    art.style.top = button.top + 'px';
-    art.style.width = Math.max(0, innerWidth - panel.left) + 'px';
-    art.style.height = Math.max(0, innerHeight - button.top) + 'px';
+    for (const node of [info, art]) {
+      node.style.left = '';
+      node.style.top = '';
+      node.style.width = '';
+      node.style.height = '';
+    }
   }
 }
 function fitCardNames(container = hand) {
@@ -258,6 +235,91 @@ function renderReserve() {
   reserveList.innerHTML=battle.rest.map(item=>'<button type="button" class="reserve-card" data-rest="'+item.uid+'"><span class="reserve-thumb"><img src="'+escape(item.portrait)+'" alt="" draggable="false"></span><span class="reserve-meta"><b>'+escape(item.name)+'</b><small>'+item.cls+' · '+(item.cd?'冷却 '+item.cd+' 回合':'就绪')+'</small></span></button>').join('') || '<p class="reserve-empty">暂无休整角色</p>';
   reserveList.querySelectorAll('[data-rest]').forEach(el=>el.addEventListener('click',()=>openPreview(battle.rest.find(c=>c.uid===el.dataset.rest))));
 }
+// ---------------------------------------------------------------------------
+// 战前整备：从 14 名随行干员中选出 7 名进入首发手牌。
+// ---------------------------------------------------------------------------
+function recommendedOpening() {
+  const picks = [];
+  for (const cls of ['重装', '突击', '先锋', '辅助', '特种']) {
+    const index = deck.findIndex((item, i) => item.cls === cls && !picks.includes(i));
+    if (index >= 0) picks.push(index);
+  }
+  for (let i = 0; i < deck.length && picks.length < HAND_LIMIT; i += 1) {
+    if (!picks.includes(i)) picks.push(i);
+  }
+  return picks.slice(0, HAND_LIMIT);
+}
+function renderPrep() {
+  prepCount.textContent = String(openingSelection.size);
+  prepRest.textContent = String(deck.length - openingSelection.size);
+  prepStart.disabled = openingSelection.size !== HAND_LIMIT;
+  prepStart.textContent = openingSelection.size === HAND_LIMIT
+    ? '进入战场'
+    : '还需选择 ' + (HAND_LIMIT - openingSelection.size) + ' 名';
+  prepGrid.innerHTML = deck.map((item, index) => {
+    const on = openingSelection.has(index);
+    return '<button type="button" class="prep-card' + (on ? ' is-on' : '') + '" data-prep="' + index + '" aria-pressed="' + on + '">'
+      + '<span class="prep-art"><img src="' + escape(item.portrait) + '" alt="" draggable="false"></span>'
+      + '<span class="prep-info"><b>' + escape(item.name) + '</b><small>' + item.cls + ' · ' + item.type + ' · ' + item.cost + ' 费</small><span class="prep-stars">' + '★'.repeat(item.stars) + '</span></span>'
+      + '<span class="prep-check" aria-hidden="true">' + (on ? '✓' : '') + '</span></button>';
+  }).join('');
+}
+function openPrep() {
+  if (busy) return;
+  handDragging = false;
+  // 牌组顺序固定为「首发 7 人 + 休整 7 人」，直接沿用当前编组。
+  openingSelection = new Set(deck.slice(0, HAND_LIMIT).map((item, index) => index));
+  prepOpen = true;
+  prepScreen.hidden = false;
+  document.body.classList.add('prep-open');
+  prepNote.textContent = '职业搭配建议：重装承伤、突击输出、先锋回费、辅助治疗、特种调度。整备会重新开始本场战斗。';
+  renderPrep();
+}
+function closePrep() {
+  prepOpen = false;
+  prepScreen.hidden = true;
+  document.body.classList.remove('prep-open');
+}
+function startFromPrep() {
+  if (openingSelection.size !== HAND_LIMIT) return;
+  const front = [...openingSelection].sort((a, b) => a - b).map(index => deck[index]);
+  const back = deck.filter((item, index) => !openingSelection.has(index));
+  deck.splice(0, deck.length, ...front, ...back);
+  clearDeployedUnits();
+  battle = createBattle(deck);
+  selectedIndex = -1;
+  overflowSelection.clear();
+  openPreview(null);
+  handFolded = false;
+  handDragging = false;
+  closePrep();
+  renderBattle();
+}
+prepGrid.addEventListener('click', event => {
+  const button = event.target.closest('[data-prep]');
+  if (!button) return;
+  const index = Number(button.dataset.prep);
+  if (openingSelection.has(index)) {
+    openingSelection.delete(index);
+  } else if (openingSelection.size >= HAND_LIMIT) {
+    prepNote.textContent = '首发已满 7 名，先取消一名再选择其他干员。';
+    return;
+  } else {
+    openingSelection.add(index);
+  }
+  renderPrep();
+});
+document.querySelector('#prep-auto').addEventListener('click', () => {
+  openingSelection = new Set(recommendedOpening());
+  renderPrep();
+});
+document.querySelector('#prep-clear').addEventListener('click', () => {
+  openingSelection.clear();
+  renderPrep();
+});
+prepStart.addEventListener('click', startFromPrep);
+document.querySelector('#prep-close').addEventListener('click', closePrep);
+document.querySelector('#open-prep').addEventListener('click', openPrep);
 function openPreview(item) {
   inspectedCard = item || null;
   previewDialog.hidden = !item || busy;
@@ -722,16 +784,19 @@ function disposeGroup(group) {
   });
 }
 
-function resetBattle() {
-  if(busy)return;
+function clearDeployedUnits() {
   battleGeneration++;
   for(const card of deployedCards){scene?.remove(card.group,card.mark);disposeGroup(card.group);disposeGroup(card.mark);}
   for(const tween of tweens){scene?.remove(tween.ring,tween.beam);disposeGroup(tween.ring);disposeGroup(tween.beam);}
   deployedCards=[];tweens=[];
+  enemies.forEach(e=>e.visible=true);
+}
+function resetBattle() {
+  if(busy)return;
+  clearDeployedUnits();
   battle=createBattle(deck);selectedIndex=-1;overflowSelection.clear();
   openPreview(null);
   handFolded=false;handDragging=false;
-  enemies.forEach(e=>e.visible=true);
   renderBattle();
 }
 function animate(now) {
@@ -820,7 +885,7 @@ canvas.addEventListener('pointerleave', () => {
   pointer.y = 0;
 });
 canvas.addEventListener('pointerdown', event => {
-  if (!threeReady) return;
+  if (!threeReady || prepOpen) return;
   const rect = canvas.getBoundingClientRect();
   pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
   pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
@@ -933,6 +998,7 @@ new ResizeObserver(measureHandSpace).observe(document.querySelector('.hand-head'
 window.addEventListener('resize', () => { measureHandSpace(); fitCardNames(); });
 updateHud();
 updateHint();
+openPrep();
 revealPage();
 boot3D();
 
@@ -976,7 +1042,7 @@ async function returnDraggedCard(drag) {
 }
 hand.addEventListener('pointerdown', event => {
   const el = event.target.closest('[data-index]');
-  if (!el || event.button !== 0 || busy || handReturning || !threeReady || battle.phase !== 'player') return;
+  if (!el || event.button !== 0 || busy || prepOpen || handReturning || !threeReady || battle.phase !== 'player') return;
   pointerDrag = {id:event.pointerId, index:Number(el.dataset.index), x:event.clientX, y:event.clientY, el, ghost:null};
 });
 document.addEventListener('pointermove', event => {
@@ -1029,19 +1095,26 @@ function clearDropHighlight() {
   labels.querySelectorAll('.drop-ready,.drop-blocked').forEach(el => el.classList.remove('drop-ready','drop-blocked'));
   deploymentRings.forEach(ring => {ring.material.color.setHex(0xdbf49c);ring.material.opacity=.5;ring.scale.setScalar(1);});
 }
+// 拖回手牌区或屏幕底部视为取消：卡牌回到手牌，不消耗费用也不打出。
+function inHandZone(x, y) {
+  if (y >= innerHeight - 72) return true;
+  const bar = document.querySelector('.hand-bar').getBoundingClientRect();
+  return x >= bar.left - 10 && x <= bar.right + 10 && y >= bar.top - 10 && y <= bar.bottom + 10;
+}
 function finishDrag(event, cancelled = false) {
   if (!pointerDrag || pointerDrag.id !== event.pointerId) return;
   const drag = pointerDrag;
   pointerDrag = null;
   if (!drag.ghost) return;
   const card = battle.hand[drag.index];
-  const slotIndex = cancelled ? -1 : dropSlotAt(event.clientX, event.clientY, card);
+  const droppedBack = !cancelled && inHandZone(event.clientX, event.clientY);
+  const slotIndex = cancelled || droppedBack ? -1 : dropSlotAt(event.clientX, event.clientY, card);
   clearDropHighlight();
   handDragging = false;
   openPreview(null);
   if (drag.el.hasPointerCapture(event.pointerId)) drag.el.releasePointerCapture(event.pointerId);
   suppressClickUntil = performance.now() + 600;
-  if (!cancelled && card && slotIndex >= 0) {
+  if (!cancelled && !droppedBack && card && slotIndex >= 0) {
     const result = playCard(battle, card.uid, slotIndex);
     if (result.ok) {
       drag.ghost.remove();
@@ -1050,7 +1123,9 @@ function finishDrag(event, cancelled = false) {
       return;
     }
     updateHint(result.error);
-  } else if (!cancelled) updateHint('请将卡牌拖到战场中的部署位');
+  } else if (!cancelled) {
+    updateHint(droppedBack ? '已取消部署，卡牌回到手牌' : '请将卡牌拖到战场中的部署位');
+  }
   returnDraggedCard(drag);
 }
 document.addEventListener('pointerup',event=>finishDrag(event));

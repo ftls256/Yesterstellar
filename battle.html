@@ -36,7 +36,8 @@
 <section class="hand-bar" aria-label="手牌">
   <div class="hand-head">
     <button type="button" id="hand-toggle" aria-expanded="true">手牌 <small id="hand-note">—</small><span aria-hidden="true">⌃</span></button>
-    <div class="hand-actions"><button type="button" id="release-card">部署 / 释放</button><button type="button" id="swap-card">同职业换牌</button><button type="button" id="discard-card">弃牌</button><button type="button" id="reset-battle">重置战场 ↺</button></div>
+    <div class="hand-tools"><button type="button" id="open-prep">整备</button><button type="button" id="reset-battle">重置战场 ↺</button></div>
+    <div class="hand-actions"><button type="button" id="release-card">部署 / 释放</button><button type="button" id="swap-card">同职业换牌</button><button type="button" id="discard-card">弃牌</button></div>
   </div>
   <div class="hand-scroll" id="hand"></div><div class="hand-paging"><button type="button" data-hand-scroll="-1" aria-label="向左查看手牌">‹</button><button type="button" data-hand-scroll="1" aria-label="向右查看手牌">›</button></div>
 </section>
@@ -55,6 +56,30 @@
     </div>
   </div>
 </aside>
+
+<section id="battle-prep" class="battle-prep" aria-labelledby="prep-title" hidden>
+  <div class="prep-panel" role="dialog" aria-modal="true" aria-describedby="prep-desc">
+    <button type="button" class="prep-close" id="prep-close" aria-label="关闭整备">×</button>
+    <header class="prep-head">
+      <span class="eyebrow">PREPARATION / 战前整备</span>
+      <h2 id="prep-title">选择首发干员</h2>
+      <p id="prep-desc">从 14 名随行干员中挑选 7 名进入首发手牌，其余干员将在休整区待命。</p>
+    </header>
+    <div class="prep-meta">
+      <span>首发 <b id="prep-count">0</b> / 7</span>
+      <span>休整 <b id="prep-rest">14</b></span>
+      <div class="prep-quick">
+        <button type="button" id="prep-auto">推荐编组</button>
+        <button type="button" id="prep-clear">清空</button>
+      </div>
+    </div>
+    <div class="prep-grid" id="prep-grid"></div>
+    <footer class="prep-foot">
+      <p id="prep-note">职业搭配建议：重装承伤、突击输出、先锋回费、辅助治疗、特种调度。整备会重新开始本场战斗。</p>
+      <button type="button" id="prep-start" disabled>进入战场</button>
+    </footer>
+  </div>
+</section>
 
 <dialog id="result-dialog"><h2 id="result-title"></h2><p id="result-description"></p><button type="button" id="result-retry">再来一局</button><a href="./#menu">返回主界面</a></dialog>
 <script type="module" src="battle.js"></script>

@@ -10,14 +10,14 @@ export function productionRate(name) {
   if (!item) return 0;
   if(item.productionBase)return item.productionBase;
   const index = roster.filter(x => x.stars === item.stars).findIndex(x => x.name === name);
-  if (name === '这是我第二次编曲') return 1800;
+  if (name === '复律') return 1800;
   if (item.stars === 6) return 900 + (index - 1) * 40;
   if (item.stars === 5) return 480 + index * 10;
   if (item.stars === 4) return 220 + index * 4;
   return Math.ceil((90 + index * 2) * 1.12);
 }
 export const collaborations = [
-  {name:'再奏同频',members:['这是我第二次编曲','焰影棍母'],bonus:15},
+  {name:'再奏同频',members:['复律','烬桢'],bonus:15},
   {name:'琴房合奏',members:['许馨元','许馨元的琴房志异'],bonus:18},
   {name:'原木回响',members:['棍木','滚木'],bonus:25},
   {name:'双声编译',members:['袁茗茏','许馨元'],bonus:20},
@@ -31,8 +31,31 @@ export function productionDetails(name, deployed = [], collection = {}) {
   return {base,level,upgradeBonus,bonus,active,rate:Math.floor(base*(100+upgradeBonus)*(100+bonus)/10000)};
 }
 export const totalRate = state => state.deployed.reduce((sum,name) => sum + productionDetails(name,state.deployed,state.collection).rate, 0);
+// 干员改名后兼容旧存档中的名字。
+const LEGACY_NAMES = { '这是我第二次编曲': '复律', '焰影棍母': '烬桢' };
+function migrateSavedNames(saved) {
+  if (!saved || typeof saved !== 'object') return saved;
+  const migrateKeys = source => {
+    if (!source || typeof source !== 'object' || Array.isArray(source)) return source;
+    const result = {};
+    for (const [key, value] of Object.entries(source)) {
+      const name = LEGACY_NAMES[key] || key;
+      result[name] = (result[name] || 0) + (Number(value) || 0);
+    }
+    return result;
+  };
+  return {
+    ...saved,
+    collection: migrateKeys(saved.collection),
+    breakthroughs: migrateKeys(saved.breakthroughs),
+    exchangedTokens: migrateKeys(saved.exchangedTokens),
+    deployed: Array.isArray(saved.deployed) ? saved.deployed.map(name => LEGACY_NAMES[name] || name) : saved.deployed,
+    history: Array.isArray(saved.history) ? saved.history.map(item => item && LEGACY_NAMES[item.name] ? { ...item, name: LEGACY_NAMES[item.name] } : item) : saved.history,
+  };
+}
 export function restoreState(saved, now = Date.now()) {
   const state = initialState();
+  saved = migrateSavedNames(saved);
   if (!saved || !integer(saved.total) || !integer(saved.pity) || saved.pity > 98 || !saved.collection || typeof saved.collection !== 'object' || Array.isArray(saved.collection) || !Array.isArray(saved.history)) return state;
   Object.assign(state, saved);
   state.collection = Object.fromEntries(roster.filter(x => integer(saved.collection[x.name]) && saved.collection[x.name] > 0).map(x=>[x.name,saved.collection[x.name]]));

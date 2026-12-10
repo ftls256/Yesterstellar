@@ -14,10 +14,10 @@ export const CLASS_INFO = {
 const DECK_CLASSES = ['先锋','突击','重装','辅助','突击','特种','重装','先锋','突击','辅助','重装','特种','突击','先锋'];
 
 const CLASS_OVERRIDES = {
-  '焰影棍母': '重装',
+  '烬桢': '重装',
   '袁茗茏': '突击',
   '许馨元': '辅助',
-  '这是我第二次编曲': '先锋',
+  '复律': '先锋',
 };
 
 export function classFor(item, index) {

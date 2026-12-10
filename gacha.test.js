@@ -19,7 +19,7 @@ test('early high rarity satisfies the first-ten guarantee',()=>{
 });
 test('dual six-star UP split evenly within the limited pool',()=>{
   const state=initialState(); let values=[0,.4999];
-  const first=pull(state,()=>values.shift());assert.equal(first.name,'焰影棍母');assert.ok(!first.limited);
+  const first=pull(state,()=>values.shift());assert.equal(first.name,'烬桢');assert.ok(!first.limited);
   values=[0,.5];const second=pull(state,()=>values.shift());assert.equal(second.name,'袁茗茏');assert.equal(second.limited,true);
 });
 test('new acquisitions, duplicates, total history and rarity exclusions',()=>{
