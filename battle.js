@@ -66,9 +66,11 @@ let battleGeneration = 0;
 let suppressClickUntil = 0;
 let handFolded = false;
 let handDragging = false;
+let reserveBeforeDrag = null;
 let prepOpen = false;
 let openingSelection = new Set([0, 1, 2, 3, 4, 5, 6]);
 let cameraShift = 0;
+let cameraLift = 0;
 let renderedWidth = 0;
 let renderedHeight = 0;
 function syncDragReserve() {
@@ -83,6 +85,8 @@ function measureHandSpace() {
   const bar = document.querySelector('.hand-bar').getBoundingClientRect();
   const frame = battleFrame.getBoundingClientRect();
   document.body.style.setProperty('--hand-clearance', Math.ceil(frame.bottom - bar.top + 8) + 'px');
+  const controls = document.querySelector('.hand-head').getBoundingClientRect();
+  document.body.style.setProperty('--battle-action-clearance', Math.ceil(frame.bottom - controls.top + 8) + 'px');
 }
 function alignBattleOverlays() {
   // 档案面板的位置完全交给 CSS，避免窗口尺寸变化后残留内联尺寸。
@@ -146,8 +150,17 @@ function animateHandFold(folded) {
   });
 }
 function syncHandFold() {
+  document.body.classList.toggle('card-dragging', handDragging);
+  const panel = document.querySelector('.reserve-panel');
+  if (handDragging && reserveBeforeDrag === null) {
+    reserveBeforeDrag = panel.classList.contains('is-collapsed');
+    panel.classList.add('is-collapsed');
+  } else if (!handDragging && reserveBeforeDrag !== null) {
+    panel.classList.toggle('is-collapsed', reserveBeforeDrag);
+    reserveBeforeDrag = null;
+  }
   syncDragReserve();
-  const folded = busy || handFolded;
+  const folded = busy || handDragging || handFolded;
   if (document.body.classList.contains('hand-folded') !== folded) {
     measureHandSpace();
     animateHandFold(folded);
@@ -184,7 +197,7 @@ function updateHint(message) {
   toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 2200);
 }
 function renderHand() {
-  hand.innerHTML = battle.hand.map((item,index) => '<button type="button" class="hand-slot'+(index===selectedIndex || overflowSelection.has(item.uid)?' is-selected':'')+'" data-index="'+index+'" style="--i:'+index+'" aria-label="选择'+escape(item.name)+'" aria-pressed="'+(index===selectedIndex || overflowSelection.has(item.uid))+'"><span class="hand-card"><span class="hand-art"><img src="'+escape(item.portrait)+'" alt="" draggable="false"></span><span class="deployment-cost" aria-label="部署费用 '+item.cost+'">'+item.cost+'</span><span class="hand-stars">'+'★'.repeat(item.stars)+'</span><span class="hand-name">'+escape(item.name)+'</span></span></button>').join('') || '<p class="hand-empty">暂无手牌 · 使用特种召回休整区角色</p>';
+  hand.innerHTML = battle.hand.map((item,index) => '<button type="button" class="hand-slot'+(index===selectedIndex || overflowSelection.has(item.uid)?' is-selected':'')+'" data-index="'+index+'" style="--i:'+index+'" aria-label="选择'+escape(item.name)+'" aria-pressed="'+(index===selectedIndex || overflowSelection.has(item.uid))+'"><span class="hand-card"><span class="hand-art"><img src="'+escape(item.portrait)+'" alt="" draggable="false"></span><span class="deployment-cost" aria-label="部署费用 '+item.cost+'">'+item.cost+'</span><span class="hand-class">'+escape(item.cls)+'</span><span class="hand-name">'+escape(item.name)+'</span></span></button>').join('') || '<p class="hand-empty">暂无手牌 · 使用特种召回休整区角色</p>';
   hand.querySelectorAll('[data-index]').forEach(el=>el.addEventListener('click',()=>selectCard(Number(el.dataset.index))));
   fitCardNames();
   handNote.textContent = battle.hand.length+' / '+HAND_LIMIT+' · 出牌 '+Number(battle.actions.play)+' · 换牌 '+Number(battle.actions.swap);
@@ -814,11 +827,14 @@ function animate(now) {
   // 相机随鼠标轻微视差。
   camera.position.x += (pointer.x * 0.9 - camera.position.x) * Math.min(1, delta * 2.2);
   camera.position.y += (7.4 + pointer.y * 0.35 - camera.position.y) * Math.min(1, delta * 2.2);
+  // 手牌展开时把战场抬到牌面上方；收牌后平滑回到全屏构图。
+  const targetLift = document.body.classList.contains('hand-folded') ? 0 : .38;
+  cameraLift += (targetLift - cameraLift) * Math.min(1, delta * 7);
   const reserveVisible = !document.querySelector('.reserve-panel').classList.contains('is-collapsed');
   const targetShift = handDragging ? Math.min(2.4, camera.aspect * 1.6)
     : previewDialog.hidden && reserveVisible ? -Math.min(1.25, camera.aspect * .9) : 0;
   cameraShift += (targetShift - cameraShift) * Math.min(1, delta * 7);
-  camera.lookAt(cameraShift, 0.9, -1.5);
+  camera.lookAt(cameraShift, 0.9 - cameraLift, -1.5);
   camera.updateMatrixWorld();
 
   scene.children.forEach(child => {
@@ -1096,6 +1112,7 @@ document.addEventListener('pointermove', event => {
     drag.el.classList.add('drag-source');
     openPreview(battle.hand[drag.index]);
     handDragging = true;
+    syncHandFold();
     drag.el.setPointerCapture(event.pointerId);
   }
   drag.x = event.clientX; drag.y = event.clientY;
@@ -1187,7 +1204,7 @@ function finishDrag(event, cancelled = false) {
   else if (zone.reserve) result = discardCards(battle, [card.uid]);
   else if (zone.cost) result = swapCard(battle, card.uid);
   else if (point) result = deployHandCard(card, point);
-  else if (overHand) hint = '已取消部署，卡牌回到手牌';
+  else if (overHand) hint = '';
   else hint = '拖到战场部署 · 后备区弃牌 · 费用框换牌';
 
   if (result?.ok) {

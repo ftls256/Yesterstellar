@@ -115,7 +115,7 @@ body.battle-page{
 
 /* ---------- 后备区 ---------- */
 .battle-page .reserve-panel{
-  position:absolute;left:14px;top:60px;bottom:calc(var(--hand-clearance,260px) + 48px);
+  position:absolute;left:14px;top:60px;bottom:calc(var(--hand-clearance,260px) + 24px);
   width:clamp(124px,14vw,190px);z-index:6;display:flex;flex-direction:column;min-height:0;
   border-radius:18px;overflow:hidden;
   background:var(--glass-fill);border:1px solid var(--glass-stroke);
@@ -234,7 +234,7 @@ body.battle-page{
   font:800 14px/1 var(--font);
   box-shadow:0 6px 14px -7px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.85);
 }
-.hand-stars{position:absolute;left:8px;top:8px;z-index:2;font-size:9px;letter-spacing:1px;color:var(--accent);text-shadow:0 1px 6px #000}
+.hand-class{position:absolute;left:8px;top:8px;z-index:2;font-size:9px;font-weight:700;color:var(--accent);text-shadow:0 1px 6px #000;background:rgba(9,22,22,.78);border:1px solid rgba(219,244,156,.45);border-radius:7px;padding:3px 6px}
 .hand-name{
   position:absolute;left:7px;right:7px;bottom:7px;z-index:2;text-align:center;
   font-size:11px;font-weight:600;line-height:1.35;color:#f2f7e6;text-shadow:0 1px 6px #000;
@@ -255,6 +255,7 @@ body.battle-page{
 .battle-page.hand-folded #hand-toggle>span{transform:rotate(180deg)}
 .battle-page.hand-folded .hand-paging{display:none}
 .battle-page.hand-folded .reserve-panel{bottom:132px}
+.battle-page.hand-folded .reserve-panel.is-collapsed{bottom:auto}
 .battle-page.hand-folded #operator-inspector{bottom:132px}
 
 /* 拖动与动画副本 */
@@ -523,7 +524,7 @@ button.unit-label{cursor:pointer}
   .hand-slot{width:88px;height:126px}
   .hand-slot.is-selected .hand-card{transform:rotateX(0) rotateY(0) translateY(-14px) scale(1.05)}
   .hand-name{font-size:9px}
-  .hand-stars{font-size:7px}
+  .hand-class{font-size:8px;left:5px;top:6px;padding:2px 4px}
   .deployment-cost{min-width:23px;height:23px;font-size:12px;border-radius:8px}
   .hand-paging{justify-content:center;gap:12px;padding-top:2px}
   .hand-paging button{width:46px;min-height:34px;font-size:18px;border-radius:11px}
@@ -596,7 +597,7 @@ button.unit-label{cursor:pointer}
   .hand-scroll{height:132px;padding:18px 6px 4px;gap:8px}
   .hand-slot{width:66px;height:94px}
   .hand-name{font-size:8px}
-  .hand-stars{display:none}
+  .hand-class{font-size:7px;padding:2px 3px;left:4px;top:4px}
   .deployment-cost{min-width:20px;height:20px;font-size:11px}
   .hand-tools button{min-height:30px;font-size:9px;padding:0 8px}
   #hand-toggle{min-height:30px}
@@ -620,4 +621,24 @@ button.unit-label{cursor:pointer}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
   .hand-scroll{scroll-behavior:auto}
+}
+/* Bottom action rail and reversible drag folding. */
+.battle-page .hand-bar{bottom:max(8px,env(safe-area-inset-bottom));gap:2px}
+.battle-page .hand-scroll{order:0}
+.battle-page .hand-paging{order:1}
+.battle-page .hand-head{order:2;justify-content:flex-start;gap:6px;flex:0 0 auto}
+.battle-page .hand-tools{order:3;justify-content:flex-start;gap:6px;min-height:36px;flex-wrap:nowrap}
+.battle-page .hand-head{flex-wrap:nowrap}
+.battle-page .hand-tools{margin-left:auto}
+.battle-page .hand-tools button{white-space:nowrap}
+.battle-page.hand-folded .hand-head{order:0}
+.battle-page.hand-folded .hand-tools{display:none}
+.battle-page.hand-folded .hand-scroll{order:1}
+.battle-page #operator-inspector,.battle-page.hand-folded #operator-inspector{bottom:var(--battle-action-clearance,52px)}
+.battle-page.card-dragging #operator-inspector{opacity:.45;pointer-events:none}
+@media(max-width:760px){
+ .battle-page .hand-head{order:2}
+ .battle-page .hand-tools{order:3;gap:5px;min-width:0;overflow-x:auto;padding-bottom:2px}
+ .battle-page .hand-tools button{flex:0 0 auto;min-height:32px;padding:0 10px}
+ .battle-page #operator-inspector,.battle-page.hand-folded #operator-inspector{bottom:var(--battle-action-clearance,52px)}
 }

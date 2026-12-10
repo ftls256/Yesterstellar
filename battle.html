@@ -28,8 +28,8 @@
     <div class="stage-loading" id="stage-loading">正在建立三维战场…</div>
   </div>
 
-  <aside class="reserve-panel is-collapsed" aria-label="后备区">
-    <header><button type="button" id="reserve-toggle" aria-expanded="false" aria-controls="reserve-list">后备区 <small id="reserve-count">0</small><span aria-hidden="true">‹</span></button></header>
+  <aside class="reserve-panel" aria-label="后备区">
+    <header><button type="button" id="reserve-toggle" aria-expanded="true" aria-controls="reserve-list">后备区 <small id="reserve-count">0</small><span aria-hidden="true">‹</span></button></header>
     <div class="reserve-list" id="reserve-list">
       <p class="reserve-empty" id="reserve-empty">未出战或已休整的干员在这里</p>
     </div>
@@ -37,11 +37,12 @@
 </main>
 
 <section class="hand-bar" aria-label="手牌">
+  <div class="hand-scroll" id="hand"></div>
+  <div class="hand-paging"><button type="button" data-hand-scroll="-1" aria-label="向左查看手牌">‹</button><button type="button" data-hand-scroll="1" aria-label="向右查看手牌">›</button></div>
   <div class="hand-head">
     <button type="button" id="hand-toggle" aria-expanded="true">手牌 <small id="hand-note">—</small><span aria-hidden="true">⌃</span></button>
     <div class="hand-tools"><button type="button" id="release-card">部署</button><button type="button" id="swap-card">换牌</button><button type="button" id="reset-battle">重置战场 ↺</button></div>
   </div>
-  <div class="hand-scroll" id="hand"></div><div class="hand-paging"><button type="button" data-hand-scroll="-1" aria-label="向左查看手牌">‹</button><button type="button" data-hand-scroll="1" aria-label="向右查看手牌">›</button></div>
 </section>
 
 <aside id="operator-inspector" aria-labelledby="preview-name" hidden>
