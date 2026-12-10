@@ -128,18 +128,18 @@ export class EconomyUI {
     if (mask && !owned) {
       return `<div class="operator-preview is-locked"><div class="mini-portrait portrait-${index%4} is-locked" aria-hidden="true"><span>？</span></div><div class="operator-info"><span>${'★'.repeat(item.stars)}</span><h3>？？？</h3><p>尚未获得</p></div></div>`;
     }
-    return `<div class="operator-preview"><div class="mini-portrait portrait-${index%4}"><img src="${operatorPortrait(item)}" alt=""></div><div class="operator-info"><span>${'★'.repeat(item.stars)}</span><h3>${item.name}</h3><p>${up?'本期 UP · 概率提升':item.limited?'限定干员':item.role} · ${owned?'已获得':'未获得'}</p></div></div>`;
+    return `<div class="operator-preview"><div class="mini-portrait portrait-${index%4}"><img src="${operatorPortrait(item)}" alt=""></div><div class="operator-info"><span>${'★'.repeat(item.stars)}</span><h3>${item.name}</h3><p>${up?'本期 UP · 概率提升':item.role} · ${owned?'已获得':'未获得'}</p></div></div>`;
   }
   openPool(filter=0) { this.poolFilter=filter;this.renderPool();$('#pool-dialog').showModal(); }
   renderPool() {
     document.querySelectorAll('[data-pool-filter]').forEach(x=>x.classList.toggle('selected',Number(x.dataset.poolFilter)===this.poolFilter));
     const pool=activePool(this.getState()),operators=poolOperators(pool);
-    const otherSix=operators.filter(x=>x.stars===6&&!pool.upNames.includes(x.name)).length;
-    const sixNote=otherSix===0
-      ?`六星降临时必定为本期 UP「${pool.upNames.join('、')}」，${pool.upNames.length>1?'两者均分概率':'概率提升'}。`
-      :`六星降临时有 50% 的概率与 UP「${pool.upNames[0]}」相遇。`;
+    const six=operators.filter(x=>x.stars===6);
+    const sixNote=pool.upNames.length
+      ?`六星降临时有 50% 的概率与 UP「${pool.upNames[0]}」相遇。`
+      :`本期共 ${six.length} 名六星，获得六星时均分概率。`;
     $('#pool-dialog .eyebrow').textContent=pool.name+' / 卡池名单';
-    $('#pool-dialog .modal-description').textContent=`共 ${operators.length} 名干员。${sixNote}${pool.limited?'本池每抽获得 1 份寻访数据契约，300 份可兑换本池任意六星。':'本池不发放寻访数据契约，池内六星不可在契约商店兑换。连续 150 抽未出 UP 后，下一次六星必为 UP。'}`;
+    $('#pool-dialog .modal-description').textContent=`共 ${operators.length} 名干员。${sixNote}${pool.limited||pool.contracts?'本池每抽获得 1 份寻访数据契约，300 份可兑换本池任意六星。':'本池不发放寻访数据契约。'}`;
     $('#pool-list').innerHTML=[6,5,4,3].filter(n=>!this.poolFilter||n===this.poolFilter).map(n=>`<section class="pool-group"><h3>${'★'.repeat(n)} <small>${operators.filter(x=>x.stars===n).length} 名干员</small></h3><div>${operators.filter(x=>x.stars===n).map(item=>`<article class="pool-operator">${this.operatorCard(item,roster.indexOf(item),true)}</article>`).join('')}</div></section>`).join('');
   }
 }

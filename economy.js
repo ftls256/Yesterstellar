@@ -18,9 +18,9 @@ export function productionRate(name) {
 }
 export const collaborations = [
   {name:'再奏同频',members:['复律','烬桢'],bonus:15},
-  {name:'琴房合奏',members:['许馨元','许馨元的琴房志异'],bonus:18},
+  {name:'琴房合奏',members:['蔓迪','许馨元的琴房志异'],bonus:18},
   {name:'原木回响',members:['棍木','滚木'],bonus:25},
-  {name:'双声编译',members:['袁茗茏','许馨元'],bonus:20},
+  {name:'双声编译',members:['闲凌','蔓迪'],bonus:20},
 ];
 export function productionDetails(name, deployed = [], collection = {}) {
   const base = productionRate(name);
@@ -32,7 +32,7 @@ export function productionDetails(name, deployed = [], collection = {}) {
 }
 export const totalRate = state => state.deployed.reduce((sum,name) => sum + productionDetails(name,state.deployed,state.collection).rate, 0);
 // 干员改名后兼容旧存档中的名字。
-const LEGACY_NAMES = { '这是我第二次编曲': '复律', '焰影棍母': '烬桢' };
+const LEGACY_NAMES = { '这是我第二次编曲': '复律', '焰影棍母': '烬桢', '袁茗茏': '闲凌', '许馨元': '蔓迪' };
 function migrateSavedNames(saved) {
   if (!saved || typeof saved !== 'object') return saved;
   const migrateKeys = source => {
@@ -84,7 +84,7 @@ export function restoreState(saved, now = Date.now()) {
   }
   poolProgress(state,STANDARD_POOL);
   state.activePoolId=activePool(state).id;
-  if (!state.poolProgress[CURRENT_POOL.id]) {
+  if (!saved.poolProgress?.[CURRENT_POOL.id]) {
     const progress = poolProgress(state);
     // Previous versions had only this limited pool, so historical draws qualify.
     progress.pulls = saved.total; progress.contracts = saved.total;
@@ -145,7 +145,7 @@ export function paidDraw(state, count, rng = Math.random, time = trustedNow(), p
   return Array.from({length:count},()=>pull(state,rng,pool));
 }
 export function exchangeSixStar(state, name, pool = CURRENT_POOL, time = trustedNow()) {
-  if (!pool.limited) throw new Error('只有限定卡池可以使用寻访数据契约');
+  if (!pool.limited && !pool.contracts) throw new Error('该卡池不使用寻访数据契约');
   const item=poolOperators(pool).find(x=>x.name===name && x.stars===6);
   if(!item)throw new Error('只能兑换本卡池内的六星干员');
   const progress=poolProgress(state,pool);

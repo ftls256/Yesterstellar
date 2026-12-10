@@ -15,9 +15,10 @@ const DECK_CLASSES = ['先锋','突击','重装','辅助','突击','特种','重
 
 const CLASS_OVERRIDES = {
   '烬桢': '重装',
-  '袁茗茏': '突击',
-  '许馨元': '辅助',
+  '闲凌': '突击',
+  '蔓迪': '辅助',
   '复律': '先锋',
+  '云蛛': '突击',
 };
 
 export function classFor(item, index) {

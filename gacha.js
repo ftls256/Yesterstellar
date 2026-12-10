@@ -60,8 +60,8 @@ export function pull(state, rng = Math.random, pool = CURRENT_POOL) {
   progress.pulls++;
   if (pool.upNames.includes(item.name)) { progress.withoutUp = 0; progress.withoutUpExact = true; }
   else progress.withoutUp++;
-  if (pool.limited) progress.contracts++;
-  const result = { ...item, isNew, number: state.total, time: Date.now(), reward, acquisitionNumber, poolId: pool.id, contracts: pool.limited ? 1 : 0 };
+  if (pool.limited || pool.contracts) progress.contracts++;
+  const result = { ...item, isNew, number: state.total, time: Date.now(), reward, acquisitionNumber, poolId: pool.id, contracts: (pool.limited || pool.contracts) ? 1 : 0 };
   state.history.unshift(result);
   state.history = state.history.slice(0, 300);
   return result;

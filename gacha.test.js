@@ -17,10 +17,12 @@ test('early high rarity satisfies the first-ten guarantee',()=>{
   const state=initialState(); pull(state,()=>.03);
   for(let i=0;i<9;i++) assert.equal(pull(state,()=>.99).stars,3);
 });
-test('dual six-star UP split evenly within the limited pool',()=>{
-  const state=initialState(); let values=[0,.4999];
-  const first=pull(state,()=>values.shift());assert.equal(first.name,'烬桢');assert.ok(!first.limited);
-  values=[0,.5];const second=pull(state,()=>values.shift());assert.equal(second.name,'袁茗茏');assert.equal(second.limited,true);
+test('all five six-stars share the six-star slot evenly',()=>{
+  const state=initialState();
+  for(let i=0;i<5;i++){
+    const values=[0,(i+.5)/5];
+    assert.equal(pull(state,()=>values.shift()).name,roster.filter(x=>x.stars===6)[i].name);
+  }
 });
 test('new acquisitions, duplicates, total history and rarity exclusions',()=>{
   const state=initialState();
@@ -30,7 +32,7 @@ test('new acquisitions, duplicates, total history and rarity exclusions',()=>{
   for(let i=0;i<5000;i++) assert.ok(pull(state).stars>=3);
   assert.equal(state.history.length,300);
   assert.equal(Object.values(state.collection).reduce((a,b)=>a+b),state.total);
-  assert.equal(roster.filter(x=>x.limited).length,2);
+  assert.equal(roster.filter(x=>x.limited).length,0);
 });
 test('every three-to-five-star operator can be drawn, without duplicate names',()=>{
   assert.equal(new Set(roster.map(x=>x.name)).size,roster.length);

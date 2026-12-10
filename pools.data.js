@@ -5,11 +5,12 @@
 // ============================================================================
 
 export const rosterData = [
-  // ===== 六星（4）=====
+  // ===== 六星（5）=====
   { name: '复律', englishName: 'Second Composition', stars: 6, portrait: 'assets/characters/second-compose.png', role: '复调 / 作曲家', quote: 'G Bb C G —— 让世界跟着这一拍重新编译。' },
   { name: '烬桢', englishName: 'Ember Matriarch', stars: 6, portrait: 'assets/characters/fireshadow.png', role: '余烬 / 近卫', quote: '火光散尽之前，我仍在这里。' },
-  { name: '袁茗茏', englishName: 'Yuan Minglong', stars: 6, limited: true, theme: 'programming', portrait: 'assets/characters/yuan-minglong.png', role: '虚拟机 / 术师', quote: '在编译之前，世界只是一段无人命名的源码。' },
-  { name: '许馨元', englishName: 'Xu Xinyuan', stars: 6, limited: true, portrait: 'assets/characters/xu-xinyuan.png', role: '乐理 / 术师', quote: '乐理不是束缚，是让世界与你共振的语法。' },
+  { name: '闲凌', englishName: 'Xianling', stars: 6, theme: 'programming', portrait: 'assets/characters/yuan-minglong.png', role: '虚拟机 / 术师', quote: '在编译之前，世界只是一段无人命名的源码。' },
+  { name: '蔓迪', englishName: 'Mandi', stars: 6, portrait: 'assets/characters/xu-xinyuan.png', role: '乐理 / 术师', quote: '乐理不是束缚，是让世界与你共振的语法。' },
+  { name: '云蛛', englishName: 'Cloud Spider', stars: 6, portrait: 'assets/characters/yunzhu.png', role: '织网 / 狙击', quote: '网线尽头，我替你扣下这一发。' },
 
   // ===== 五星（9）=====
   { name: '许馨元的琴房志异', englishName: 'Xu Xinyuan’s Piano Room Tales', stars: 5, role: '异闻 / 辅助' },
@@ -59,70 +60,30 @@ export const rosterData = [
   { name: '许馨元的五线谱', englishName: 'Xu Xinyuan’s Staff Paper', stars: 3, role: '谱纸 / 辅助' },
 ];
 
-// 普通寻访「复调 · 递归」：UP 复律，六星 许馨元
-const standardNames = [
-  '复律', '许馨元',
-  '许馨元的琴房志异', '芯片微光', '棍木·终场安可', '滚木·空白唱片', '茗茏的并发手记',
-  '滚木·回声练习', '许馨元的午后和弦', '棍木·失落节拍', '这是我第零次混音', '滚幕·雨巷电台', '绲目·耳机漫游', '空指针实习生', '断点观察员', '字节码译者',
-  '棍木', '滚木', '衮目', '古木·走调新星', '许馨元的节拍器', '分号', '括号搭档', '新建文件', '控制台回声',
-];
-
-// 限定寻访「对位 · 编译」：双 UP 袁茗茏 · 烬桢
-const limitedNames = [
-  '袁茗茏', '烬桢',
-  '许馨元的无终奇语', '闪身步', '棍木·暮色行者', '绲目·逆拍指挥',
-  '滚木·回声练习', '许馨元的午后和弦', '绲目·夜班调音师', '许馨元的琴凳日记', '棍木·清晨试音', '滚木·晚风协奏', '衮牧·旧街鼓点', '古木·半拍迟到', '咖啡因补给站',
-  '棍木', '滚木', '困木·休止符', '绲木·入门练习', '滚目·路边听众', '衮牧·搬琴学徒', '棍幕·报幕员', '许馨元的铅笔头', '许馨元的五线谱',
-];
-
+// 大卡池「共振 · 全域」：全部干员，五名六星均分概率。
 export const poolData = [
   {
-    id: 'reprise-002',
-    name: '对位 · 编译',
-    limited: true,
-    theme: 'limited',
-    upNames: ['袁茗茏', '烬桢'],
-    operatorNames: limitedNames,
-    banner: {
-      background: 'assets/gacha_pools/1.png',
-      pill: '限定寻访 · 双声共振',
-      no: '特别档案 / 002',
-      kicker: '对位法 · 编译期',
-      title: ['对位', '编译'],
-      description: '一位在余烬中守望，<br>一位把世界编译成诗。',
-      caption: '双六星 UP',
-      upRate: 50,
-      upNote: '六星获得时<br>双六星均分概率',
-      coordinate: '对位 02 <span>＋</span> 双声已确认',
-      footer: '◈ 对位 · 编译 · 限定寻访',
-      tagline: '当余烬遇见编译器 ↗',
-      quote: '「一个守火，一个编译，世界因此完整。」',
-      artNote: '双六星',
-    },
-  },
-  {
-    id: 'java-001',
-    name: '复调 · 递归',
+    id: 'resonance-all',
+    name: '共振 · 全域',
     limited: false,
-    theme: 'programming',
-    upGuarantee: 150,
-    upNames: ['复律'],
-    operatorNames: standardNames,
+    contracts: true,
+    theme: 'resonance',
+    upNames: [],
+    operatorNames: rosterData.map(x => x.name),
     banner: {
-      background: 'assets/gacha_pools/2.png',
-      pill: '普通寻访 · 复调递归',
-      no: '计算档案 / 001',
-      kicker: '递归 · 让同一段旋律重逢',
-      title: ['复调', '递归'],
-      description: '一段旋律被反复演奏，<br>直到整个世界学会递归。',
-      caption: '普通六星 UP',
-      upRate: 50,
-      upNote: '六星获得时<br>UP 干员出现概率',
-      coordinate: '复调 01 <span>＋</span> 递归已展开',
-      footer: '◈ 复调 · 递归 · 普通寻访',
-      tagline: '递归 · 直到所有声音重合 ↗',
-      quote: '「一个重奏，一个乐理，把同一段旋律写到尽头。」',
-      artNote: '双六星',
+      pill: '全域寻访 · 群星同轨',
+      no: '共鸣档案 / 000',
+      kicker: '全域 · 所有回响同时上线',
+      title: ['共振', '全域'],
+      description: '不再有彼岸与现世的分轨，<br>所有回响在同一片星空下共振。',
+      caption: '五名六星 · 均分概率',
+      upRate: 20,
+      upNote: '六星获得时<br>五名六星均分概率',
+      coordinate: '全域 00 <span>＋</span> 群星已对齐',
+      footer: '◈ 共振 · 全域 · 寻访',
+      tagline: '五道回响，同一片星河 ↗',
+      quote: '「当所有频率汇在一起，世界才第一次听见完整。」',
+      artNote: '五名六星',
     },
   },
 ];

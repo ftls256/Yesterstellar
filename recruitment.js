@@ -141,7 +141,7 @@ export class RecruitmentSequence {
       const badge = document.createElement('span'); badge.className = 'reveal-badge';
       badge.textContent = item.isNew ? '初次相遇' : '再度共鸣';
       const name = document.createElement('h2'); name.textContent = item.name;
-      const role = document.createElement('p'); role.textContent = item.role + (item.limited ? ' · 限定干员' : '');
+      const role = document.createElement('p'); role.textContent = item.role;
       const quote = document.createElement('blockquote'); quote.textContent = `「${item.quote || '新的回响，正从你的指尖开始。'}」`;
       identity.append(badge,name,role,quote);
       this.$('.reveal-art img').alt = `${item.name}的干员立绘`;

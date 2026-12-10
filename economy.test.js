@@ -123,7 +123,7 @@ test('history reset keeps all resources and deployment, full reset removes them 
   assert.deepEqual(resetProgress(state,'history'),{...state,history:[]});
   assert.deepEqual(resetProgress(state,'all'),{...initialState(),sound:false});
 });
-test('limited singles and ten-pulls issue one contract per successful draw, never per failed payment',()=>{
+test('the mega pool issues one contract per successful draw, never per failed payment',()=>{
   const state=initialState();
   assert.equal(paidDraw(state,1,()=>.9,1000)[0].contracts,1);
   paidDraw(state,10,()=>.9,1000);
@@ -132,31 +132,29 @@ test('limited singles and ten-pulls issue one contract per successful draw, neve
   assert.throws(()=>paidDraw(state,10,()=>.9,1000),/资源不足/);
   assert.equal(poolProgress(state).contracts,11);assert.equal(poolProgress(state).pulls,11);
 });
-test('standard pools never award contracts and have independent draw and UP counters',()=>{
+test('pools without contract issuance never award or redeem them',()=>{
   const state=initialState();
-  const standard={...CURRENT_POOL,id:'standard',limited:false,upNames:[],operatorNames:roster.filter(x=>!x.limited).map(x=>x.name)};
+  const standard={...CURRENT_POOL,id:'standard',limited:false,contracts:false,upNames:[],operatorNames:roster.map(x=>x.name)};
   paidDraw(state,10,()=>.9,1000,standard);
   assert.equal(poolProgress(state,standard).contracts,0);assert.equal(poolProgress(state,standard).pulls,10);
   assert.equal(poolProgress(state).pulls,0);
   paidDraw(state,1,()=>.9,1000);assert.equal(poolProgress(state).contracts,1);
-  assert.throws(()=>exchangeSixStar(state,'棍母',standard),/只有限定/);
+  assert.throws(()=>exchangeSixStar(state,'棍木',standard),/不使用寻访数据契约/);
 });
-test('only drawing the pool UP resets misses; other six-stars reset six-star pity alone',()=>{
-  const state=initialState(),progress=poolProgress(state,STANDARD_POOL);
-  paidDraw(state,1,()=>.9,1000,STANDARD_POOL);
-  let values=[0,.9,0];paidDraw(state,1,()=>values.shift(),1000,STANDARD_POOL);
+test('six-star draws reset pity while non-UP counting keeps running without UP protection',()=>{
+  const state=initialState(),progress=poolProgress(state);
+  paidDraw(state,1,()=>.9,1000);
+  let values=[0,.9];paidDraw(state,1,()=>values.shift(),1000);
   assert.equal(progress.pity,0);assert.equal(progress.withoutUp,2);
-  paidDraw(state,1,()=>0,1000,STANDARD_POOL);
-  assert.equal(progress.withoutUp,0);assert.equal(progress.pulls,3);
-  paidDraw(state,1,()=>.9,1000,STANDARD_POOL);assert.equal(progress.withoutUp,1);
+  assert.equal(progress.pulls,2);assert.equal(progress.contracts,2);
 });
-test('a ten-pull resets at each UP then counts only the draws after the latest UP',()=>{
+test('a ten-pull issues one contract per draw and keeps counting without UP resets',()=>{
   const state=initialState();poolProgress(state).withoutUp=19;
   const values=[.9,0, 0,0, .9,0, .9,0, 0,0, .9,0, .9,0, .9,0, .9,0, .9,0];
   paidDraw(state,10,()=>values.shift(),1000);
-  assert.equal(poolProgress(state).withoutUp,5);assert.equal(poolProgress(state).contracts,10);
+  assert.equal(poolProgress(state).withoutUp,29);assert.equal(poolProgress(state).contracts,10);
 });
-test('300 pool contracts can redeem any of its seven six-stars without changing draw guarantees',()=>{
+test('300 pool contracts can redeem any of its five six-stars without changing draw guarantees',()=>{
   for(const item of poolOperators(CURRENT_POOL).filter(x=>x.stars===6)){
     const state=initialState();state.pity=49;state.total=50;
     Object.assign(poolProgress(state),{contracts:300,withoutUp:50,pulls:50});
@@ -171,36 +169,32 @@ test('300 pool contracts can redeem any of its seven six-stars without changing 
 test('redemptions reject insufficient funds, other pools and non-six-stars; excess copies still convert',()=>{
   const state=initialState();poolProgress(state).contracts=299;
   const snapshot=JSON.stringify(state);
-  assert.throws(()=>exchangeSixStar(state,'袁茗茏'),/不足/);assert.equal(JSON.stringify(state),snapshot);
+  assert.throws(()=>exchangeSixStar(state,'闲凌'),/不足/);assert.equal(JSON.stringify(state),snapshot);
   assert.throws(()=>exchangeSixStar(state,roster.find(x=>x.stars===5).name),/本卡池/);
-  const other={...CURRENT_POOL,id:'other-limited',operatorNames:['袁茗茏'],upNames:['袁茗茏']};
-  assert.throws(()=>exchangeSixStar(state,'袁茗茏',other),/不足/);
-  poolProgress(state).contracts=600;state.collection['袁茗茏']=6;
-  exchangeSixStar(state,'袁茗茏');exchangeSixStar(state,'袁茗茏');
-  assert.equal(state.collection['袁茗茏'],8);assert.equal(state.advanced,30);assert.equal(poolProgress(state).contracts,0);
-  assert.equal(poolProgress(state,other).contracts,0);
+  const other={...CURRENT_POOL,id:'other-pool',contracts:false,operatorNames:['闲凌'],upNames:[]};
+  assert.throws(()=>exchangeSixStar(state,'闲凌',other),/不使用寻访数据契约/);
+  poolProgress(state).contracts=600;state.collection['闲凌']=6;
+  exchangeSixStar(state,'闲凌');exchangeSixStar(state,'闲凌');
+  assert.equal(state.collection['闲凌'],8);assert.equal(state.advanced,30);assert.equal(poolProgress(state).contracts,0);
 });
-test('old limited draws are backfilled once and latest known UP restores its counter',()=>{
-  const upName=CURRENT_POOL.upNames[0];
-  const legacy={total:500,pity:4,firstGuarantee:true,collection:{[upName]:1},history:[{name:'棍木'},{name:upName}]};
+test('old limited draws are backfilled once as contracts in the merged pool',()=>{
+  const sixName='烬桢';
+  const legacy={total:500,pity:4,firstGuarantee:true,collection:{[sixName]:1},history:[{name:'棍木'},{name:sixName}]};
   const state=restoreState(legacy,1000);
-  assert.equal(poolProgress(state).contracts,500);assert.equal(poolProgress(state).withoutUp,1);
-  exchangeSixStar(state,upName);
+  assert.equal(poolProgress(state).contracts,500);assert.equal(poolProgress(state).withoutUp,500);
+  exchangeSixStar(state,sixName);
   const restored=restoreState(JSON.parse(JSON.stringify(state)),1000);
-  assert.equal(poolProgress(restored).contracts,200);assert.equal(poolProgress(restored).withoutUp,1);
-  legacy.history=[{name:'棍木'}];
-  const partial=restoreState(legacy,1000);assert.equal(poolProgress(partial).withoutUpExact,false);
-  pull(partial,()=>0);assert.equal(poolProgress(partial).withoutUpExact,true);assert.equal(poolProgress(partial).withoutUp,0);
+  assert.equal(poolProgress(restored).contracts,200);
 });
 
 test('contract redemption follows the same cumulative acquisition tiers and awards only once',()=>{
   for(const [previous,expected] of [[0,1],[1,10],[5,10],[6,15],[9,15]]) {
-    const state=initialState();state.collection['袁茗茏']=previous;poolProgress(state).contracts=300;
-    const result=exchangeSixStar(state,'袁茗茏');
+    const state=initialState();state.collection['闲凌']=previous;poolProgress(state).contracts=300;
+    const result=exchangeSixStar(state,'闲凌');
     assert.deepEqual(result.reward,{currency:'advanced',amount:expected});
-    assert.equal(state.advanced,expected);assert.equal(state.collection['袁茗茏'],previous+1);
+    assert.equal(state.advanced,expected);assert.equal(state.collection['闲凌'],previous+1);
     const snapshot=JSON.stringify(state);
-    assert.throws(()=>exchangeSixStar(state,'袁茗茏'),/不足/);assert.equal(JSON.stringify(state),snapshot);
+    assert.throws(()=>exchangeSixStar(state,'闲凌'),/不足/);assert.equal(JSON.stringify(state),snapshot);
     assert.equal(restoreState(JSON.parse(snapshot),1000).advanced,expected);
   }
 });
@@ -231,11 +225,11 @@ test('upgrades multiply collaboration, survive reload, and preserve limited oper
   for(const item of roster.filter(x=>x.name!=='复律'))assert.ok(Math.floor(productionRate(item.name)*1.25*1.25)<1800);
 });
 test('drawing or redeeming an active operator settles previous income before applying the upgrade',()=>{
-  const name='袁茗茏';
+  const name='闲凌';
   for(const source of ['draw','exchange']){
     const state=initialState();state.collection[name]=5;
     deploy(state,[name],1000);poolProgress(state).contracts=300;
-    if(source==='draw'){const rolls=[0,.75];paidDraw(state,1,()=>rolls.shift(),3601000);}
+    if(source==='draw'){const rolls=[0,.5];paidDraw(state,1,()=>rolls.shift(),3601000);}
     else exchangeSixStar(state,name,CURRENT_POOL,3601000);
     assert.equal(state.jade,1128);assert.equal(totalRate(state),1175);
     settleProduction(state,7201000);assert.equal(state.jade,2303);
