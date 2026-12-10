@@ -22,7 +22,6 @@ new ResizeObserver(() => {
 const stage = document.querySelector('#battle-stage');
 const battleFrame = document.querySelector('.battle-frame');
 const canvas = document.querySelector('#battle-canvas');
-const stageHint = document.querySelector('#stage-hint');
 const stageLoading = document.querySelector('#stage-loading');
 const hand = document.querySelector('#hand');
 const handNote = document.querySelector('#hand-note');
@@ -31,6 +30,8 @@ const reserveCount = document.querySelector('#reserve-count');
 const deployCount = document.querySelector('#deploy-count');
 const enemyCount = document.querySelector('#enemy-count');
 const resetButton = document.querySelector('#reset-battle');
+const releaseButton = document.querySelector('#release-card');
+const swapButton = document.querySelector('#swap-card');
 const previewDialog = document.querySelector('#operator-inspector');
 const previewArt = document.querySelector('#preview-art');
 const previewName = document.querySelector('#preview-name');
@@ -62,7 +63,6 @@ let selectedIndex = -1;
 let overflowSelection = new Set();
 let busy = false;
 let battleGeneration = 0;
-let hintTimer;
 let suppressClickUntil = 0;
 let handFolded = false;
 let handDragging = false;
@@ -85,20 +85,6 @@ function measureHandSpace() {
   document.body.style.setProperty('--hand-clearance', Math.ceil(frame.bottom - bar.top + 8) + 'px');
 }
 function alignBattleOverlays() {
-  const bar = document.querySelector('.hand-bar').getBoundingClientRect();
-  const frame = battleFrame.getBoundingClientRect();
-  const folded = document.body.classList.contains('hand-folded');
-  const padding = 10;
-  let left = Math.max(padding, Math.round(bar.left - frame.left));
-  let width = Math.round(bar.width);
-  if (folded) {
-    left = padding;
-    width = Math.min(frame.width - padding * 2, 420);
-  }
-  stageHint.style.left = left + 'px';
-  stageHint.style.width = Math.max(0, width) + 'px';
-  stageHint.style.bottom = Math.max(10, Math.ceil(frame.bottom - bar.top + 6)) + 'px';
-  stageHint.style.fontSize = '';
   // 档案面板的位置完全交给 CSS，避免窗口尺寸变化后残留内联尺寸。
   if (!previewDialog.hidden) {
     const info = previewDialog.querySelector('.preview-info');
@@ -161,7 +147,7 @@ function animateHandFold(folded) {
 }
 function syncHandFold() {
   syncDragReserve();
-  const folded = busy || handDragging || handFolded;
+  const folded = busy || handFolded;
   if (document.body.classList.contains('hand-folded') !== folded) {
     measureHandSpace();
     animateHandFold(folded);
@@ -182,13 +168,20 @@ document.querySelector('#reserve-toggle').addEventListener('click', event => {
 const escape = value => String(value ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const endButton = document.querySelector('#end-turn');
+let toastEl, toastTimer;
+// 旧的常驻提示大框已删除，只在出错/事件时短暂浮现一条小提示。
 function updateHint(message) {
-  clearTimeout(hintTimer);
-  stageHint.classList.toggle('is-flash', !!message);
-  stageHint.textContent = message || (battle.phase === 'overflow'
-    ? '手牌超限：点击或拖到后备区选择弃置（还需 ' + Math.max(0,battle.hand.length-HAND_LIMIT-overflowSelection.size) + ' 张）'
-    : busy ? '战斗结算中…' : selectedIndex >= 0 ? '拖到战场部署 · 后备区弃牌 · 费用框换牌' : '拖动/点击手牌部署 · 后备区弃牌 · 费用框换牌');
-  if (message) hintTimer = setTimeout(() => updateHint(), 3500);
+  if (!message) return;
+  clearTimeout(toastTimer);
+  if (!toastEl) {
+    toastEl = document.createElement('div');
+    toastEl.className = 'battle-toast';
+    toastEl.setAttribute('role', 'status');
+    battleFrame.append(toastEl);
+  }
+  toastEl.textContent = message;
+  toastEl.classList.add('is-visible');
+  toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 2200);
 }
 function renderHand() {
   hand.innerHTML = battle.hand.map((item,index) => '<button type="button" class="hand-slot'+(index===selectedIndex || overflowSelection.has(item.uid)?' is-selected':'')+'" data-index="'+index+'" style="--i:'+index+'" aria-label="选择'+escape(item.name)+'" aria-pressed="'+(index===selectedIndex || overflowSelection.has(item.uid))+'"><span class="hand-card"><span class="hand-art"><img src="'+escape(item.portrait)+'" alt="" draggable="false"></span><span class="deployment-cost" aria-label="部署费用 '+item.cost+'">'+item.cost+'</span><span class="hand-stars">'+'★'.repeat(item.stars)+'</span><span class="hand-name">'+escape(item.name)+'</span></span></button>').join('') || '<p class="hand-empty">暂无手牌 · 使用特种召回休整区角色</p>';
@@ -229,6 +222,10 @@ function updateHud() {
   const over=['won','lost'].includes(battle.phase);
   endButton.disabled=!threeReady||busy||over||battle.phase!=='player';
   resetButton.disabled=busy;
+  const selected=battle.hand[selectedIndex];
+  releaseButton.disabled=busy||over||!selected||!battle.actions.play||!threeReady;
+  swapButton.disabled=busy||over||!selected||!battle.actions.swap;
+  releaseButton.textContent=selected?.type==='瞬发'?'释放':'部署';
 }
 function renderReserve() {
   reserveList.innerHTML=battle.rest.map(item=>'<button type="button" class="reserve-card" data-rest="'+item.uid+'"><span class="reserve-thumb"><img src="'+escape(item.portrait)+'" alt="" draggable="false"></span><span class="reserve-meta"><b>'+escape(item.name)+'</b></span></button>').join('') || '<p class="reserve-empty">暂无休整角色</p>';
@@ -350,6 +347,7 @@ async function settle(operation) {
     await syncUnits();
     await animateEvents(battle.events.splice(0));
     renderBattle();
+    if(battle.phase==='overflow')updateHint('手牌超限，点击或拖到后备区选择弃置');
     if(['won','lost'].includes(battle.phase)) {
       document.querySelector('#result-title').textContent=battle.phase==='won'?'战斗胜利':'战斗失败';
       document.querySelector('#result-description').textContent=battle.phase==='won'?'敌方已全灭 · 第 '+battle.turn+' 回合':'保护目标已被击败';
@@ -359,9 +357,21 @@ async function settle(operation) {
     console.error(error);
     renderBattle();
     updateHint('战场显示更新失败，请重置战场后重试');
-  } finally {busy=false;updateHud();if(!stageHint.classList.contains('is-flash'))updateHint();}
+  } finally {busy=false;updateHud();}
 }
 endButton.addEventListener('click',()=>settle(()=>endTurn(battle)));
+releaseButton.addEventListener('click',()=>{
+  const card=battle.hand[selectedIndex];
+  if(!card)return;
+  const result=deployHandCard(card,null);
+  if(!result.ok){updateHint(result.error);return;}
+  settle(()=>result);
+});
+swapButton.addEventListener('click',()=>{
+  const card=battle.hand[selectedIndex];
+  if(!card)return;
+  settle(()=>swapCard(battle,card.uid));
+});
 
 document.querySelector('#result-retry').addEventListener('click',()=>{document.querySelector('#result-dialog').close();resetBattle();});
 
@@ -1085,12 +1095,12 @@ document.addEventListener('pointermove', event => {
     document.body.append(drag.ghost);
     drag.el.classList.add('drag-source');
     openPreview(battle.hand[drag.index]);
-    handDragging = true; syncHandFold();
+    handDragging = true;
     drag.el.setPointerCapture(event.pointerId);
   }
   drag.x = event.clientX; drag.y = event.clientY;
-  drag.ghost.style.left=event.clientX+'px';
-  drag.ghost.style.top=event.clientY+'px';
+  // 用 transform 跟随指针，走 GPU 合成，比逐帧改 left/top 顺滑。
+  drag.ghost.style.transform='translate3d('+event.clientX+'px,'+event.clientY+'px,0) translate(-50%,-70%) rotate(4deg)';
 }, {passive:false});
 function battlefieldPointAt(x, y) {
   if (!threeReady || !raycaster || !camera) return null;
@@ -1107,7 +1117,7 @@ function dropZoneAt(x, y) {
   return {
     reserve: !!target?.closest('.reserve-panel'),
     cost: !!target?.closest('.battle-cost-panel'),
-    blockedUi: !!target?.closest('#operator-inspector,.hand-bar,.battlefield-status,#battle-command,.stage-hint')
+    blockedUi: !!target?.closest('#operator-inspector,.hand-bar,.battlefield-status,#battle-command,.battle-toast')
   };
 }
 function highlightDropSlot(x, y) {

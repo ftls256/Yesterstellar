@@ -56,17 +56,17 @@ body.battle-page{
 #battle-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 .stage-vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,transparent 52%,rgba(4,9,10,.6) 100%)}
 .stage-badge{display:none}
-.stage-hint{
-  position:fixed;z-index:4;padding:9px 15px;border-radius:12px;
-  font-size:clamp(10px,1vw,12px);line-height:1.5;text-align:center;color:#f2ffe9;
-  background:linear-gradient(180deg,rgba(226,244,205,.18),rgba(16,34,34,.86));
-  border:1px solid rgba(219,244,156,.4);
-  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 12px 30px -14px rgba(0,0,0,.8);
-  pointer-events:none;
-  transition:background .2s ease,color .2s ease,border-color .2s ease;
+/* 旧的常驻提示大框已删除，改为短暂浮现的小提示。 */
+.battle-toast{
+  position:absolute;left:50%;top:14%;z-index:14;pointer-events:none;
+  transform:translate(-50%,-8px);opacity:0;transition:opacity .25s ease,transform .25s ease;
+  max-width:min(86%,460px);padding:8px 16px;border-radius:12px;text-align:center;
+  font-size:12px;line-height:1.5;color:var(--accent-ink);
+  background:linear-gradient(180deg,#f1ffc5,#d5ef92);
+  border:1px solid rgba(255,255,255,.55);
+  box-shadow:0 14px 34px -16px rgba(0,0,0,.85);
 }
-.stage-hint.is-flash{color:var(--accent-ink);background:var(--accent);border-color:var(--accent)}
+.battle-toast.is-visible{opacity:1;transform:translate(-50%,0)}
 .stage-loading{
   position:absolute;inset:0;z-index:3;display:grid;place-items:center;padding:20px;text-align:center;
   font-size:12px;letter-spacing:1.5px;color:rgba(201,219,208,.8);
@@ -263,7 +263,7 @@ body.battle-page{
   position:fixed;z-index:100;pointer-events:none!important;animation:none;
   transform-origin:top left;min-width:0;padding:0;margin:0;box-sizing:border-box;
 }
-.hand-slot.drag-card{transform:translate(-50%,-70%) rotate(5deg);opacity:.92}
+.hand-slot.drag-card{left:0;top:0;opacity:.95;will-change:transform;transition:transform .06s linear}
 .fold-card .hand-card{transform:none!important}
 .hand-transition #hand .hand-slot{visibility:hidden}
 
@@ -460,15 +460,6 @@ button.unit-label{cursor:pointer}
   .battle-page .hand-bar{position:absolute}
   .battle-page #operator-inspector{position:absolute}
   .battle-page #battle-prep{position:absolute}
-
-  /* 提示改为紧凑小条，居中悬浮在手牌上方。 */
-  .battle-page .stage-hint{
-    position:absolute;left:50%!important;width:auto!important;
-    transform:translateX(-50%);
-    max-width:calc(100% - 20px);
-    font-size:10px;line-height:1.45;padding:6px 11px;border-radius:11px;
-    white-space:normal;
-  }
 }
 @media(max-width:900px) and (orientation:portrait) and (min-aspect-ratio:3/5){
   body.battle-page .battle-frame{
@@ -539,8 +530,6 @@ button.unit-label{cursor:pointer}
   .battle-page.hand-folded .hand-bar{width:190px}
   .battle-page.hand-folded .hand-scroll{width:190px}
   .battle-page.hand-folded .reserve-panel{bottom:auto;max-height:min(38%,300px)}
-
-  .battle-page .stage-hint{font-size:10px;padding:7px 10px;border-radius:11px}
 
   .unit-label{font-size:8px;padding:4px 6px;border-radius:7px}
 
@@ -624,7 +613,7 @@ button.unit-label{cursor:pointer}
 
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   .battle-page .game-topbar,.battlefield-status>span,.battle-cost-panel,.battle-page .reserve-panel,
-  .stage-hint,#hand-toggle,.hand-tools button,.hand-paging button,#operator-inspector,
+  #hand-toggle,.hand-tools button,.hand-paging button,#operator-inspector,
   .prep-panel,.prep-quick button{background-color:rgba(11,25,26,.94)}
 }
 
