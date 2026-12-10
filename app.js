@@ -140,8 +140,8 @@ function showResults() {
   const rewards=results.reduce((sum,item)=>{if(item.reward)sum[item.reward.currency]+=item.reward.amount;return sum;},{ordinary:0,advanced:0});
   if(rewards.ordinary||rewards.advanced){const notice=document.createElement('p');notice.className='converted-rewards';notice.textContent=`获得干员奖励：${[rewards.ordinary?`普通凭证 +${rewards.ordinary}`:'',rewards.advanced?`高级凭证 +${rewards.advanced}`:''].filter(Boolean).join(' · ')}`;$('#result-content').append(notice);}
   const contracts=results.reduce((sum,item)=>sum+(item.contracts||0),0);
-  const upgrades=results.filter(item=>item.acquisitionNumber>=2&&item.acquisitionNumber<=6);
-  if(upgrades.length){const notice=document.createElement('p');notice.className='converted-rewards';notice.textContent='工坊产能提升：'+upgrades.map(item=>`${item.name} → ${item.acquisitionNumber}/6（升级 +${(item.acquisitionNumber-1)*5}%）`).join('；');$('#result-content').append(notice);}
+  const duplicates=results.filter(item=>item.acquisitionNumber>=2);
+  if(duplicates.length){const notice=document.createElement('p');notice.className='converted-rewards';notice.textContent='获得角色信物：'+duplicates.map(item=>`${item.name} +1（可在卡牌提升中用于突破）`).join('；');$('#result-content').append(notice);}
   if(contracts){const notice=document.createElement('p');notice.className='converted-rewards';notice.textContent=`本次限定寻访获得 ${contracts} 份寻访数据契约 · 300 份可兑换本池任意六星`;$('#result-content').append(notice);}
   $('#again-btn').textContent += `（${economyUI.costText(drawCost(state,lastCount))}）`;
   $('#again-btn').hidden = exchange;

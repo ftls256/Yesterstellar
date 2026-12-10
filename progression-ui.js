@@ -1,6 +1,6 @@
 import {enablePanning} from './panning.js';
 import {roster, operatorPortrait} from './gacha.js';
-import {breakthroughCount, tokenCount, breakthrough, tokenExchangePlan, exchangeAllTokens} from './progression.js';
+import {MAX_BREAKTHROUGHS, breakthroughCount, tokenCount, breakthrough, tokenExchangePlan, exchangeAllTokens} from './progression.js';
 
 export class ProgressionUI {
   constructor({getState, save, update, toast}) {
@@ -58,7 +58,10 @@ export class ProgressionUI {
     this.updateBoard();
     this.grid.classList.toggle('is-empty', !owned.length);
     this.grid.innerHTML = owned.length
-      ? owned.map(item => `<button class="upgrade-card" data-character="${roster.indexOf(item)}"><img src="${operatorPortrait(item)}" alt="${item.name}" draggable="false"><span class="character-stars">${'★'.repeat(item.stars)}</span><strong>${item.name}</strong><span class="breakthrough-badge" aria-label="突破 ${breakthroughCount(state,item.name)} 次">${breakthroughCount(state,item.name)}</span></button>`).join('')
+      ? owned.map(item => {
+        const canBreak = breakthroughCount(state,item.name) < MAX_BREAKTHROUGHS && tokenCount(state,item.name) > 0;
+        return `<button class="upgrade-card" data-character="${roster.indexOf(item)}">${canBreak?'<span class="upgrade-dot" aria-label="可突破" title="可突破"></span>':''}<img src="${operatorPortrait(item)}" alt="${item.name}" draggable="false"><span class="character-stars">${'★'.repeat(item.stars)}</span><strong>${item.name}</strong><span class="breakthrough-badge" aria-label="突破 ${breakthroughCount(state,item.name)} 次">${breakthroughCount(state,item.name)}</span></button>`;
+      }).join('')
       : '<div class="upgrade-empty">尚未获得角色<p><a href="recruitment.html">前往寻访 ↗</a></p></div>';
     this.updateCentering();
     this.panning?.setOffset(keep);

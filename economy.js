@@ -22,15 +22,16 @@ export const collaborations = [
   {name:'原木回响',members:['棍木','滚木'],bonus:25},
   {name:'双声编译',members:['闲凌','蔓迪'],bonus:20},
 ];
-export function productionDetails(name, deployed = [], collection = {}) {
+export function productionDetails(name, deployed = [], collection = {}, breakthroughs = {}) {
   const base = productionRate(name);
-  const level = Math.min(6,Math.max(1,collection[name] || 1));
-  const upgradeBonus = (level-1)*5;
+  // 产量加成改为完全由「手动突破」决定：每级 +5%，最多 5 级（+25%）。
+  const level = Math.min(5, Math.max(0, Number(breakthroughs?.[name]) || 0));
+  const upgradeBonus = level * 5;
   const active = collaborations.filter(rule=>rule.members.includes(name) && rule.members.every(member=>deployed.includes(member)));
   const bonus = Math.min(25,active.reduce((sum,rule)=>sum+rule.bonus,0));
   return {base,level,upgradeBonus,bonus,active,rate:Math.floor(base*(100+upgradeBonus)*(100+bonus)/10000)};
 }
-export const totalRate = state => state.deployed.reduce((sum,name) => sum + productionDetails(name,state.deployed,state.collection).rate, 0);
+export const totalRate = state => state.deployed.reduce((sum,name) => sum + productionDetails(name,state.deployed,state.collection,state.breakthroughs).rate, 0);
 // 干员改名后兼容旧存档中的名字。
 const LEGACY_NAMES = { '这是我第二次编曲': '复律', '焰影棍母': '烬桢', '袁茗茏': '闲凌', '许馨元': '蔓迪' };
 function migrateSavedNames(saved) {

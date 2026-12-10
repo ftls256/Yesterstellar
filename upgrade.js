@@ -56,6 +56,6 @@ setInterval(()=>{
 },1000);
 window.addEventListener('pagehide',save);
 document.addEventListener('visibilitychange',()=>{
-  const settle=()=>{settleProduction(state);save();update();};
+  const settle=()=>{settleProduction(state);save();topbar.update();};
   if(document.visibilityState==='visible')syncClock().then(settle,settle);else settle();
 });

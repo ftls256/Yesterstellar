@@ -206,33 +206,35 @@ test('ten-pulls cross the sixth-copy boundary sequentially and keep all rewards'
   assert.deepEqual(results.map(x=>x.reward.amount),[5,5,8,8,8,8,8,8,8,8]);
   assert.equal(state.advanced,74);assert.equal(state.collection[name],14);
 });
-test('duplicate acquisitions upgrade production from levels one to six and stop at the cap',()=>{
+test('production bonuses come only from manual breakthroughs, five levels at +5% each',()=>{
   const name='复律';
-  const rates=[1800,1890,1980,2070,2160,2250,2250,2250];
-  for(let i=0;i<rates.length;i++){
-    const details=productionDetails(name,[name],{[name]:i+1});
-    assert.equal(details.level,Math.min(i+1,6));assert.equal(details.rate,rates[i]);
+  const rates=[1800,1890,1980,2070,2160,2250];
+  for(let level=0;level<=5;level++){
+    const details=productionDetails(name,[name],{[name]:6},{[name]:level});
+    assert.equal(details.level,level);assert.equal(details.rate,rates[level]);
   }
+  // 只有重复获得、没有手动突破时没有加成
+  assert.equal(productionDetails(name,[name],{[name]:9},{}).rate,1800);
+  assert.equal(productionDetails(name,[name],{[name]:9},{[name]:9}).level,5);
   const common=roster.find(x=>x.stars===4).name;
-  assert.equal(productionDetails(common,[],{[common]:2}).rate,231);
-  assert.equal(productionDetails(common,[],{[common]:6}).rate,275);
+  assert.equal(productionDetails(common,[],{[common]:2},{[common]:1}).rate,231);
+  assert.equal(productionDetails(common,[],{[common]:6},{[common]:5}).rate,275);
 });
 test('upgrades multiply collaboration, survive reload, and preserve limited operator supremacy',()=>{
-  const state=initialState();for(const item of roster)state.collection[item.name]=6;
+  const state=initialState();for(const item of roster){state.collection[item.name]=6;state.breakthroughs[item.name]=5;}
   state.deployed=collaborations[0].members;
-  assert.equal(productionDetails(state.deployed[0],state.deployed,state.collection).rate,2587);
+  assert.equal(productionDetails(state.deployed[0],state.deployed,state.collection,state.breakthroughs).rate,2587);
   assert.equal(totalRate(restoreState(JSON.parse(JSON.stringify(state)),1000)),totalRate(state));
   for(const item of roster.filter(x=>x.name!=='复律'))assert.ok(Math.floor(productionRate(item.name)*1.25*1.25)<1800);
 });
-test('drawing or redeeming an active operator settles previous income before applying the upgrade',()=>{
+test('duplicate draws no longer raise production until the player breaks through manually',()=>{
   const name='闲凌';
-  for(const source of ['draw','exchange']){
-    const state=initialState();state.collection[name]=5;
-    deploy(state,[name],1000);poolProgress(state).contracts=300;
-    if(source==='draw'){const rolls=[0,.5];paidDraw(state,1,()=>rolls.shift(),3601000);}
-    else exchangeSixStar(state,name,CURRENT_POOL,3601000);
-    assert.equal(state.jade,1128);assert.equal(totalRate(state),1175);
-    settleProduction(state,7201000);assert.equal(state.jade,2303);
-    assert.equal(state.collection[name],6);
-  }
+  const state=initialState();state.collection[name]=5;state.deployed=[name];
+  deploy(state,[name],1000);poolProgress(state).contracts=300;
+  const before=totalRate(state);
+  const rolls=[0,.5];paidDraw(state,1,()=>rolls.shift(),3601000);
+  assert.equal(state.collection[name],6);
+  assert.equal(totalRate(state),before);
+  state.breakthroughs[name]=1;
+  assert.equal(totalRate(state),Math.floor(productionRate(name)*1.05));
 });
