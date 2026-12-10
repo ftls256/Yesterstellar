@@ -16,12 +16,15 @@
 <body class="battle-page">
 <div id="page-loader" role="status" aria-label="正在加载战场"><progress max="1" value="0"></progress></div>
 
+<div class="battle-frame">
+<header class="topbar game-topbar" aria-label="游戏顶栏"></header>
+
 <main class="battle-main">
   <div id="battle-stage">
     <canvas id="battle-canvas" aria-label="三维战场"></canvas>
     <div class="stage-vignette" aria-hidden="true"></div>
     <div id="unit-labels"></div><div class="battle-hud battlefield-status"><span>敌方 <b id="enemy-count">3</b></span><span>已部署 <b id="deploy-count">0</b></span><span>保护目标 <b id="protection-hp">140 / 140</b></span></div><div id="battle-command" class="battle-hud"><button type="button" id="end-turn">结束回合</button></div><div class="stage-badge" aria-hidden="true">DEPLOYMENT · TEST</div>
-    <div class="battle-cost-panel" aria-label="部署费用"><span>部署费用</span><b id="battle-cost">3</b><small>每回合 +1</small></div><div class="stage-hint" id="stage-hint">拖动或点击手牌，部署到战场任意位置；拖到后备区弃牌，拖到费用框换牌</div>
+    <div class="battle-cost-panel" aria-label="部署费用"><span>部署费用</span><b id="battle-cost">3</b><small>每回合 +1</small></div><div class="stage-hint" id="stage-hint">拖动/点击手牌部署 · 后备区弃牌 · 费用框换牌</div>
     <div class="stage-loading" id="stage-loading">正在建立三维战场…</div>
   </div>
 
@@ -81,6 +84,7 @@
 </section>
 
 <dialog id="result-dialog"><h2 id="result-title"></h2><p id="result-description"></p><button type="button" id="result-retry">再来一局</button><a href="./#menu">返回主界面</a></dialog>
+</div>
 <script type="module" src="battle.js"></script>
 </body>
 </html>
