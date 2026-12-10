@@ -1056,13 +1056,27 @@ async function returnDraggedCard(drag) {
 }
 hand.addEventListener('pointerdown', event => {
   const el = event.target.closest('[data-index]');
-  if (!el || event.button !== 0 || busy || prepOpen || handReturning || !threeReady || !['player','overflow'].includes(battle.phase)) return;
-  pointerDrag = {id:event.pointerId, index:Number(el.dataset.index), x:event.clientX, y:event.clientY, el, ghost:null};
+  if (!el || event.button !== 0 || busy || prepOpen || handReturning || !['player','overflow'].includes(battle.phase)) return;
+  pointerDrag = {id:event.pointerId, index:Number(el.dataset.index), x:event.clientX, y:event.clientY, startX:event.clientX, startY:event.clientY, startScroll:hand.scrollLeft, scrolling:false, el, ghost:null};
 });
 document.addEventListener('pointermove', event => {
   if (!pointerDrag || pointerDrag.id !== event.pointerId) return;
   const drag = pointerDrag;
-  if (!drag.ghost && Math.hypot(event.clientX-drag.x,event.clientY-drag.y) < 10) return;
+  if (!drag.ghost) {
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    // 横向滑动优先翻看手牌，避免一碰卡牌就被当成拖拽部署。
+    if (!drag.scrolling && event.pointerType !== 'mouse' && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      drag.scrolling = true;
+    }
+    if (drag.scrolling) {
+      event.preventDefault();
+      hand.scrollLeft = drag.startScroll - dx;
+      return;
+    }
+    if (Math.hypot(dx, dy) < 10) return;
+    if (!threeReady) return;
+  }
   event.preventDefault();
   if (!drag.ghost) {
     drag.ghost = drag.el.cloneNode(true);
@@ -1133,7 +1147,10 @@ function finishDrag(event, cancelled = false) {
   if (!pointerDrag || pointerDrag.id !== event.pointerId) return;
   const drag = pointerDrag;
   pointerDrag = null;
-  if (!drag.ghost) return;
+  if (!drag.ghost) {
+    if (drag.scrolling) suppressClickUntil = performance.now() + 350;
+    return;
+  }
   const card = battle.hand[drag.index];
   const zone = dropZoneAt(event.clientX, event.clientY);
   const overHand = !cancelled && inHandZone(event.clientX, event.clientY);

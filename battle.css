@@ -496,7 +496,7 @@ button.unit-label{cursor:pointer}
   .battlefield-status>span{padding:6px 9px;font-size:10px;border-radius:11px}
   .battlefield-status b{font-size:12px}
 
-  .battle-page #battle-command{top:auto;right:10px;bottom:calc(var(--hand-clearance,240px) + 84px);max-width:calc(100% - 20px)}
+  .battle-page #battle-command{top:auto;right:10px;bottom:calc(var(--hand-clearance,240px) + 104px);max-width:calc(100% - 20px)}
   #end-turn{min-height:48px;padding:0 20px;font-size:12px;border-radius:14px}
 
   .battle-cost-panel{
@@ -528,13 +528,14 @@ button.unit-label{cursor:pointer}
   #hand-toggle small{font-size:8px}
   .hand-tools{gap:5px;justify-content:flex-start}
   .hand-tools button{min-height:34px;padding:0 10px;font-size:10px}
-  .hand-scroll{height:170px;gap:10px;padding:24px 6px 6px}
+  .hand-scroll{height:170px;gap:10px;padding:24px 6px 6px;scroll-behavior:auto}
   .hand-slot{width:88px;height:126px}
   .hand-slot.is-selected .hand-card{transform:rotateX(0) rotateY(0) translateY(-14px) scale(1.05)}
   .hand-name{font-size:9px}
   .hand-stars{font-size:7px}
   .deployment-cost{min-width:23px;height:23px;font-size:12px;border-radius:8px}
-  .hand-paging button{min-height:34px}
+  .hand-paging{justify-content:center;gap:12px;padding-top:2px}
+  .hand-paging button{width:46px;min-height:34px;font-size:18px;border-radius:11px}
   .battle-page.hand-folded .hand-bar{width:190px}
   .battle-page.hand-folded .hand-scroll{width:190px}
   .battle-page.hand-folded .reserve-panel{bottom:auto;max-height:min(38%,300px)}
