@@ -115,12 +115,14 @@ body.battle-page{
 
 /* ---------- 后备区 ---------- */
 .battle-page .reserve-panel{
-  position:absolute;left:14px;top:60px;bottom:calc(var(--hand-clearance,260px) + 24px);
+  position:absolute;left:14px;top:60px;bottom:auto;
+  height:calc(100% - 60px - var(--hand-clearance,260px) - 8px);
   width:clamp(124px,14vw,190px);z-index:6;display:flex;flex-direction:column;min-height:0;
   border-radius:18px;overflow:hidden;
   background:var(--glass-fill);border:1px solid var(--glass-stroke);
   -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
   box-shadow:var(--glass-shadow);
+  transition:height .34s cubic-bezier(.22,.75,.25,1),width .34s cubic-bezier(.22,.75,.25,1);
 }
 .battle-page .reserve-panel>header{flex:0 0 auto;padding:8px;border-bottom:1px solid var(--glass-stroke-soft)}
 #reserve-toggle{
@@ -130,7 +132,7 @@ body.battle-page{
 }
 #reserve-toggle small{margin-left:auto;color:var(--accent);font-size:11px}
 #reserve-toggle>span{font-size:18px;line-height:1;color:var(--muted);transition:transform .2s ease}
-.reserve-list{flex:1;min-height:0;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
+.reserve-list{flex:1;min-height:0;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain;transition:opacity .24s ease}
 .reserve-empty{
   margin:0;padding:16px 10px;font-size:10px;line-height:1.8;color:var(--muted);text-align:center;
   border:1px dashed var(--glass-stroke);border-radius:12px;
@@ -146,8 +148,8 @@ body.battle-page{
 .reserve-thumb img{width:100%;height:100%;object-fit:cover;object-position:50% 14%;display:block}
 .reserve-meta{min-width:0;display:flex;flex-direction:column;gap:2px}
 .reserve-meta b{font-size:11px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.battle-page .reserve-panel.is-collapsed{bottom:auto;width:118px}
-.reserve-panel.is-collapsed .reserve-list{display:none}
+.battle-page .reserve-panel.is-collapsed{height:49px;width:118px}
+.reserve-panel.is-collapsed .reserve-list{opacity:0;pointer-events:none}
 .reserve-panel.is-collapsed #reserve-toggle>span{transform:rotate(180deg)}
 /* 拖拽落点反馈：后备区 = 弃牌，费用框 = 换牌 */
 .reserve-panel.is-drop-ready,.battle-cost-panel.is-drop-ready{
@@ -254,8 +256,8 @@ body.battle-page{
 .battle-page.hand-folded .hand-card{transform:none;box-shadow:0 4px 12px #0009}
 .battle-page.hand-folded #hand-toggle>span{transform:rotate(180deg)}
 .battle-page.hand-folded .hand-paging{display:none}
-.battle-page.hand-folded .reserve-panel{bottom:132px}
-.battle-page.hand-folded .reserve-panel.is-collapsed{bottom:auto}
+.battle-page.hand-folded .reserve-panel{height:calc(100% - 60px - 132px)}
+.battle-page.hand-folded .reserve-panel.is-collapsed{height:49px}
 .battle-page.hand-folded #operator-inspector{bottom:132px}
 
 /* 拖动与动画副本 */
@@ -500,7 +502,7 @@ button.unit-label{cursor:pointer}
   .battle-cost-panel small{font-size:8px}
 
   .battle-page .reserve-panel{
-    left:8px;top:62px;bottom:auto;width:104px;max-height:min(38%,300px);
+    left:8px;top:62px;height:min(38%,300px);width:104px;
     border-radius:15px;
   }
   .battle-page .reserve-panel>header{padding:6px}
@@ -510,7 +512,7 @@ button.unit-label{cursor:pointer}
   .battle-page .reserve-card{padding:4px;gap:5px;border-radius:10px}
   .battle-page .reserve-thumb{width:26px;height:37px}
   .battle-page .reserve-meta b{font-size:9px}
-  .battle-page .reserve-panel.is-collapsed{width:96px}
+  .battle-page .reserve-panel.is-collapsed{height:47px;width:96px}
 
   .battle-page .hand-bar{
     left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));gap:5px;
@@ -530,7 +532,8 @@ button.unit-label{cursor:pointer}
   .hand-paging button{width:46px;min-height:34px;font-size:18px;border-radius:11px}
   .battle-page.hand-folded .hand-bar{width:190px}
   .battle-page.hand-folded .hand-scroll{width:190px}
-  .battle-page.hand-folded .reserve-panel{bottom:auto;max-height:min(38%,300px)}
+  .battle-page.hand-folded .reserve-panel{height:min(38%,300px)}
+  .battle-page.hand-folded .reserve-panel.is-collapsed{height:47px}
 
   .unit-label{font-size:8px;padding:4px 6px;border-radius:7px}
 
@@ -592,7 +595,8 @@ button.unit-label{cursor:pointer}
   .battle-cost-panel{width:60px;right:10px;bottom:calc(var(--hand-clearance,170px) + 10px);padding:6px}
   .battle-cost-panel b{font-size:24px}
   .battle-cost-panel>span,.battle-cost-panel small{font-size:8px}
-  .battle-page .reserve-panel{top:46px;max-height:min(46%,220px);width:96px}
+  .battle-page .reserve-panel{top:46px;height:min(52px,46%);width:96px}
+  .battle-page .reserve-panel.is-collapsed{height:44px}
   .battle-page .hand-bar{right:140px}
   .hand-scroll{height:132px;padding:18px 6px 4px;gap:8px}
   .hand-slot{width:66px;height:94px}
