@@ -67,19 +67,11 @@ let handFolded = false;
 let handDragging = false;
 let prepOpen = false;
 let openingSelection = new Set([0, 1, 2, 3, 4, 5, 6]);
-let reserveBeforeDrag = null;
 let cameraShift = 0;
 let renderedWidth = 0;
 let renderedHeight = 0;
 function syncDragReserve() {
   const panel = document.querySelector('.reserve-panel');
-  if (handDragging && reserveBeforeDrag === null) {
-    reserveBeforeDrag = panel.classList.contains('is-collapsed');
-    panel.classList.add('is-collapsed');
-  } else if (!handDragging && reserveBeforeDrag !== null) {
-    panel.classList.toggle('is-collapsed', reserveBeforeDrag);
-    reserveBeforeDrag = null;
-  }
   document.querySelector('#reserve-toggle').setAttribute('aria-expanded', String(!panel.classList.contains('is-collapsed')));
 }
 let inspectedCard = null;
@@ -174,7 +166,6 @@ function syncHandFold() {
   }
   document.querySelector('#hand-toggle').setAttribute('aria-expanded', String(!folded));
   previewDialog.hidden = !inspectedCard || busy;
-  document.body.classList.toggle('card-dragging', handDragging);
 }
 document.querySelector('#hand-toggle').addEventListener('click', () => {
   if(busy || handDragging) return;
@@ -188,15 +179,12 @@ document.querySelector('#reserve-toggle').addEventListener('click', event => {
 const escape = value => String(value ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const endButton = document.querySelector('#end-turn');
-const swapButton = document.querySelector('#swap-card');
-const discardButton = document.querySelector('#discard-card');
-const releaseButton = document.querySelector('#release-card');
 function updateHint(message) {
   clearTimeout(hintTimer);
   stageHint.classList.toggle('is-flash', !!message);
   stageHint.textContent = message || (battle.phase === 'overflow'
-    ? '手牌超限：选择需要弃置的卡牌后确认（还需 ' + Math.max(0,battle.hand.length-HAND_LIMIT-overflowSelection.size) + ' 张）'
-    : busy ? '战斗结算中…' : selectedIndex >= 0 ? '拖动至空部署位，或点击部署位；瞬发角色可直接释放' : '点击手牌选择干员，再点击部署位');
+    ? '手牌超限：点击或拖到后备区选择弃置（还需 ' + Math.max(0,battle.hand.length-HAND_LIMIT-overflowSelection.size) + ' 张）'
+    : busy ? '战斗结算中…' : selectedIndex >= 0 ? '拖到战场任意位置部署；拖到后备区弃牌；拖到费用框换牌' : '拖动或点击手牌，部署到战场任意位置');
   if (message) hintTimer = setTimeout(() => updateHint(), 3500);
 }
 function renderHand() {
@@ -205,18 +193,31 @@ function renderHand() {
   fitCardNames();
   handNote.textContent = battle.hand.length+' / '+HAND_LIMIT+' · 出牌 '+Number(battle.actions.play)+' · 换牌 '+Number(battle.actions.swap);
 }
+function toggleOverflow(uid) {
+  if (!uid) return;
+  if (overflowSelection.has(uid)) overflowSelection.delete(uid); else overflowSelection.add(uid);
+  const needed = battle.hand.length - HAND_LIMIT;
+  if (overflowSelection.size >= needed) {
+    const ids = [...overflowSelection];
+    overflowSelection.clear();
+    settle(() => finishOverflow(battle, ids));
+    return;
+  }
+  renderHand();updateHud();updateHint();
+}
 function selectCard(index) {
   if(busy || performance.now() < suppressClickUntil || ['won','lost'].includes(battle.phase)) return;
   if(battle.phase==='overflow') {
-    const uid=battle.hand[index]?.uid;
-    if(overflowSelection.has(uid))overflowSelection.delete(uid); else overflowSelection.add(uid);
-  } else selectedIndex=selectedIndex===index?-1:index;
-  openPreview(battle.hand[index === selectedIndex || battle.phase === 'overflow' ? index : -1]);
+    const item=battle.hand[index];
+    if(item)toggleOverflow(item.uid);
+    return;
+  }
+  selectedIndex=selectedIndex===index?-1:index;
+  openPreview(battle.hand[index === selectedIndex ? index : -1]);
   renderHand();updateHud();updateHint();
 }
 function updateHud() {
   syncHandFold();
-  document.querySelector('.hand-actions').hidden = selectedIndex < 0 && !overflowSelection.size;
   deployCount.textContent=String(battle.battle.filter(Boolean).length)+' / 4';
   enemyCount.textContent=battle.enemies.filter(e=>e.hp>0).length + ' / ' + battle.enemies.length;
   document.querySelector('#battle-cost').textContent=battle.cost;
@@ -225,14 +226,9 @@ function updateHud() {
   const over=['won','lost'].includes(battle.phase);
   endButton.disabled=!threeReady||busy||over||battle.phase!=='player';
   resetButton.disabled=busy;
-  swapButton.disabled=busy||over||battle.phase!=='player'||!battle.actions.swap||selectedIndex<0;
-  releaseButton.disabled=!threeReady||busy||over||battle.phase!=='player'||!battle.actions.play||selectedIndex<0;
-  discardButton.disabled=busy||over||(battle.phase==='overflow'?!overflowSelection.size:selectedIndex<0);
-
-  discardButton.textContent=battle.phase==='overflow'?'确认超限弃置':'弃牌';
 }
 function renderReserve() {
-  reserveList.innerHTML=battle.rest.map(item=>'<button type="button" class="reserve-card" data-rest="'+item.uid+'"><span class="reserve-thumb"><img src="'+escape(item.portrait)+'" alt="" draggable="false"></span><span class="reserve-meta"><b>'+escape(item.name)+'</b><small>'+item.cls+' · '+(item.cd?'冷却 '+item.cd+' 回合':'就绪')+'</small></span></button>').join('') || '<p class="reserve-empty">暂无休整角色</p>';
+  reserveList.innerHTML=battle.rest.map(item=>'<button type="button" class="reserve-card" data-rest="'+item.uid+'"><span class="reserve-thumb"><img src="'+escape(item.portrait)+'" alt="" draggable="false"></span><span class="reserve-meta"><b>'+escape(item.name)+'</b></span></button>').join('') || '<p class="reserve-empty">暂无休整角色</p>';
   reserveList.querySelectorAll('[data-rest]').forEach(el=>el.addEventListener('click',()=>openPreview(battle.rest.find(c=>c.uid===el.dataset.rest))));
 }
 // ---------------------------------------------------------------------------
@@ -319,7 +315,6 @@ document.querySelector('#prep-clear').addEventListener('click', () => {
 });
 prepStart.addEventListener('click', startFromPrep);
 document.querySelector('#prep-close').addEventListener('click', closePrep);
-document.querySelector('#open-prep').addEventListener('click', openPrep);
 function openPreview(item) {
   inspectedCard = item || null;
   previewDialog.hidden = !item || busy;
@@ -363,15 +358,6 @@ async function settle(operation) {
     updateHint('战场显示更新失败，请重置战场后重试');
   } finally {busy=false;updateHud();if(!stageHint.classList.contains('is-flash'))updateHint();}
 }
-swapButton.addEventListener('click',()=>{const c=battle.hand[selectedIndex];if(c)settle(()=>swapCard(battle,c.uid));});
-discardButton.addEventListener('click',()=>{
-  if(battle.phase==='overflow')settle(()=>finishOverflow(battle,[...overflowSelection]));
-  else {const c=battle.hand[selectedIndex];if(c)settle(()=>discardCards(battle,[c.uid]));}
-});
-releaseButton.addEventListener('click',()=>{
-  const c=battle.hand[selectedIndex];if(!c)return;
-  if(c.type==='驻场')updateHint('请选择地面上的空部署位');else settle(()=>playCard(battle,c.uid));
-});
 endButton.addEventListener('click',()=>settle(()=>endTurn(battle)));
 
 document.querySelector('#result-retry').addEventListener('click',()=>{document.querySelector('#result-dialog').close();resetBattle();});
@@ -390,6 +376,10 @@ let threeReady = false;
 let enemies = [];
 let deployedCards = [];
 let tweens = [];
+// 自由部署：角色落在玩家拖放的位置，仍沿用引擎的 4 个战斗位做上限控制。
+const fallbackSpots = [{x:-3,z:1.4},{x:-.9,z:.5},{x:1.2,z:1.4},{x:3.3,z:.5}];
+const unitPositions = [null, null, null, null];
+let dropPreviewRing = null;
 const textureCache = new Map();
 let lastFrame = 0;
 
@@ -789,6 +779,7 @@ function clearDeployedUnits() {
   for(const card of deployedCards){scene?.remove(card.group,card.mark);disposeGroup(card.group);disposeGroup(card.mark);}
   for(const tween of tweens){scene?.remove(tween.ring,tween.beam);disposeGroup(tween.ring);disposeGroup(tween.beam);}
   deployedCards=[];tweens=[];
+  unitPositions.fill(null);
   enemies.forEach(e=>e.visible=true);
 }
 function resetBattle() {
@@ -866,14 +857,22 @@ function animate(now) {
   renderer.render(scene, camera);
 }
 
+function deployHandCard(card, point) {
+  if (card.type === '瞬发') return playCard(battle, card.uid);
+  const slot = battle.battle.findIndex(unit => !unit);
+  if (slot < 0) return {ok:false, error:'场上最多同时部署 4 名角色'};
+  if (point) unitPositions[slot] = {x:point.x, z:point.z};
+  const result = playCard(battle, card.uid, slot);
+  if (!result.ok) unitPositions[slot] = null;
+  return result;
+}
 function deployAt(point) {
   if(busy||battle.phase!=='player')return;
   const card=battle.hand[selectedIndex];
   if(!card){updateHint('先从下方选择一张手牌');return;}
-  if(card.type==='瞬发'){settle(()=>playCard(battle,card.uid));return;}
-  const index=slotPoints.findIndex(p=>Math.hypot(point.x-p.x,point.z-p.z)<1.25);
-  if(index<0){updateHint('驻场角色只能部署在四个光环位置');return;}
-  settle(()=>playCard(battle,card.uid,index));
+  const result=deployHandCard(card, point);
+  if(!result.ok){updateHint(result.error);return;}
+  settle(()=>result);
 }
 canvas.addEventListener('pointermove', event => {
   const rect = canvas.getBoundingClientRect();
@@ -901,35 +900,36 @@ canvas.addEventListener('pointerdown', event => {
 
 resetButton.addEventListener('click', resetBattle);
 
-const deploymentRings = [];
-const slotPoints=[{x:-3,z:1.4},{x:-.9,z:.5},{x:1.2,z:1.4},{x:3.3,z:.5}];
 const labels=document.querySelector('#unit-labels');
 let protectionMesh;
 function createBattleObjects(){
-  slotPoints.forEach(p=>{
-    const ring=new THREE.Mesh(new THREE.RingGeometry(.64,.73,48),new THREE.MeshBasicMaterial({color:0xdbf49c,transparent:true,opacity:.5,side:THREE.DoubleSide}));
-    ring.rotation.x=-Math.PI/2;ring.position.set(p.x,.03,p.z);scene.add(ring);deploymentRings.push(ring);
-  });
+  dropPreviewRing=new THREE.Mesh(new THREE.RingGeometry(.68,.82,48),new THREE.MeshBasicMaterial({color:0xdbf49c,transparent:true,opacity:.9,side:THREE.DoubleSide}));
+  dropPreviewRing.rotation.x=-Math.PI/2;dropPreviewRing.position.y=.04;dropPreviewRing.visible=false;scene.add(dropPreviewRing);
   protectionMesh=new THREE.Mesh(new THREE.OctahedronGeometry(.7),new THREE.MeshStandardMaterial({color:0xdbf49c,emissive:0x43684d,metalness:.7,roughness:.2}));
   protectionMesh.position.set(-5.2,1,1);scene.add(protectionMesh);
 }
 function renderMarkers(){
   if(!labels)return;
-  labels.innerHTML=slotPoints.map((p,i)=>{const c=battle.battle[i];return '<button class="unit-label" data-marker="slot-'+i+'" data-deploy-slot="'+i+'">'+(c?escape(c.name)+'<br>生命 '+c.hp+'/'+c.maxHp+' · 技力 '+c.sp+'/'+c.spMax:'部署位 '+(i+1))+'</button>';}).join('')
+  labels.innerHTML=battle.battle.map((unit,i)=>{
+    if(!unit)return '';
+    return '<button class="unit-label deployed-label" data-marker="unit-'+i+'" data-unit="'+i+'">'+escape(unit.name)+'<br>生命 '+unit.hp+'/'+unit.maxHp+' · 技力 '+unit.sp+'/'+unit.spMax+'</button>';
+  }).join('')
     +battle.enemies.map((e,i)=>'<span class="unit-label enemy-label" data-marker="enemy-'+i+'" '+(e.hp<=0?'hidden':'')+'>'+escape(e.name)+'<br>'+e.hp+'/'+e.maxHp+'</span>').join('')
     +'<span class="unit-label protection-label" data-marker="protection">保护目标<br>'+battle.protection.hp+'/'+battle.protection.maxHp+'</span>';
-  labels.querySelectorAll('[data-deploy-slot]').forEach(el=>el.addEventListener('click',()=>{
+  labels.querySelectorAll('[data-unit]').forEach(el=>el.addEventListener('click',()=>{
     if(busy)return;
-    const i=Number(el.dataset.deploySlot),c=battle.hand[selectedIndex];
-    if(battle.battle[i])openPreview(battle.battle[i]);
-    else if(c)settle(()=>playCard(battle,c.uid,i));else updateHint('先选择一张手牌');
+    const unit=battle.battle[Number(el.dataset.unit)];
+    if(unit)openPreview(unit);
   }));
   projectMarkers();
 }
 function markerPoint(key){
   if(key==='protection')return protectionMesh?.position;
   if(key.startsWith('enemy-'))return enemies[Number(key.slice(6))]?.position;
-  if(key.startsWith('slot-'))return slotPoints[Number(key.slice(5))];
+  if(key.startsWith('unit-')){
+    const i=Number(key.slice(5));
+    return unitPositions[i]||fallbackSpots[i];
+  }
 }
 function projectMarkers(){
   if(!camera)return;
@@ -945,19 +945,26 @@ async function syncUnits(){
     for(const tween of [...tweens]) if(tween.card === c) {
       scene.remove(tween.ring,tween.beam);disposeGroup(tween.ring);disposeGroup(tween.beam);tweens.splice(tweens.indexOf(tween),1);
     }
+    if(!battle.battle[c.index])unitPositions[c.index]=null;
     scene.remove(c.group,c.mark);disposeGroup(c.group);disposeGroup(c.mark);deployedCards.splice(deployedCards.indexOf(c),1);
   }
   let added = false;
-  for(let i=0;i<4;i++){
+  for(let i=0;i<battle.battle.length;i++){
     const unit=battle.battle[i];
-    if(unit&&!deployedCards.some(c=>c.item.uid===unit.uid)){await deployCard(unit,i,slotPoints[i]);added = true;}
+    if(unit&&!deployedCards.some(c=>c.item.uid===unit.uid)){
+      await deployCard(unit,i,unitPositions[i]||fallbackSpots[i]);
+      added = true;
+    }
   }
   if(added) await wait(820);
 }
 function eventPosition(target){
   if(target?.protection)return protectionMesh?.position;
   if(target?.enemy)return enemies[battle.enemies.findIndex(e=>e.uid===target.enemy)]?.position;
-  if(target?.unit){const i=battle.battle.findIndex(c=>c?.uid===target.unit);return slotPoints[i];}
+  if(target?.unit){
+    const i=battle.battle.findIndex(c=>c?.uid===target.unit);
+    return i>=0 ? (unitPositions[i]||fallbackSpots[i]) : null;
+  }
 }
 async function animateEvents(events){
   for(const e of events){
@@ -1027,9 +1034,13 @@ async function returnDraggedCard(drag) {
     await new Promise(requestAnimationFrame);
     const to = drag.el.querySelector('.hand-card').getBoundingClientRect();
     const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 520;
+    const dx = to.left - from.left;
+    const dy = to.top - from.top;
+    const scale = Math.max(.2, to.width / Math.max(1, from.width));
     await flying.animate([
-      {transform:'translate(0,0) scale(1)',opacity:1},
-      {transform:'translate('+(to.left-from.left)+'px,'+(to.top-from.top)+'px) scale('+(to.width/from.width)+','+(to.height/from.height)+')',opacity:1}
+      {transform:'translate(0,0) scale(1) rotate(0deg)',opacity:1,offset:0},
+      {transform:'translate('+(dx*.5)+'px,'+(dy*.5-36)+'px) scale('+(scale*1.04)+') rotate(-3deg)',opacity:1,offset:.6},
+      {transform:'translate('+dx+'px,'+dy+'px) scale('+scale+') rotate(0deg)',opacity:1,offset:1}
     ], {duration,easing:'cubic-bezier(.22,.75,.25,1)',fill:'forwards'}).finished;
   } finally {
     // One paint swaps the flying card for its original, avoiding a duplicate or flash.
@@ -1042,7 +1053,7 @@ async function returnDraggedCard(drag) {
 }
 hand.addEventListener('pointerdown', event => {
   const el = event.target.closest('[data-index]');
-  if (!el || event.button !== 0 || busy || prepOpen || handReturning || !threeReady || battle.phase !== 'player') return;
+  if (!el || event.button !== 0 || busy || prepOpen || handReturning || !threeReady || !['player','overflow'].includes(battle.phase)) return;
   pointerDrag = {id:event.pointerId, index:Number(el.dataset.index), x:event.clientX, y:event.clientY, el, ghost:null};
 });
 document.addEventListener('pointermove', event => {
@@ -1064,36 +1075,49 @@ document.addEventListener('pointermove', event => {
   drag.ghost.style.left=event.clientX+'px';
   drag.ghost.style.top=event.clientY+'px';
 }, {passive:false});
-function dropSlotAt(x, y, card) {
-  const target = document.elementFromPoint(x, y);
-  const marker = target?.closest('[data-deploy-slot]');
-  if (marker) return Number(marker.dataset.deploySlot);
-  if (target !== canvas) return -1;
+function battlefieldPointAt(x, y) {
+  if (!threeReady || !raycaster || !camera) return null;
   const rect = canvas.getBoundingClientRect();
+  if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return null;
   raycaster.setFromCamera({x:(x-rect.left)/rect.width*2-1,y:-(y-rect.top)/rect.height*2+1}, camera);
   const point = new THREE.Vector3();
-  if (!raycaster.ray.intersectPlane(groundPlane, point)) return -1;
-  return card?.type === '瞬发' ? 0 : slotPoints.findIndex(p => Math.hypot(point.x-p.x,point.z-p.z)<1.25);
+  if (!raycaster.ray.intersectPlane(groundPlane, point)) return null;
+  if (Math.hypot(point.x, point.z) > 7 || point.z > 4.8) return null;
+  return point;
+}
+function dropZoneAt(x, y) {
+  const target = document.elementFromPoint(x, y);
+  return {
+    reserve: !!target?.closest('.reserve-panel'),
+    cost: !!target?.closest('.battle-cost-panel'),
+    blockedUi: !!target?.closest('#operator-inspector,.hand-bar,.battlefield-status,#battle-command,.stage-hint')
+  };
 }
 function highlightDropSlot(x, y) {
   const card = battle.hand[pointerDrag?.index];
-  const index = card?.type === '驻场' ? dropSlotAt(x, y, card) : -1;
-  const valid = index >= 0 && !battle.battle[index] && battle.cost >= card.cost && battle.actions.play;
-  labels.querySelectorAll('[data-deploy-slot]').forEach(el => {
-    const active = Number(el.dataset.deploySlot) === index;
-    el.classList.toggle('drop-ready', active && valid);
-    el.classList.toggle('drop-blocked', active && !valid);
-  });
-  deploymentRings.forEach((ring, i) => {
-    const active = i === index;
-    ring.material.color.setHex(active ? valid ? 0xdcff91 : 0xff786c : 0xdbf49c);
-    ring.material.opacity = active ? 1 : .5;
-    ring.scale.setScalar(active ? 1.25 : 1);
-  });
+  const zone = dropZoneAt(x, y);
+  const reservePanel = document.querySelector('.reserve-panel');
+  const costPanel = document.querySelector('.battle-cost-panel');
+  const canAct = !!card && (battle.phase === 'player' || battle.phase === 'overflow');
+  const canSwap = canAct && battle.phase === 'player' && !!battle.actions.swap
+    && battle.rest.some(item => item.cls === card.cls && (item.cd || 0) === 0);
+  reservePanel.classList.toggle('is-drop-ready', zone.reserve && canAct);
+  reservePanel.classList.toggle('is-drop-blocked', zone.reserve && !canAct);
+  costPanel.classList.toggle('is-drop-ready', zone.cost && canSwap);
+  costPanel.classList.toggle('is-drop-blocked', zone.cost && !canSwap);
+  if (!dropPreviewRing) return;
+  const point = canAct && !zone.reserve && !zone.cost && !zone.blockedUi ? battlefieldPointAt(x, y) : null;
+  if (!point) { dropPreviewRing.visible = false; return; }
+  const canDeploy = battle.phase === 'player' && battle.actions.play && battle.cost >= card.cost
+    && (card.type === '瞬发' || battle.battle.some(unit => !unit));
+  dropPreviewRing.visible = true;
+  dropPreviewRing.position.set(point.x, .04, point.z);
+  dropPreviewRing.material.color.setHex(canDeploy ? 0xdcff91 : 0xff786c);
+  dropPreviewRing.material.opacity = .95;
 }
 function clearDropHighlight() {
-  labels.querySelectorAll('.drop-ready,.drop-blocked').forEach(el => el.classList.remove('drop-ready','drop-blocked'));
-  deploymentRings.forEach(ring => {ring.material.color.setHex(0xdbf49c);ring.material.opacity=.5;ring.scale.setScalar(1);});
+  for (const panel of document.querySelectorAll('.reserve-panel,.battle-cost-panel')) panel.classList.remove('is-drop-ready','is-drop-blocked');
+  if (dropPreviewRing) dropPreviewRing.visible = false;
 }
 // 拖回手牌区或屏幕底部视为取消：卡牌回到手牌，不消耗费用也不打出。
 function inHandZone(x, y) {
@@ -1107,25 +1131,42 @@ function finishDrag(event, cancelled = false) {
   pointerDrag = null;
   if (!drag.ghost) return;
   const card = battle.hand[drag.index];
-  const droppedBack = !cancelled && inHandZone(event.clientX, event.clientY);
-  const slotIndex = cancelled || droppedBack ? -1 : dropSlotAt(event.clientX, event.clientY, card);
+  const zone = dropZoneAt(event.clientX, event.clientY);
+  const overHand = !cancelled && inHandZone(event.clientX, event.clientY);
+  const point = !cancelled && !zone.reserve && !zone.cost && !zone.blockedUi && !overHand
+    ? battlefieldPointAt(event.clientX, event.clientY) : null;
   clearDropHighlight();
   handDragging = false;
   openPreview(null);
   if (drag.el.hasPointerCapture(event.pointerId)) drag.el.releasePointerCapture(event.pointerId);
   suppressClickUntil = performance.now() + 600;
-  if (!cancelled && !droppedBack && card && slotIndex >= 0) {
-    const result = playCard(battle, card.uid, slotIndex);
-    if (result.ok) {
-      drag.ghost.remove();
-      drag.el.classList.remove('drag-source');
-      settle(() => result);
-      return;
-    }
-    updateHint(result.error);
-  } else if (!cancelled) {
-    updateHint(droppedBack ? '已取消部署，卡牌回到手牌' : '请将卡牌拖到战场中的部署位');
+
+  if (cancelled) { returnDraggedCard(drag); return; }
+
+  if (battle.phase === 'overflow' && zone.reserve && card) {
+    drag.ghost.remove();
+    drag.el.classList.remove('drag-source');
+    toggleOverflow(card.uid);
+    return;
   }
+
+  let result = null;
+  let hint = '';
+  if (!card) hint = '这张牌已不在手牌区';
+  else if (zone.reserve) result = discardCards(battle, [card.uid]);
+  else if (zone.cost) result = swapCard(battle, card.uid);
+  else if (point) result = deployHandCard(card, point);
+  else if (overHand) hint = '已取消部署，卡牌回到手牌';
+  else hint = '拖到战场部署，拖到后备区弃牌，拖到费用框换牌';
+
+  if (result?.ok) {
+    drag.ghost.remove();
+    drag.el.classList.remove('drag-source');
+    settle(() => result);
+    return;
+  }
+  if (result) updateHint(result.error);
+  else if (hint) updateHint(hint);
   returnDraggedCard(drag);
 }
 document.addEventListener('pointerup',event=>finishDrag(event));

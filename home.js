@@ -7,8 +7,6 @@ import {syncClock,trustedNow} from './clock.js';
 import {revealPage,playLoading} from './loading.js';
 
 const portrait = document.querySelector('#lobby-portrait');
-const operatorName = document.querySelector('#lobby-operator-name');
-const operatorRole = document.querySelector('#lobby-operator-role');
 const ticketBalance = document.querySelector('#lobby-ticket-balance');
 const workshopRate = document.querySelector('#lobby-workshop-rate');
 const operatorCount = document.querySelector('#lobby-operator-count');
@@ -25,14 +23,10 @@ function renderLobbyPortrait() {
   if (!operator) {
     portrait.src = 'character.svg';
     portrait.alt = '暂无干员立绘';
-    operatorName.textContent = '尚未获得干员';
-    operatorRole.textContent = '前往寻访结识第一位干员';
     return;
   }
   portrait.src = operatorPortrait(operator);
   portrait.alt = `${operator.name}的立绘`;
-  operatorName.textContent = operator.name;
-  operatorRole.textContent = operator.role + (operator.limited ? ' · 限定' : '');
 }
 
 await syncClock();

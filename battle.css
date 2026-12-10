@@ -141,10 +141,18 @@ body.battle-page{
 .reserve-thumb img{width:100%;height:100%;object-fit:cover;object-position:50% 14%;display:block}
 .reserve-meta{min-width:0;display:flex;flex-direction:column;gap:2px}
 .reserve-meta b{font-size:11px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.reserve-meta small{font-size:8px;color:var(--accent);letter-spacing:.4px;white-space:nowrap}
 .battle-page .reserve-panel.is-collapsed{bottom:auto;width:118px}
 .reserve-panel.is-collapsed .reserve-list{display:none}
 .reserve-panel.is-collapsed #reserve-toggle>span{transform:rotate(180deg)}
+/* 拖拽落点反馈：后备区 = 弃牌，费用框 = 换牌 */
+.reserve-panel.is-drop-ready,.battle-cost-panel.is-drop-ready{
+  border-color:var(--accent)!important;
+  box-shadow:var(--glass-shadow),0 0 0 2px rgba(219,244,156,.8),0 0 34px -6px rgba(219,244,156,.7)!important;
+}
+.reserve-panel.is-drop-blocked,.battle-cost-panel.is-drop-blocked{
+  border-color:#ff786c!important;
+  box-shadow:var(--glass-shadow),0 0 0 2px rgba(255,120,108,.75),0 0 30px -8px rgba(255,120,108,.6)!important;
+}
 
 /* ---------- 手牌区 ---------- */
 .battle-page .hand-bar{
@@ -163,9 +171,8 @@ body.battle-page{
 }
 #hand-toggle small{font-size:9px;font-weight:400;letter-spacing:0;color:var(--muted)}
 #hand-toggle>span{font-size:12px;transition:transform .2s ease}
-.hand-tools,.hand-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.hand-actions[hidden]{display:none}
-.hand-actions button,.hand-tools button,.hand-paging button{
+.hand-tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.hand-tools button,.hand-paging button{
   min-height:36px;padding:0 13px;border-radius:12px;cursor:pointer;
   font-size:11px;font-weight:600;letter-spacing:.4px;color:var(--ink);
   background:var(--glass-strong);border:1px solid var(--glass-stroke);
@@ -173,16 +180,8 @@ body.battle-page{
   box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
   transition:background .16s ease,border-color .16s ease,transform .16s ease;
 }
-.hand-actions button:hover,.hand-tools button:hover,.hand-paging button:hover{background:rgba(219,244,156,.16);border-color:rgba(219,244,156,.5)}
-.hand-actions button:active,.hand-tools button:active{transform:scale(.97)}
-#release-card{
-  color:var(--accent-ink);font-weight:700;
-  background:linear-gradient(180deg,#f1ffc5,#d5ef92);
-  border-color:rgba(255,255,255,.55);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 12px 24px -14px rgba(170,205,80,.9);
-}
-#release-card:hover{background:linear-gradient(180deg,#f7ffd8,#dcf59b);border-color:#fff}
-#open-prep{color:var(--accent)}
+.hand-tools button:hover,.hand-paging button:hover{background:rgba(219,244,156,.16);border-color:rgba(219,244,156,.5)}
+.hand-tools button:active{transform:scale(.97)}
 .hand-scroll{
   display:flex;align-items:flex-end;gap:12px;height:clamp(172px,24dvh,226px);
   padding:26px 8px 8px;overflow-x:auto;overflow-y:hidden;
@@ -241,7 +240,7 @@ body.battle-page{
 
 /* 折叠状态 */
 .battle-page.hand-folded .hand-bar{right:auto;width:210px}
-.battle-page.hand-folded .hand-actions,.battle-page.hand-folded .hand-tools{display:none}
+.battle-page.hand-folded .hand-tools{display:none}
 .battle-page.hand-folded .hand-scroll{position:relative;height:46px;overflow:hidden;width:210px;padding:0;background:none;pointer-events:none;perspective:none}
 .battle-page.hand-folded .hand-slot{
   position:absolute;left:calc(var(--i) * 18px);top:12px;width:72px;height:104px;
@@ -260,10 +259,8 @@ body.battle-page{
   transform-origin:top left;min-width:0;padding:0;margin:0;box-sizing:border-box;
 }
 .hand-slot.drag-card{transform:translate(-50%,-70%) rotate(5deg);opacity:.92}
-.fold-card .hand-card,.hand-card.returning-card{transform:none!important}
+.fold-card .hand-card{transform:none!important}
 .hand-transition #hand .hand-slot{visibility:hidden}
-.card-dragging #operator-inspector{opacity:.4}
-.card-dragging #operator-inspector *{pointer-events:none!important}
 
 /* ---------- 干员档案 ---------- */
 #operator-inspector{
@@ -464,7 +461,6 @@ button.unit-label{cursor:pointer}
   .battle-page .reserve-card{padding:4px;gap:5px;border-radius:10px}
   .battle-page .reserve-thumb{width:26px;height:37px}
   .battle-page .reserve-meta b{font-size:9px}
-  .battle-page .reserve-meta small{display:none}
   .battle-page .reserve-panel.is-collapsed{width:96px}
 
   .battle-page .hand-bar{
@@ -473,8 +469,8 @@ button.unit-label{cursor:pointer}
   .battle-page .hand-head{gap:5px}
   #hand-toggle{min-height:34px;padding:0 12px;font-size:11px}
   #hand-toggle small{font-size:8px}
-  .hand-actions,.hand-tools{gap:5px;justify-content:flex-start}
-  .hand-actions button,.hand-tools button{min-height:34px;padding:0 10px;font-size:10px}
+  .hand-tools{gap:5px;justify-content:flex-start}
+  .hand-tools button{min-height:34px;padding:0 10px;font-size:10px}
   .hand-scroll{height:170px;gap:10px;padding:24px 6px 6px}
   .hand-slot{width:88px;height:126px}
   .hand-slot.is-selected .hand-card{transform:rotateX(0) rotateY(0) translateY(-14px) scale(1.05)}
@@ -532,7 +528,7 @@ button.unit-label{cursor:pointer}
 @media(max-width:420px){
   .hand-scroll{height:158px;padding-top:22px}
   .hand-slot{width:82px;height:118px}
-  .hand-actions button,.hand-tools button{font-size:9px;padding:0 8px}
+  .hand-tools button{font-size:9px;padding:0 8px}
   .battlefield-status>span{padding:5px 8px;font-size:9px}
   .battlefield-status b{font-size:11px}
 }
@@ -555,7 +551,7 @@ button.unit-label{cursor:pointer}
   .hand-name{font-size:8px}
   .hand-stars{display:none}
   .deployment-cost{min-width:20px;height:20px;font-size:11px}
-  .hand-actions button,.hand-tools button{min-height:30px;font-size:9px;padding:0 8px}
+  .hand-tools button{min-height:30px;font-size:9px;padding:0 8px}
   #hand-toggle{min-height:30px}
   #operator-inspector{left:auto;right:10px;top:50px;bottom:10px;width:min(360px,52vw);max-height:none}
   .battle-prep{padding:6px}
@@ -570,7 +566,7 @@ button.unit-label{cursor:pointer}
 
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   .battle-page .game-topbar,.battlefield-status>span,.battle-cost-panel,.battle-page .reserve-panel,
-  .stage-hint,#hand-toggle,.hand-actions button,.hand-paging button,#operator-inspector,
+  .stage-hint,#hand-toggle,.hand-tools button,.hand-paging button,#operator-inspector,
   .prep-panel,.prep-quick button{background-color:rgba(11,25,26,.94)}
 }
 
