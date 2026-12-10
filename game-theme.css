@@ -176,3 +176,4 @@ dialog:not(#result-dialog):not(#cheat-dialog) {background:#203535;border:1px sol
   #history-dialog .history-pagination button {padding:6px 8px;font-size:10px}
   #history-dialog #history-page-status {font-size:9px}
 }
+.deployment-card:hover,.operator-preview:hover{background:#37504b;border-color:var(--lime)}

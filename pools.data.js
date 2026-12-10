@@ -71,6 +71,7 @@ export const poolData = [
     upNames: [],
     operatorNames: rosterData.map(x => x.name),
     banner: {
+      background: 'assets/gacha_pools/1.png',
       pill: '全域寻访 · 群星同轨',
       no: '共鸣档案 / 000',
       kicker: '全域 · 所有回响同时上线',
