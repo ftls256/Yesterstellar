@@ -110,8 +110,9 @@ dialog:not(#recruitment-dialog){box-sizing:border-box;max-height:calc(100dvh - 2
 .encounter-strip .operator-info h3{font-size:clamp(10px,1vw,14px);margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Workshop detail moves to a dialog so all five deployment slots stay in view. */
 #farm-view{height:100%;min-height:0;display:flex;flex-direction:column;gap:12px}
-#farm-view>.text-button{align-self:flex-start;margin:0;padding:0}
-#farm-view .workshop-hero{padding:12px 18px;min-height:0;flex:0 0 auto}
+#farm-view .workshop-hero{padding:12px 18px;min-height:0;flex:0 0 auto;display:flex;align-items:center;justify-content:center;text-align:center}
+#farm-view .workshop-hero>div:not(.resonator){width:100%;display:flex;justify-content:center}
+#farm-view .workshop-signal{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 #farm-view .workshop-hero h2,#farm-view .workshop-hero p,#farm-view .resonator{display:none}
 #farm-view .workshop-hero .eyebrow{display:none}
 #farm-view .economy-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:none;border:0;margin:0;flex:0 0 auto}

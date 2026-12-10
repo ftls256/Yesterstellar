@@ -67,9 +67,10 @@ export class PoolUI {
     const cards=art.map((item,index)=>{
       const portrait=operatorPortrait(item);
       const generic=portrait.endsWith('.svg')?' data-art="generic"':'';
-      const badge=pool.upNames.includes(item.name)?'UP':'六星';
+      const badge=pool.upNames.includes(item.name)?'UP':'';
+      const badgeMarkup=badge?`<span class="pair-badge">${badge}</span>`:'';
       return `<figure class="pair-card pair-${index%2}" style="--i:${index}"${generic}>
-        <div class="pair-frame"><img src="${portrait}" alt="${escape(item.name)}立绘"><span class="pair-badge">${badge}</span></div>
+        <div class="pair-frame"><img src="${portrait}" alt="${escape(item.name)}立绘">${badgeMarkup}</div>
         <figcaption><span class="pair-stars">★★★★★★</span><strong>${escape(item.name)}</strong><small>${escape(item.role)}</small></figcaption>
       </figure>`;
     }).join('');
