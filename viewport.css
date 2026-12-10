@@ -22,8 +22,8 @@ dialog:not(#recruitment-dialog){box-sizing:border-box;max-height:calc(100dvh - 2
 .upgrade-screen .upgrade-grid{display:grid;grid-template-columns:none;will-change:transform;grid-auto-flow:column;grid-template-rows:repeat(2,minmax(0,1fr));grid-auto-columns:var(--card-w,280px);gap:clamp(8px,1.1vw,16px);padding:6px;width:max-content;min-width:100%;height:100%;align-content:stretch;justify-content:start}
 .upgrade-screen .upgrade-grid.is-centered{justify-content:center}
 .upgrade-screen .upgrade-grid.is-empty{grid-auto-flow:row;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
-.upgrade-screen .upgrade-card{display:grid;grid-template-rows:minmax(0,1fr) auto auto;width:var(--card-w,280px);min-height:0;min-width:0;padding:0 0 8px;border-radius:10px;overflow:hidden;user-select:none;cursor:pointer}
-.upgrade-screen .upgrade-card img{width:100%;height:100%;min-height:0;object-fit:contain;pointer-events:none}
+.upgrade-screen .upgrade-card{display:grid;grid-template-rows:minmax(0,1fr) auto auto;width:var(--card-w,280px);min-height:0;min-width:0;padding:0 0 8px;border-radius:10px;overflow:visible;user-select:none;cursor:pointer}
+.upgrade-screen .upgrade-card img{width:100%;height:100%;min-height:0;object-fit:contain;pointer-events:none;border-radius:9px 9px 0 0}
 @media(min-width:701px){.upgrade-screen .upgrade-card img{object-fit:cover;object-position:center 18%}}
 .upgrade-screen .upgrade-card strong{font-size:clamp(10px,1.1vw,15px);margin:6px 26px 0 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .upgrade-screen .character-stars{font-size:clamp(8px,.9vw,11px);margin:6px 10px 0}
@@ -111,8 +111,8 @@ dialog:not(#recruitment-dialog){box-sizing:border-box;max-height:calc(100dvh - 2
 /* Workshop detail moves to a dialog so all five deployment slots stay in view. */
 #farm-view{height:100%;min-height:0;display:flex;flex-direction:column;gap:12px}
 #farm-view .workshop-hero{padding:12px 18px;min-height:0;flex:0 0 auto;display:flex;align-items:center;justify-content:center;text-align:center}
-#farm-view .workshop-hero>div:not(.resonator){width:100%;display:flex;justify-content:center}
-#farm-view .workshop-signal{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+#farm-view .workshop-hero>div:not(.resonator){width:100%;display:flex;align-items:center;justify-content:center}
+#farm-view .workshop-signal{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin:0;line-height:1}
 #farm-view .workshop-hero h2,#farm-view .workshop-hero p,#farm-view .resonator{display:none}
 #farm-view .workshop-hero .eyebrow{display:none}
 #farm-view .economy-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:none;border:0;margin:0;flex:0 0 auto}
