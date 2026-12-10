@@ -18,6 +18,11 @@ body.battle-page{
   overflow:hidden;
 }
 .battle-page button{font-family:var(--font);color:inherit}
+/* 固定比例画框：桌面铺满，移动端按固定宽高比居中，多余区域用边框填充。 */
+.battle-page .battle-frame{
+  position:relative;display:flex;flex-direction:column;
+  flex:1 1 auto;width:100%;height:100%;min-height:0;overflow:hidden;
+}
 
 /* ---------- 顶栏 ---------- */
 .battle-page .game-topbar{
@@ -425,6 +430,58 @@ button.unit-label{cursor:pointer}
 /* ---------- 窄屏 / 移动端 ---------- */
 @media(max-width:900px){
   .hand-paging{display:flex}
+
+  /* 固定比例画框：竖屏手机 9:19.5，宽竖屏/平板 3:4，横屏 16:9；比例不符的区域由画框边框填充。 */
+  html{background:radial-gradient(ellipse at 50% 50%,#0d1f1d 0%,#050c0c 72%) fixed}
+  body.battle-page{
+    display:flex;align-items:center;justify-content:center;
+    background:
+      radial-gradient(ellipse at 50% 50%,#122926 0%,#061010 68%,#030707 100%),
+      repeating-linear-gradient(90deg,rgba(219,244,156,.05) 0 1px,transparent 1px 18px);
+  }
+  body.battle-page .battle-frame{
+    flex:0 0 auto;
+    width:min(100vw,calc(100dvh * 9 / 19.5));
+    height:min(100dvh,calc(100vw * 19.5 / 9));
+    border:1px solid rgba(219,244,156,.38);
+    border-radius:20px;
+    box-shadow:
+      0 0 0 5px rgba(6,16,15,.92),
+      0 0 0 6px rgba(219,244,156,.2),
+      0 26px 70px -26px rgba(0,0,0,.9),
+      inset 0 0 70px rgba(0,0,0,.45);
+  }
+  body.battle-page .battle-frame::after{
+    content:"";position:absolute;inset:0;z-index:30;pointer-events:none;border-radius:19px;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);
+  }
+
+  /* 画框内的悬浮层全部改为相对画框定位，避免跑到边框外。 */
+  .battle-page .hand-bar{position:absolute}
+  .battle-page #operator-inspector{position:absolute}
+  .battle-page #battle-prep{position:absolute}
+
+  /* 提示改为紧凑小条，居中悬浮在手牌上方。 */
+  .battle-page .stage-hint{
+    position:absolute;left:50%!important;width:auto!important;
+    transform:translateX(-50%);
+    max-width:calc(100% - 20px);
+    font-size:10px;line-height:1.45;padding:6px 11px;border-radius:11px;
+    white-space:normal;
+  }
+}
+@media(max-width:900px) and (orientation:portrait) and (min-aspect-ratio:3/5){
+  body.battle-page .battle-frame{
+    width:min(100vw,calc(100dvh * 3 / 4));
+    height:min(100dvh,calc(100vw * 4 / 3));
+  }
+}
+@media(max-width:900px) and (orientation:landscape){
+  body.battle-page .battle-frame{
+    width:min(100vw,calc(100dvh * 16 / 9));
+    height:min(100dvh,calc(100vw * 9 / 16));
+    border-radius:16px;
+  }
 }
 @media(max-width:760px){
   .battle-page .game-topbar{min-height:52px;padding:6px 10px;gap:8px;flex-wrap:nowrap}
@@ -451,7 +508,7 @@ button.unit-label{cursor:pointer}
   .battle-cost-panel small{font-size:8px}
 
   .battle-page .reserve-panel{
-    left:8px;top:62px;bottom:auto;width:104px;max-height:min(38dvh,300px);
+    left:8px;top:62px;bottom:auto;width:104px;max-height:min(38%,300px);
     border-radius:15px;
   }
   .battle-page .reserve-panel>header{padding:6px}
@@ -480,7 +537,7 @@ button.unit-label{cursor:pointer}
   .hand-paging button{min-height:34px}
   .battle-page.hand-folded .hand-bar{width:190px}
   .battle-page.hand-folded .hand-scroll{width:190px}
-  .battle-page.hand-folded .reserve-panel{bottom:auto;max-height:min(38dvh,300px)}
+  .battle-page.hand-folded .reserve-panel{bottom:auto;max-height:min(38%,300px)}
 
   .battle-page .stage-hint{font-size:10px;padding:7px 10px;border-radius:11px}
 
@@ -508,7 +565,7 @@ button.unit-label{cursor:pointer}
   }
 
   .battle-prep{padding:8px}
-  .prep-panel{max-height:calc(100dvh - 16px);padding:16px;border-radius:20px;gap:10px}
+  .prep-panel{max-height:calc(100% - 16px);padding:16px;border-radius:20px;gap:10px}
   .prep-close{right:10px;top:10px;width:30px;height:30px;font-size:17px}
   .prep-head h2{font-size:22px;margin:5px 0 3px}
   .prep-head p{font-size:11px;line-height:1.6}
@@ -544,7 +601,7 @@ button.unit-label{cursor:pointer}
   .battle-cost-panel{width:60px;right:10px;bottom:calc(var(--hand-clearance,170px) + 10px);padding:6px}
   .battle-cost-panel b{font-size:24px}
   .battle-cost-panel>span,.battle-cost-panel small{font-size:8px}
-  .battle-page .reserve-panel{top:46px;max-height:min(46dvh,220px);width:96px}
+  .battle-page .reserve-panel{top:46px;max-height:min(46%,220px);width:96px}
   .battle-page .hand-bar{right:140px}
   .hand-scroll{height:132px;padding:18px 6px 4px;gap:8px}
   .hand-slot{width:66px;height:94px}
@@ -555,7 +612,7 @@ button.unit-label{cursor:pointer}
   #hand-toggle{min-height:30px}
   #operator-inspector{left:auto;right:10px;top:50px;bottom:10px;width:min(360px,52vw);max-height:none}
   .battle-prep{padding:6px}
-  .prep-panel{max-height:calc(100dvh - 12px);padding:12px;gap:8px;border-radius:16px}
+  .prep-panel{max-height:calc(100% - 12px);padding:12px;gap:8px;border-radius:16px}
   .prep-head h2{font-size:18px;margin:3px 0 2px}
   .prep-head p{display:none}
   .prep-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}

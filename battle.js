@@ -20,6 +20,7 @@ new ResizeObserver(() => {
 }).observe(topbar.element);
 
 const stage = document.querySelector('#battle-stage');
+const battleFrame = document.querySelector('.battle-frame');
 const canvas = document.querySelector('#battle-canvas');
 const stageHint = document.querySelector('#stage-hint');
 const stageLoading = document.querySelector('#stage-loading');
@@ -80,21 +81,23 @@ let foldCopies = [];
 function measureHandSpace() {
   if (document.body.classList.contains('hand-folded')) return;
   const bar = document.querySelector('.hand-bar').getBoundingClientRect();
-  document.body.style.setProperty('--hand-clearance', Math.ceil(innerHeight - bar.top + 8) + 'px');
+  const frame = battleFrame.getBoundingClientRect();
+  document.body.style.setProperty('--hand-clearance', Math.ceil(frame.bottom - bar.top + 8) + 'px');
 }
 function alignBattleOverlays() {
   const bar = document.querySelector('.hand-bar').getBoundingClientRect();
+  const frame = battleFrame.getBoundingClientRect();
   const folded = document.body.classList.contains('hand-folded');
   const padding = 10;
-  let left = Math.max(padding, Math.round(bar.left));
+  let left = Math.max(padding, Math.round(bar.left - frame.left));
   let width = Math.round(bar.width);
   if (folded) {
     left = padding;
-    width = Math.min(innerWidth - padding * 2, 420);
+    width = Math.min(frame.width - padding * 2, 420);
   }
   stageHint.style.left = left + 'px';
   stageHint.style.width = Math.max(0, width) + 'px';
-  stageHint.style.bottom = Math.max(10, Math.ceil(innerHeight - bar.top + 6)) + 'px';
+  stageHint.style.bottom = Math.max(10, Math.ceil(frame.bottom - bar.top + 6)) + 'px';
   stageHint.style.fontSize = '';
   // 档案面板的位置完全交给 CSS，避免窗口尺寸变化后残留内联尺寸。
   if (!previewDialog.hidden) {
@@ -184,7 +187,7 @@ function updateHint(message) {
   stageHint.classList.toggle('is-flash', !!message);
   stageHint.textContent = message || (battle.phase === 'overflow'
     ? '手牌超限：点击或拖到后备区选择弃置（还需 ' + Math.max(0,battle.hand.length-HAND_LIMIT-overflowSelection.size) + ' 张）'
-    : busy ? '战斗结算中…' : selectedIndex >= 0 ? '拖到战场任意位置部署；拖到后备区弃牌；拖到费用框换牌' : '拖动或点击手牌，部署到战场任意位置');
+    : busy ? '战斗结算中…' : selectedIndex >= 0 ? '拖到战场部署 · 后备区弃牌 · 费用框换牌' : '拖动/点击手牌部署 · 后备区弃牌 · 费用框换牌');
   if (message) hintTimer = setTimeout(() => updateHint(), 3500);
 }
 function renderHand() {
@@ -1121,7 +1124,8 @@ function clearDropHighlight() {
 }
 // 拖回手牌区或屏幕底部视为取消：卡牌回到手牌，不消耗费用也不打出。
 function inHandZone(x, y) {
-  if (y >= innerHeight - 72) return true;
+  const frame = battleFrame.getBoundingClientRect();
+  if (y >= frame.bottom - 72) return true;
   const bar = document.querySelector('.hand-bar').getBoundingClientRect();
   return x >= bar.left - 10 && x <= bar.right + 10 && y >= bar.top - 10 && y <= bar.bottom + 10;
 }
@@ -1157,7 +1161,7 @@ function finishDrag(event, cancelled = false) {
   else if (zone.cost) result = swapCard(battle, card.uid);
   else if (point) result = deployHandCard(card, point);
   else if (overHand) hint = '已取消部署，卡牌回到手牌';
-  else hint = '拖到战场部署，拖到后备区弃牌，拖到费用框换牌';
+  else hint = '拖到战场部署 · 后备区弃牌 · 费用框换牌';
 
   if (result?.ok) {
     drag.ghost.remove();
