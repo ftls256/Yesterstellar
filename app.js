@@ -9,6 +9,7 @@ import { installCheatPanel } from './cheat.js';
 import { syncClock, now as clockNow, trustedNow, isSynced } from './clock.js';
 import { revealPage } from './loading.js';
 import { avatarMarkup } from './player.js';
+import { flashReward } from './reward-flash.js';
 // 先与时间服务器对齐，再读取存档，避免本机时钟影响离线收益。
 await syncClock();
 const $ = selector => document.querySelector(selector);
@@ -177,6 +178,7 @@ function openReward() {
   again.textContent = `再次寻访 ${lastCount} 次`;
   $('#reward-back').textContent = exchange ? '返回商店' : '返回寻访';
   $('#reward-dialog').showModal();
+  flashReward();
 }
 
 function closeRecruitmentResults() {

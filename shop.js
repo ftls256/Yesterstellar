@@ -2,6 +2,7 @@ import {GameTopbar} from './topbar.js';
 import {playTone} from './audio.js';
 import {initialState} from './gacha.js';
 import {avatarMarkup} from './player.js';
+import {flashReward} from './reward-flash.js';
 import {restoreState, settleProduction} from './economy.js';
 import {EconomyUI} from './economy-ui.js';
 import {TokenExchangeUI} from './progression-ui.js';
@@ -53,6 +54,7 @@ function showContractReward(items) {
   document.querySelector('#reward-title').textContent = '本次寻访获得：';
   document.querySelector('#reward-back').textContent = '返回商店';
   document.querySelector('#reward-dialog').showModal();
+  flashReward();
 }
 const sequence = new RecruitmentSequence({
   onSound:highest=>playTone(highest,state.sound),
