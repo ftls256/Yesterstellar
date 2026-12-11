@@ -8,6 +8,7 @@ import { PoolUI } from './pool-ui.js';
 import { installCheatPanel } from './cheat.js';
 import { syncClock, now as clockNow, trustedNow, isSynced } from './clock.js';
 import { revealPage } from './loading.js';
+import { avatarMarkup } from './player.js';
 // 先与时间服务器对齐，再读取存档，避免本机时钟影响离线收益。
 await syncClock();
 const $ = selector => document.querySelector(selector);
@@ -125,37 +126,64 @@ function applyImportedState(payload) {
   renderHistory();
   if (!$('#farm-view').hidden) economyUI.renderFarm();
   pendingResults = null;
-  if ($('#result-dialog').open) $('#result-dialog').close();
+  closeRecruitmentResults();
   return { earned, offlineLabel: offlineMs >= 60000 ? formatDuration(offlineMs) : '' };
 }
+let resultOpenedAt = 0;
+let lastResults = [];
+let lastExchange = false;
+
 function showResults() {
   if (!pendingResults) return;
   const results = pendingResults;
   pendingResults = null;
   const highest = Math.max(...results.map(x=>x.stars));
   const single = results.length === 1;
-  const exchange = pendingSource === 'exchange';
-  $('#result-content').innerHTML = `<div class="result-heading">共鸣已接通<strong>${single?'初次聆听，新的回响':'十次寻访 · 共鸣档案'}</strong>本次获得 ${results.filter(x=>x.isNew).length} 名新干员</div>` + (single ? `<div class="single-result" style="--accent:${accent(results[0].stars)}"><div class="result-portrait"><img src="${operatorPortrait(results[0])}" alt="干员共鸣插画"></div><div>${results[0].isNew?'<div class="single-new">初次相遇</div>':''}<div class="stars">${stars(results[0].stars)}</div><h2>${results[0].name}</h2><p>${results[0].role}${results[0].limited?' · 限定干员':''}</p><p>「${results[0].quote || '新的回响，正从你的指尖开始。'}」</p></div></div>` : `<div class="result-grid">${results.map((x,i)=>`<article class="result-card portrait-${i%4}" style="--accent:${accent(x.stars)};--i:${i}">${x.isNew?'<span class="new-badge">初次相遇</span>':''}<img src="${operatorPortrait(x)}" alt="干员共鸣插画"><div class="result-name"><div class="stars">${stars(x.stars)}</div><h3>${x.name}</h3><div class="result-role">${x.role}${x.limited?' · 限定':''}</div></div></article>`).join('')}</div>`);
-  $('#again-btn').textContent = `再次寻访${single?'一次':'十次'} ↗`;
-  const rewards=results.reduce((sum,item)=>{if(item.reward)sum[item.reward.currency]+=item.reward.amount;return sum;},{ordinary:0,advanced:0});
-  if(rewards.ordinary||rewards.advanced){const notice=document.createElement('p');notice.className='converted-rewards';notice.textContent=`获得干员奖励：${[rewards.ordinary?`普通凭证 +${rewards.ordinary}`:'',rewards.advanced?`高级凭证 +${rewards.advanced}`:''].filter(Boolean).join(' · ')}`;$('#result-content').append(notice);}
-  const contracts=results.reduce((sum,item)=>sum+(item.contracts||0),0);
-  const duplicates=results.filter(item=>item.acquisitionNumber>=2);
-  if(duplicates.length){const notice=document.createElement('p');notice.className='converted-rewards';notice.textContent='获得角色信物：'+duplicates.map(item=>`${item.name} +1（可在卡牌提升中用于突破）`).join('；');$('#result-content').append(notice);}
-  if(contracts){const notice=document.createElement('p');notice.className='converted-rewards';notice.textContent=`本次限定寻访获得 ${contracts} 份寻访数据契约 · 300 份可兑换本池任意六星`;$('#result-content').append(notice);}
-  $('#again-btn').textContent += `（${economyUI.costText(drawCost(state,lastCount))}）`;
-  $('#again-btn').hidden = exchange;
-  $('#result-dialog .result-actions [data-close]').textContent = exchange ? '返回商店' : '返回寻访';
-  if(exchange){
-    const heading=$('#result-content .result-heading');
-    heading.replaceChildren();
-    const title=document.createElement('strong');title.textContent='兑换成功 · 新的回响';
-    heading.append('契约兑换已完成',title,'已消耗 300 份本池寻访数据契约');
-  }
-  $('#result-dialog').showModal();
+  lastResults = results;
+  lastExchange = pendingSource === 'exchange';
+  $('#result-content').innerHTML = single
+    ? `<div class="single-result" style="--accent:${accent(results[0].stars)}"><div class="result-portrait"><img src="${operatorPortrait(results[0])}" alt="干员共鸣插画"></div><div>${results[0].isNew?'<div class="single-new">初次相遇</div>':''}<div class="stars">${stars(results[0].stars)}</div><h2>${results[0].name}</h2><p>${results[0].role}${results[0].limited?' · 限定干员':''}</p><p>「${results[0].quote || '新的回响，正从你的指尖开始。'}」</p></div></div>`
+    : `<div class="result-grid">${results.map((x,i)=>`<article class="result-card portrait-${i%4}" style="--accent:${accent(x.stars)};--i:${i}">${x.isNew?'<span class="new-badge">初次相遇</span>':''}<img src="${operatorPortrait(x)}" alt="干员共鸣插画"><div class="result-name"><div class="stars">${stars(x.stars)}</div><h3>${x.name}</h3><div class="result-role">${x.role}${x.limited?' · 限定':''}</div></div></article>`).join('')}</div>`;
+  resultOpenedAt = performance.now();
+  if (!$('#result-dialog').open) $('#result-dialog').showModal();
   tone(highest);
   busy = false;
 }
+
+function openReward() {
+  if (!$('#result-dialog').open || $('#reward-dialog').open) return;
+  if (performance.now() - resultOpenedAt < 350) return;
+  const results = lastResults;
+  if (!results.length) return;
+  const exchange = lastExchange;
+  const sums = results.reduce((acc,item)=>{ if(item.reward) acc[item.reward.currency]=(acc[item.reward.currency]||0)+item.reward.amount; return acc; },{});
+  const contracts = results.reduce((sum,item)=>sum+(item.contracts||0),0);
+  const tokens = new Map();
+  for (const item of results) {
+    const count = Number(item.acquisitionNumber) || 0;
+    if (count >= 2) tokens.set(item.name,(tokens.get(item.name)||0)+1);
+  }
+  const parts = [];
+  for (const [name,count] of tokens) {
+    parts.push(`<figure class="reward-item reward-token"><span class="reward-thumb">${avatarMarkup(name)}<b>×${count}</b></span><figcaption>${name}</figcaption></figure>`);
+  }
+  for (const [key,label,glyph] of [['ordinary','普通凭证','◈'],['advanced','高级凭证','◆']]) {
+    if (sums[key]) parts.push(`<figure class="reward-item"><span class="reward-thumb reward-glyph">${glyph}<b>×${sums[key]}</b></span><figcaption>${label}</figcaption></figure>`);
+  }
+  if (contracts) parts.push(`<figure class="reward-item"><span class="reward-thumb reward-glyph">▣<b>×${contracts}</b></span><figcaption>寻访数据契约</figcaption></figure>`);
+  $('#reward-grid').innerHTML = parts.join('') || '<p class="reward-empty">本次没有额外奖励</p>';
+  const again = $('#reward-again');
+  again.hidden = exchange;
+  again.textContent = `再次寻访 ${lastCount} 次`;
+  $('#reward-back').textContent = exchange ? '返回商店' : '返回寻访';
+  $('#reward-dialog').showModal();
+}
+
+function closeRecruitmentResults() {
+  if ($('#reward-dialog').open) $('#reward-dialog').close();
+  if ($('#result-dialog').open) $('#result-dialog').close();
+}
+
 function startDraw(count) {
   if (busy) return;
   let results;
@@ -164,7 +192,7 @@ function startDraw(count) {
   busy = true;
   pendingSource = 'draw';
   lastCount = count;
-  if ($('#result-dialog').open) $('#result-dialog').close();
+  closeRecruitmentResults();
   save(); update();
   pendingResults = results;
   recruitment.start(results);
@@ -198,7 +226,10 @@ $('#history-next').addEventListener('click',()=>{
 });
 $('#rules-btn').addEventListener('click',()=>poolUI.openRules());
 $('#all-roster-btn').addEventListener('click',()=>economyUI.openPool());
-$('#again-btn').addEventListener('click',()=>startDraw(lastCount));
+$('#result-dialog').addEventListener('click', openReward);
+$('#result-dialog').addEventListener('cancel',event=>event.preventDefault());
+$('#reward-back').addEventListener('click', closeRecruitmentResults);
+$('#reward-again').addEventListener('click',()=>{ closeRecruitmentResults(); startDraw(lastCount); });
 $('#farm-help-open').addEventListener('click',()=>document.querySelector('#farm-help-dialog').showModal());
 poolUI.render();
 const lastSeen = state.lastLoginAt || state.farmUpdatedAt || clockNow();
@@ -211,7 +242,7 @@ cheatUI = installCheatPanel({ getState: () => state, save, update, onReset: () =
   state = initialState();
   pendingResults = null;
   save(); poolUI.render(); renderHistory(); update();
-  if ($('#result-dialog').open) $('#result-dialog').close();
+  closeRecruitmentResults();
 }, replaceState: applyImportedState });
 if(!isSynced())toast('无法校验服务器时间，离线收益会在下次联网时结算');
 else if(showBackfill)toast(`历史奖励已补发：普通凭证 +${state.rewardBackfill.ordinary}，高级凭证 +${state.rewardBackfill.advanced}${offlineJade?`；工坊产出 ${offlineJade} 合成玉`:''}`);

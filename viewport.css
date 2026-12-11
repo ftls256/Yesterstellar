@@ -380,3 +380,69 @@ body{
 @media(orientation:landscape) and (max-height:500px){
   .pool-arrow{width:36px;height:48px;font-size:24px}
 }
+/* ===== 寻访结算：全屏、无按钮、点击进入奖励界面 ===== */
+#result-dialog.result-fullscreen{
+  position:fixed;inset:0;width:100vw;height:100dvh;
+  max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;
+  background:#0a1514f5;color:#e7efdc;overflow:hidden;
+}
+#result-dialog.result-fullscreen::backdrop{background:#040b0ad9;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#result-dialog.result-fullscreen[open]{display:block}
+#result-dialog.result-fullscreen #result-content{
+  width:100%;height:100%;display:grid;place-items:center;
+  padding:clamp(14px,3.2vh,42px) clamp(14px,3vw,56px);
+  overflow:hidden;cursor:pointer;
+}
+#result-dialog.result-fullscreen .result-grid{
+  width:min(100%,1720px);grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(10px,1.4vw,22px);
+}
+#result-dialog.result-fullscreen .result-card img{height:clamp(126px,30vh,300px)}
+#result-dialog.result-fullscreen .result-card h3{font-size:clamp(12px,1.1vw,17px);min-height:0}
+#result-dialog.result-fullscreen .result-card .result-role{font-size:clamp(8px,.85vw,11px)}
+#result-dialog.result-fullscreen .single-result{
+  width:min(100%,1180px);max-height:92vh;min-height:0;overflow:hidden;
+  background:rgba(36,54,54,.86);border:1px solid #465e55;border-radius:18px;
+}
+#result-dialog.result-fullscreen .single-result .result-portrait{height:min(74vh,640px)}
+#result-dialog.result-fullscreen .single-result img{height:100%;object-fit:contain}
+#result-dialog.result-fullscreen .single-result h2{font-size:clamp(22px,2.6vw,34px);margin:14px 0}
+#result-dialog.result-fullscreen .single-result p{font-size:clamp(11px,1vw,14px);line-height:1.9;color:#c7d4c8}
+@media(max-width:900px){
+  #result-dialog.result-fullscreen .result-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+  #result-dialog.result-fullscreen .result-card img{height:clamp(74px,15vh,140px)}
+  #result-dialog.result-fullscreen .result-card h3{font-size:9px}
+  #result-dialog.result-fullscreen .result-card .result-role{display:none}
+  #result-dialog.result-fullscreen .result-name{padding:0 6px 10px;margin-top:-22px}
+  #result-dialog.result-fullscreen .single-result{grid-template-columns:1fr;max-height:94vh}
+  #result-dialog.result-fullscreen .single-result .result-portrait{height:min(46vh,340px)}
+}
+
+/* ===== 寻访奖励弹窗 ===== */
+#reward-dialog{
+  width:min(660px,94vw);max-height:88dvh;padding:clamp(18px,3vw,28px);
+  border:1px solid #718677;border-radius:20px;background:#162826;color:#edf1df;
+  box-shadow:0 30px 90px #0009;overflow:auto;
+}
+#reward-dialog::backdrop{background:rgba(4,10,9,.78);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#reward-dialog h2{margin:0 0 18px;font-size:clamp(18px,2.4vw,24px);letter-spacing:.05em;color:#eaf3da}
+.reward-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:14px 12px}
+.reward-item{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;margin:0}
+.reward-thumb{
+  position:relative;display:grid;place-items:center;width:74px;height:74px;border-radius:14px;
+  background:#203535;border:1px solid #526c5f;overflow:hidden;
+}
+.reward-token .reward-thumb{padding:2px}
+.reward-thumb .user-avatar{width:68px;height:68px;border-radius:11px;border:0}
+.reward-thumb b{
+  position:absolute;right:3px;bottom:3px;padding:1px 6px;border-radius:8px;
+  background:rgba(9,22,21,.86);color:#dbf49c;font-size:11px;font-weight:700;letter-spacing:0;
+}
+.reward-glyph{font-size:32px;line-height:1;color:#dbf49c;background:#1b3330}
+.reward-item figcaption{font-size:11px;line-height:1.45;color:#c7d4c8;text-align:center;word-break:break-word}
+.reward-empty{margin:4px 0 0;color:#9fb3a6;font-size:13px}
+#reward-dialog .reward-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:22px;flex-wrap:wrap}
+#reward-dialog .reward-actions button{border-radius:6px;padding:10px 16px;font:inherit;font-size:12px;cursor:pointer}
+#reward-back{background:#243636;color:#dbe7cf;border:1px solid #718677}
+#reward-back:hover{background:#304943}
+#reward-again{background:#dbf49c;color:#162622;border:1px solid #dbf49c;font-weight:700}
+#reward-again:hover{background:#ecffb5}
