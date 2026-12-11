@@ -4,12 +4,17 @@ export class GameTopbar {
   constructor({getState}) {
     this.getState = getState;
     this.home = document.documentElement.dataset.page === 'home';
+    this.isRecruitment = document.body.classList.contains('recruitment-page');
+    this.isShop = document.body.classList.contains('shop-page');
     this.element = document.createElement('header');
     this.element.className = 'topbar game-topbar';
     this.element.setAttribute('aria-label','游戏顶栏');
-    this.element.innerHTML = `<a class="return-home" href="./#menu">← 返回主界面</a><div class="top-actions"><a class="resource resource-link" href="shop.html" title="前往凭证商店"><span class="ticket-icon" aria-hidden="true"></span><span class="resource-name">寻访凭证</span><b id="ticket-balance">0</b><span class="resource-plus" aria-hidden="true">+</span></a><a class="resource source resource-link" href="recruitment.html#farm" title="前往共鸣工坊"><span>◇</span><span class="resource-name">合成玉</span><b id="jade-balance">0</b><span class="resource-plus" aria-hidden="true">+</span></a><a class="resource resource-link" href="shop.html" title="前往凭证商店 · 普通凭证"><span class="currency-icon ordinary" aria-hidden="true">▱</span><span class="resource-name">普通凭证</span><b id="top-ordinary">0</b><span class="resource-plus" aria-hidden="true">+</span></a><a class="resource resource-link" href="shop.html" title="前往凭证商店 · 高级凭证"><span class="currency-icon advanced" aria-hidden="true">▱</span><span class="resource-name">高级凭证</span><b id="top-advanced">0</b><span class="resource-plus" aria-hidden="true">+</span></a><a class="resource resource-link" href="shop.html" title="前往凭证商店 · 寻访数据契约"><span class="currency-icon contract" aria-hidden="true">▣</span><span class="resource-name">寻访数据契约</span><b id="top-contracts">0</b><span class="resource-plus" aria-hidden="true">+</span></a></div>`;
-    if (!document.body.classList.contains('recruitment-page')) {
-      this.element.querySelector('.ticket-icon')?.closest('.resource')?.remove();
+    this.element.innerHTML = `<a class="return-home" href="./#menu">← 返回主界面</a><div class="top-actions"><a class="resource resource-link" href="shop.html" title="前往凭证商店 · 普通凭证"><span class="currency-icon ordinary" aria-hidden="true">▱</span><span class="resource-name">普通凭证</span><b id="top-ordinary">0</b><span class="resource-plus" aria-hidden="true">+</span></a><a class="resource resource-link" href="shop.html" title="前往凭证商店 · 高级凭证"><span class="currency-icon advanced" aria-hidden="true">▱</span><span class="resource-name">高级凭证</span><b id="top-advanced">0</b><span class="resource-plus" aria-hidden="true">+</span></a><a class="resource resource-link" href="shop.html" title="前往凭证商店 · 寻访数据契约"><span class="currency-icon contract" aria-hidden="true">▣</span><span class="resource-name">寻访数据契约</span><b id="top-contracts">0</b><span class="resource-plus" aria-hidden="true">+</span></a><a class="resource resource-link" href="shop.html" title="前往凭证商店"><span class="ticket-icon" aria-hidden="true"></span><span class="resource-name">寻访凭证</span><b id="ticket-balance">0</b><span class="resource-plus" aria-hidden="true">+</span></a><a class="resource source resource-link" href="recruitment.html#farm" title="前往共鸣工坊"><span>◇</span><span class="resource-name">合成玉</span><b id="jade-balance">0</b><span class="resource-plus" aria-hidden="true">+</span></a></div>`;
+    if (!this.isRecruitment) this.element.querySelector('#ticket-balance')?.closest('.resource')?.remove();
+    if (!this.isShop) {
+      for (const id of ['top-ordinary','top-advanced','top-contracts']) {
+        this.element.querySelector(`#${id}`)?.closest('.resource')?.remove();
+      }
     }
     const previous = document.querySelector('.topbar');
     if (previous) previous.replaceWith(this.element);
