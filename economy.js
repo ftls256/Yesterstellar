@@ -161,7 +161,7 @@ export const shopOffers = [
 ];
 export function purchase(state, id, quantity = 1) {
   const offer = shopOffers.find(x=>x.id===id);
-  if (!offer || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) throw new Error('兑换数量无效');
+  if (!offer || !Number.isInteger(quantity) || quantity < 1) throw new Error('兑换数量无效');
   const cost = offer.cost * quantity;
   if (state[offer.currency] < cost) throw new Error(`${offer.label}不足`);
   state[offer.currency] -= cost; state.tickets += quantity;

@@ -83,7 +83,7 @@ test('shop deducts only the selected currency and rejects invalid or unaffordabl
   purchase(state,'advanced');assert.equal(state.advanced,0);assert.equal(state.tickets,31);
   const snapshot=JSON.stringify(state);
   assert.throws(()=>purchase(state,'advanced'));assert.equal(JSON.stringify(state),snapshot);
-  for(const count of [0,-1,1.5,11])assert.throws(()=>purchase(state,'ordinary',count));
+  for(const count of [0,-1,1.5])assert.throws(()=>purchase(state,'ordinary',count));
 });
 test('each rarity has a clear production advantage even over the lower rarity with maximum collaboration',()=>{
   assert.equal(productionRate('棍木'),101);

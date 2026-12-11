@@ -29,10 +29,15 @@ export class EconomyUI {
     $('#shop-offers')?.addEventListener('click',event=>{
       const exchange = event.target.closest('[data-exchange]');
       if(exchange){this.openExchange(Number(exchange.dataset.exchange));return;}
-      const button = event.target.closest('[data-buy]'); if(!button)return;
-      try { purchase(this.getState(),button.dataset.buy,Number(button.dataset.quantity)); this.save(); this.update(); this.renderShop(); this.toast(`已兑换 ${button.dataset.quantity} 张寻访凭证`); }
-      catch(error){this.toast(error.message);}
+      const button = event.target.closest('[data-purchase]');
+      if(button) this.openPurchase(button.dataset.purchase);
     });
+    $('#purchase-dialog')?.addEventListener('close',()=>{this.purchase=null;});
+    $('#purchase-min')?.addEventListener('click',()=>this.setQuantity(1));
+    $('#purchase-max')?.addEventListener('click',()=>this.setQuantity(this.purchaseMax()));
+    $('#purchase-dec')?.addEventListener('click',()=>this.setQuantity(this.quantity-1));
+    $('#purchase-inc')?.addEventListener('click',()=>this.setQuantity(this.quantity+1));
+    $('#purchase-confirm')?.addEventListener('click',()=>this.confirmPurchase());
     $('#confirm-exchange-btn')?.addEventListener('click',()=>{
       if(!this.exchangeName)return;
       try {
@@ -108,10 +113,65 @@ export class EconomyUI {
       note.classList.toggle('is-active',details.bonus>0);
     });
   }
+  openPurchase(id) {
+    const offer = shopOffers.find(x=>x.id===id);
+    if(!offer) return;
+    this.purchase = offer;
+    this.quantity = 1;
+    $('#purchase-title').textContent = '寻访凭证';
+    $('#purchase-desc').textContent = `${offer.label} · 每张 ${offer.cost.toLocaleString('zh-CN')}`;
+    $('#purchase-art').innerHTML = `<span class="purchase-ticket ${offer.currency}" aria-hidden="true"></span>`;
+    this.renderPurchase();
+    $('#purchase-dialog').showModal();
+  }
+  purchaseMax() {
+    const offer = this.purchase;
+    if(!offer) return 1;
+    const balance = this.getState()[offer.currency] || 0;
+    return Math.max(1, Math.floor(balance / offer.cost));
+  }
+  setQuantity(value) {
+    if(!this.purchase) return;
+    const next = Math.max(1, Math.min(this.purchaseMax(), Math.floor(value) || 1));
+    if(next === this.quantity) return;
+    this.quantity = next;
+    this.renderPurchase();
+  }
+  renderPurchase() {
+    const offer = this.purchase;
+    if(!offer) return;
+    const balance = this.getState()[offer.currency] || 0;
+    const max = this.purchaseMax();
+    const qty = this.quantity;
+    const total = offer.cost * qty;
+    const cannotAffordOne = balance < offer.cost;
+    const noMore = qty >= max || cannotAffordOne;
+    $('#purchase-count').textContent = qty;
+    $('#purchase-total').innerHTML = `<span class="currency-icon ${offer.currency}" aria-hidden="true">▱</span><b>${total.toLocaleString('zh-CN')}</b>`;
+    $('#purchase-dec').disabled = qty <= 1 || cannotAffordOne;
+    $('#purchase-min').disabled = qty <= 1 || cannotAffordOne;
+    $('#purchase-inc').disabled = noMore;
+    $('#purchase-max').disabled = noMore;
+    $('#purchase-error').hidden = true;
+  }
+  confirmPurchase() {
+    const offer = this.purchase;
+    if(!offer) return;
+    const total = offer.cost * this.quantity;
+    const balance = this.getState()[offer.currency] || 0;
+    if(balance < total) { $('#purchase-error').hidden = false; return; }
+    try {
+      purchase(this.getState(), offer.id, this.quantity);
+      const count = this.quantity;
+      this.save(); this.update(); this.renderShop();
+      $('#purchase-dialog').close();
+      this.toast(`已兑换 ${count} 张寻访凭证`);
+    } catch(error) { this.toast(error.message); }
+  }
   renderShop() {
     const state=this.getState();this.updateBalances();
     for (const currency of ['ordinary','advanced']) {
-      $(`#${currency}-offers`).innerHTML = shopOffers.filter(offer=>offer.currency===currency).map(offer=>`<article class="shop-card ${offer.id}"><span class="eyebrow">${offer.label}兑换</span><div class="shop-ticket" aria-hidden="true"><span class="shop-ticket-glyph" aria-hidden="true"></span><span class="shop-ticket-count">×1</span></div><h3>寻访凭证 <small>× 1</small></h3><p>把一次机会，握在手里</p><strong>${offer.cost}<small> ${offer.label}</small></strong><div class="shop-buy-actions"><button class="solid-button" data-buy="${offer.id}" data-quantity="1" ${state[offer.currency]<offer.cost?'disabled':''}>兑换 1 张</button><button data-buy="${offer.id}" data-quantity="10" ${state[offer.currency]<offer.cost*10?'disabled':''}>兑换 10 张 · ${offer.cost*10} 凭证</button></div></article>`).join('');
+      $(`#${currency}-offers`).innerHTML = shopOffers.filter(offer=>offer.currency===currency).map(offer=>`<article class="shop-card ${offer.id}"><span class="eyebrow">${offer.label}兑换</span><div class="shop-ticket" aria-hidden="true"><span class="shop-ticket-glyph" aria-hidden="true"></span><span class="shop-ticket-count">×1</span></div><h3>寻访凭证</h3><p>把一次机会，握在手里</p><button class="shop-buy" type="button" data-purchase="${offer.id}"><span class="currency-icon ${offer.currency}" aria-hidden="true">▱</span><b>${offer.cost}</b></button></article>`).join('');
     }
     $('#contract-offers').innerHTML=poolOperators().filter(x=>x.stars===6).map(item=>`<article class="contract-operator">${this.operatorCard(item,roster.indexOf(item))}<div class="contract-exchange-footer"><span>300 <small>寻访数据契约</small></span><button class="solid-button" data-exchange="${roster.indexOf(item)}" ${poolProgress(state).contracts<300?'disabled':''}>兑换干员</button></div></article>`).join('');
   }
