@@ -82,6 +82,7 @@ cheatUI = installCheatPanel({getState:()=>state, save, update, replaceState:payl
   document.querySelectorAll('dialog[open]').forEach(dialog=>{if(dialog.id!=='cheat-dialog')dialog.close();});
 }});
 document.querySelector('#reward-back').addEventListener('click',()=>document.querySelector('#reward-dialog').close());
+document.querySelector('#reward-dialog').addEventListener('cancel',event=>{event.preventDefault();document.querySelector('#reward-dialog').close();});
 document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>button.closest('dialog').close()));
 window.addEventListener('storage',event=>{
   if (event.key !== SAVE_KEY) return;

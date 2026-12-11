@@ -230,6 +230,7 @@ $('#all-roster-btn').addEventListener('click',()=>economyUI.openPool());
 $('#result-dialog').addEventListener('click', openReward);
 $('#result-dialog').addEventListener('cancel',event=>event.preventDefault());
 $('#reward-back').addEventListener('click', closeRecruitmentResults);
+$('#reward-dialog').addEventListener('cancel',event=>{event.preventDefault();closeRecruitmentResults();});
 $('#reward-again').addEventListener('click',()=>{ closeRecruitmentResults(); startDraw(lastCount); });
 $('#farm-help-open').addEventListener('click',()=>document.querySelector('#farm-help-dialog').showModal());
 poolUI.render();

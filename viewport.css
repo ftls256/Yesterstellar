@@ -754,4 +754,7 @@ input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:tex
 .purchase-error[hidden]{display:block!important;visibility:hidden}
 
 /* 奖励严格按 DOM 顺序逐个出现（不区分类型） */
-#reward-dialog[open] .reward-item{animation:reward-unveil .3s ease-out both;animation-delay:calc(var(--i,0) * 260ms)!important}
+#reward-dialog[open] .reward-item{animation:reward-unveil .15s ease-out both;animation-delay:calc(var(--i,0) * 130ms)!important}
+
+/* 商品名称下移，与底部购买按钮形成上下镜像 */
+#purchase-title{margin-top:32px}
