@@ -477,3 +477,25 @@ body{
 /* 寻访凭证图标：正向票券形状（CSS 绘制，避免字体符号倾斜） */
 .ticket-icon,.shop-ticket-glyph{display:inline-block;position:relative;width:1.12em;height:.74em;border:.09em solid currentColor;border-radius:.12em;vertical-align:-.04em}
 .ticket-icon::before,.shop-ticket-glyph::before{content:"";position:absolute;top:-14%;bottom:-14%;left:50%;width:.09em;background:currentColor;transform:translateX(-50%);opacity:.45}
+
+/* 顶栏三种货币的图标与数量 */
+.currency-icon{font-size:15px;line-height:1;color:#dbf49c}
+.currency-icon.ordinary{color:#a9bb63}
+.currency-icon.advanced{color:#c3a86b}
+.currency-icon.contract{color:#dbf49c}
+
+/* 商店部门余额左侧货币图标 */
+.balance-icon{font-size:17px;line-height:1;margin-right:2px;color:#dbf49c}
+.balance-icon.ordinary{color:#a9bb63}
+.balance-icon.advanced{color:#c3a86b}
+.balance-icon.contract{color:#dbf49c}
+
+/* 商店寻访凭证统一使用顶栏寻访凭证颜色 */
+.shop-catalog .shop-ticket,.shop-catalog .advanced .shop-ticket{color:#edf1df}
+
+@media(max-width:700px){
+  .game-topbar .top-actions{min-width:0;overflow-x:auto;overflow-y:hidden;justify-content:flex-start;flex-wrap:nowrap;scrollbar-width:none}
+  .game-topbar .top-actions::-webkit-scrollbar{display:none}
+  .game-topbar .resource{flex:0 0 auto}
+  .currency-icon{font-size:13px}
+}
