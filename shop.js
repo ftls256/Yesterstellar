@@ -1,7 +1,7 @@
-import {enableHorizontalDrag} from './horizontal-drag.js';
 import {GameTopbar} from './topbar.js';
 import {playTone} from './audio.js';
-import {initialState, operatorPortrait} from './gacha.js';
+import {initialState} from './gacha.js';
+import {avatarMarkup} from './player.js';
 import {restoreState, settleProduction} from './economy.js';
 import {EconomyUI} from './economy-ui.js';
 import {TokenExchangeUI} from './progression-ui.js';
@@ -16,7 +16,7 @@ await syncClock();
 const SAVE_KEY = 'gachamu-v1';
 let state = initialState();
 let busy = false;
-let acquired;
+let acquired = [];
 let cheatUI;
 function load() {
   try { state = restoreState(JSON.parse(localStorage.getItem(SAVE_KEY)), trustedNow() ?? 0); }
@@ -37,26 +37,38 @@ function save() {
 function update() { topbar.update(); economyUI.updateBalances(); cheatUI?.refresh(); }
 load();
 const topbar = new GameTopbar({getState:()=>state});
+function showContractReward(items) {
+  const tokens = new Map();
+  for (const item of items) {
+    const count = Number(item.acquisitionNumber) || 0;
+    if (count >= 2) tokens.set(item.name,(tokens.get(item.name)||0)+1);
+  }
+  const sums = items.reduce((acc,item)=>{ if(item.reward) acc[item.reward.currency]=(acc[item.reward.currency]||0)+item.reward.amount; return acc; },{});
+  const parts = [];
+  for (const [name,count] of tokens) parts.push(`<figure class="reward-item reward-token"><span class="reward-thumb">${avatarMarkup(name)}<b>×${count}</b></span><figcaption>${name}</figcaption></figure>`);
+  for (const [key,label,glyph] of [['ordinary','普通凭证','▱'],['advanced','高级凭证','▱']]) {
+    if (sums[key]) parts.push(`<figure class="reward-item"><span class="reward-thumb reward-ticket${key==='advanced'?' advanced':''}">${glyph}<b>×${sums[key]}</b></span><figcaption>${label}</figcaption></figure>`);
+  }
+  document.querySelector('#reward-grid').innerHTML = parts.join('') || '<p class="reward-empty">本次没有额外奖励</p>';
+  document.querySelector('#reward-title').textContent = '本次寻访获得：';
+  document.querySelector('#reward-back').textContent = '返回商店';
+  document.querySelector('#reward-dialog').showModal();
+}
 const sequence = new RecruitmentSequence({
   onSound:highest=>playTone(highest,state.sound),
-  onFinish:()=>{
-    const item = acquired;
-    document.querySelector('#result-content').innerHTML = `<div class="result-heading">契约兑换已完成<strong>兑换成功 · 新的回响</strong>已消耗 300 份本池寻访数据契约</div><div class="single-result"><div class="result-portrait"><img src="${operatorPortrait(item)}" alt="${item.name}"></div><div><div class="stars">${'★'.repeat(item.stars)}</div><h2>${item.name}</h2><p>${item.role}</p><p>获得奖励 · ${item.reward.amount} 张${item.reward.currency==='ordinary'?'普通':'高级'}凭证</p></div></div>`;
-    document.querySelector('#result-dialog').showModal();
-    busy = false;
-  },
+  onFinish:()=>{ showContractReward(acquired); busy=false; },
 });
-const economyUI = new EconomyUI({getState:()=>state, save, update, toast, onExchange:item=>{
+const economyUI = new EconomyUI({getState:()=>state, save, update, toast, onExchange:items=>{
+  const list = Array.isArray(items) ? items : [items];
   busy = true;
-  acquired = item;
+  acquired = list;
   tokens.renderExchange();
-  sequence.start([item],{revealOnly:true,source:'exchange'});
+  sequence.start(list,{revealOnly:true,source:'exchange'});
 }});
 const tokens = new TokenExchangeUI({getState:()=>state, save, update, toast});
 function render() { topbar.update(); economyUI.renderShop(); tokens.renderExchange(); }
 render();
 if (!isSynced()) toast('无法校验服务器时间，离线收益会在联网后结算');
-enableHorizontalDrag(document.querySelector('#contract-offers'));
 save();
 // 商店侧栏、商品卡片与底栏位置都排好后，再收起加载遮罩。
 revealPage();
@@ -69,6 +81,7 @@ cheatUI = installCheatPanel({getState:()=>state, save, update, replaceState:payl
   save(); update(); render();
   document.querySelectorAll('dialog[open]').forEach(dialog=>{if(dialog.id!=='cheat-dialog')dialog.close();});
 }});
+document.querySelector('#reward-back').addEventListener('click',()=>document.querySelector('#reward-dialog').close());
 document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>button.closest('dialog').close()));
 window.addEventListener('storage',event=>{
   if (event.key !== SAVE_KEY) return;

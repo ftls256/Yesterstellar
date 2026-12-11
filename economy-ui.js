@@ -1,6 +1,6 @@
 import { roster, CURRENT_POOL, activePool, poolOperators, poolProgress, operatorPortrait } from './gacha.js';
 import { enablePanning } from './panning.js';
-import { productionRate, productionDetails, collaborations, totalRate, deploy, purchase, shopOffers, drawCost, exchangeSixStar } from './economy.js';
+import { productionRate, productionDetails, collaborations, totalRate, deploy, purchase, shopOffers, drawCost, exchangeSixStar, exchangeSixStarBatch } from './economy.js';
 import { tokenCount } from './progression.js';
 
 const $ = selector => document.querySelector(selector);
@@ -180,14 +180,18 @@ export class EconomyUI {
     if(this.purchaseBalance() < total) { $('#purchase-error').hidden = false; return; }
     try {
       if(deal.kind === 'operator') {
-        exchangeSixStar(this.getState(), deal.item.name, undefined, undefined, this.quantity);
-      } else {
-        purchase(this.getState(), deal.offer.id, this.quantity);
+        const count = this.quantity;
+        const acquired = exchangeSixStarBatch(this.getState(), deal.item.name, undefined, undefined, count);
+        this.save(); this.update(); this.renderShop();
+        $('#purchase-dialog').close();
+        this.onExchange?.(acquired);
+        return;
       }
+      purchase(this.getState(), deal.offer.id, this.quantity);
       const count = this.quantity;
       this.save(); this.update(); this.renderShop();
       $('#purchase-dialog').close();
-      this.toast(deal.kind === 'operator' ? `已兑换 ${count} 名${deal.item.name}` : `已兑换 ${count} 张寻访凭证`);
+      this.toast(`已兑换 ${count} 张寻访凭证`);
     } catch(error) { this.toast(error.message); }
   }
   renderShop() {
