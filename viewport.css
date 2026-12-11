@@ -454,7 +454,8 @@ body{
 /* 商店寻访凭证图标：与顶栏一致的 ▱，右上角标注 ×1 */
 .shop-catalog .shop-ticket{position:relative;display:inline-grid;place-items:center;margin:4px 0 6px;font-size:clamp(44px,8dvh,72px);line-height:1;color:#a9bb63}
 .shop-catalog .advanced .shop-ticket{color:#c3a86b}
-.shop-catalog .shop-ticket-count{position:absolute;top:-4px;right:-18px;padding:1px 6px;border-radius:8px;background:#122322;border:1px solid #526c5f;color:#dbe7cf;font-size:11px;font-weight:700;line-height:1.4;letter-spacing:0}
+.shop-ticket-art{position:relative;display:inline-grid;place-items:center}
+.shop-ticket-art .shop-ticket-count{position:absolute;top:-.03em;right:-.09em;padding:.007em .04em;border:.007em solid #526c5f;border-radius:.055em;background:#122322;color:#dbe7cf;font-size:.073em;font-weight:700;line-height:1.4;letter-spacing:0;transform:none}
 @media(max-width:700px){.shop-catalog .shop-card .shop-ticket{font-size:46px}}
 
 /* 奖励弹窗凭证图标沿用商店的 ▱ */
@@ -521,10 +522,7 @@ body{
 #purchase-dialog::backdrop{background:rgba(4,10,9,.78);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .purchase-panel{position:relative;display:grid;grid-template-columns:1.05fr 1fr;min-height:340px}
 .purchase-art{display:grid;place-items:center;padding:26px;background:radial-gradient(ellipse at 45% 40%,#2f4a44,#101f1e 78%);border-right:1px solid #465e55}
-.purchase-ticket{position:relative;display:block;width:clamp(140px,22vw,210px);height:clamp(94px,14.5vw,140px);border:7px solid currentColor;border-radius:14px;color:#edf1df}
-.purchase-ticket::before{content:'';position:absolute;top:-12%;bottom:-12%;left:50%;width:7px;background:currentColor;transform:translateX(-50%);opacity:.4}
-.purchase-ticket.ordinary{color:#a9bb63}
-.purchase-ticket.advanced{color:#c3a86b}
+.purchase-art .shop-ticket{display:grid;place-items:center;position:relative;width:100%;height:100%;margin:0;font-size:clamp(150px,20vw,230px);line-height:1;color:#edf1df;transform:none}
 .purchase-info{display:flex;flex-direction:column;gap:14px;padding:clamp(18px,3vw,28px)}
 .purchase-info h2{margin:0;font-size:clamp(20px,2.4vw,26px);color:#eaf3da}
 .purchase-info #purchase-desc{margin:0;font-size:12px;color:#9fb3a6}
@@ -540,3 +538,13 @@ body{
 #purchase-confirm{margin-top:auto;width:100%;padding:12px;border-radius:8px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .purchase-close{position:absolute;top:10px;right:12px;z-index:2}
 @media(max-width:640px){.purchase-panel{grid-template-columns:1fr}.purchase-art{border-right:0;border-bottom:1px solid #465e55;padding:18px}.purchase-ticket{width:140px;height:94px;border-width:6px}}
+
+/* 商店卡片：名称置顶，图标占满中部 */
+.shop-catalog .shop-card{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;padding:14px;text-align:center}
+.shop-catalog .shop-card h3{order:1;flex:0 0 auto;margin:0;font-size:clamp(16px,1.8vw,23px);text-align:center}
+.shop-catalog .shop-card .shop-ticket{order:2;flex:1 1 auto;width:100%;min-height:0;display:flex;align-items:center;justify-content:center;margin:0;font-size:clamp(96px,12vw,150px);line-height:1;transform:none}
+.shop-catalog .shop-card .shop-buy{order:3;flex:0 0 auto;margin-top:0}
+@media(max-width:700px){
+  .shop-catalog .shop-card{display:flex;flex-direction:column;padding:10px}
+  .shop-catalog .shop-card .shop-ticket{font-size:clamp(84px,22vw,120px)}
+}

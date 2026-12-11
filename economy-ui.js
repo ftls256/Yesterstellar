@@ -120,7 +120,7 @@ export class EconomyUI {
     this.quantity = 1;
     $('#purchase-title').textContent = '寻访凭证';
     $('#purchase-desc').textContent = `${offer.label} · 每张 ${offer.cost.toLocaleString('zh-CN')}`;
-    $('#purchase-art').innerHTML = `<span class="purchase-ticket ${offer.currency}" aria-hidden="true"></span>`;
+    $('#purchase-art').innerHTML = `<div class="shop-ticket purchase-ticket"><span class="shop-ticket-art"><span class="shop-ticket-glyph"></span><span class="shop-ticket-count">×1</span></span></div>`;
     this.renderPurchase();
     $('#purchase-dialog').showModal();
   }
@@ -171,7 +171,7 @@ export class EconomyUI {
   renderShop() {
     const state=this.getState();this.updateBalances();
     for (const currency of ['ordinary','advanced']) {
-      $(`#${currency}-offers`).innerHTML = shopOffers.filter(offer=>offer.currency===currency).map(offer=>`<article class="shop-card ${offer.id}"><span class="eyebrow">${offer.label}兑换</span><div class="shop-ticket" aria-hidden="true"><span class="shop-ticket-glyph" aria-hidden="true"></span><span class="shop-ticket-count">×1</span></div><h3>寻访凭证</h3><p>把一次机会，握在手里</p><button class="shop-buy" type="button" data-purchase="${offer.id}"><span class="currency-icon ${offer.currency}" aria-hidden="true">▱</span><b>${offer.cost}</b></button></article>`).join('');
+      $(`#${currency}-offers`).innerHTML = shopOffers.filter(offer=>offer.currency===currency).map(offer=>`<article class="shop-card ${offer.id}"><h3>寻访凭证</h3><div class="shop-ticket" aria-hidden="true"><span class="shop-ticket-art"><span class="shop-ticket-glyph"></span><span class="shop-ticket-count">×1</span></span></div><button class="shop-buy" type="button" data-purchase="${offer.id}"><span class="currency-icon ${offer.currency}" aria-hidden="true">▱</span><b>${offer.cost}</b></button></article>`).join('');
     }
     $('#contract-offers').innerHTML=poolOperators().filter(x=>x.stars===6).map(item=>`<article class="contract-operator">${this.operatorCard(item,roster.indexOf(item))}<div class="contract-exchange-footer"><span>300 <small>寻访数据契约</small></span><button class="solid-button" data-exchange="${roster.indexOf(item)}" ${poolProgress(state).contracts<300?'disabled':''}>兑换干员</button></div></article>`).join('');
   }
