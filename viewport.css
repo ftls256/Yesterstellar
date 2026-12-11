@@ -601,8 +601,33 @@ body{
 .purchase-qty button:hover:not(:disabled){background:#37504b;border-color:#d6ead9}
 
 /* 寻访数据契约：角色立绘卡片 */
-.shop-catalog #contract-offers{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),240px));gap:16px;align-content:start}
+.shop-catalog #contract-offers{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),240px));grid-auto-rows:minmax(430px,1fr);gap:16px;align-content:start}
 .shop-catalog .contract-card .shop-ticket{padding:0;overflow:hidden;border-radius:10px}
 .shop-catalog .contract-card .shop-ticket img{width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block}
 .shop-catalog .contract-card h3{font-size:clamp(13px,1.4vw,18px);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .purchase-portrait{width:100%;height:100%;object-fit:cover;object-position:center 18%;border-radius:10px;display:block}
+
+/* 购买弹窗固定尺寸，左侧图标自适应居中 */
+#purchase-dialog{width:780px;height:420px;max-width:none;max-height:none}
+.purchase-panel{height:100%;grid-template-columns:390px 1fr;min-height:0}
+.purchase-art{display:flex;align-items:center;justify-content:center;padding:20px;overflow:hidden}
+.purchase-art .shop-ticket{font-size:170px;width:auto;height:auto;flex:0 0 auto}
+.purchase-art .purchase-portrait{width:100%;height:100%;object-fit:cover;object-position:center 24%;border-radius:10px}
+@media(max-width:820px){#purchase-dialog{width:calc(100vw - 24px);height:min(88vh,520px);max-width:calc(100vw - 24px);max-height:88vh}.purchase-panel{grid-template-columns:1fr 1fr}}
+
+/* 寻访数据契约：竖向长卡片，图标仅截取人物 */
+.shop-catalog .contract-card{height:430px}
+.shop-catalog .contract-card .shop-ticket{flex:1 1 auto;min-height:0}
+.shop-catalog .contract-card .shop-ticket img{width:100%;height:100%;object-fit:cover;object-position:center 24%;transform:scale(1.12)}
+
+/* 立绘图标不拦截点击 */
+.shop-catalog .contract-card .shop-ticket img,.purchase-art .purchase-portrait{pointer-events:none}
+
+/* 契约卡片：立绘容器不挤压按钮，按钮置于最上层 */
+.shop-catalog .contract-card .shop-ticket{flex:1 1 0;min-height:0;overflow:hidden}
+.shop-catalog .contract-card .shop-ticket img{transform:none}
+.shop-catalog .shop-card .shop-buy{position:relative;z-index:2}
+
+/* 立绘图标仅截取人物主体 */
+.shop-catalog .contract-card .shop-ticket img{transform:scale(1.42);transform-origin:center 30%}
+.purchase-art .purchase-portrait{transform:scale(1.38);transform-origin:center 28%}
