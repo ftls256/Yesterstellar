@@ -641,3 +641,16 @@ body{
 /* 全站禁止浏览器选中文字 */
 *{-webkit-user-select:none;user-select:none}
 input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:text}
+
+/* 购买弹窗：移除已有数量，余额不足提示放到按钮下方 */
+.purchase-owned{display:none}
+.purchase-error{margin-top:2px}
+
+/* 奖励弹窗：去除缩放动画，仅保留白色快速爆散光效 */
+#reward-dialog[open]{animation:none}
+#reward-dialog[open]::backdrop{animation:reward-backdrop-burst .3s ease-out}
+#reward-dialog[open] .reward-panel{animation:reward-glow .4s ease-out}
+#reward-dialog[open] .reward-panel::after{background:radial-gradient(circle,#fff 0%,rgba(255,255,255,.85) 26%,rgba(255,255,255,.28) 52%,transparent 70%);animation:reward-burst .34s cubic-bezier(.12,.78,.2,1)}
+@keyframes reward-burst{0%{opacity:1;transform:translate(-50%,-50%) scale(.12)}65%{opacity:.9}100%{opacity:0;transform:translate(-50%,-50%) scale(42)}}
+@keyframes reward-glow{0%{box-shadow:0 0 0 0 rgba(255,255,255,.9)}100%{box-shadow:0 0 90px 46px rgba(255,255,255,0)}}
+@keyframes reward-backdrop-burst{0%{background:rgba(255,255,255,.34)}100%{background:rgba(4,10,9,.78)}}

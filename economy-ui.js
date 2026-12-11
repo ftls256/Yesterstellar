@@ -164,7 +164,6 @@ export class EconomyUI {
     const total = deal.cost * qty;
     const cannotAffordOne = balance < deal.cost;
     const noMore = qty >= max || cannotAffordOne;
-    $('#purchase-owned').textContent = `已有 ${balance.toLocaleString('zh-CN')}`;
     $('#purchase-count').textContent = qty;
     $('#purchase-total').innerHTML = `<span class="currency-icon ${deal.currency}" aria-hidden="true">${deal.icon}</span><b>${total.toLocaleString('zh-CN')}</b>`;
     $('#purchase-dec').disabled = qty <= 1 || cannotAffordOne;
