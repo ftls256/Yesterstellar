@@ -575,3 +575,18 @@ body{
 .shop-catalog .shop-card .shop-buy{width:93px;height:44px;padding:0 8px;gap:6px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
 .shop-catalog .shop-card .shop-buy .currency-icon{font-size:28px;line-height:1}
 .purchase-total .currency-icon{font-size:34px;line-height:1}
+
+/* 右侧区域：数量调节在垂直方向居中，商品名留出上边空隙 */
+.purchase-info{display:grid;grid-template-rows:auto 1fr auto;align-items:center;justify-items:center;gap:0}
+.purchase-info h2{align-self:start;width:100%;margin-top:0}
+.purchase-qty{align-self:center}
+.purchase-bottom{margin-top:0;align-self:end;justify-self:stretch;width:100%}
+.shop-catalog .shop-card h3{margin-top:10px}
+
+/* 数量调节按钮在右侧区域垂直居中 */
+.purchase-info{position:relative}
+.purchase-info h2{margin-top:0}
+.purchase-qty{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);margin:0;z-index:1}
+
+/* 数量按钮文字不换行 */
+.purchase-qty button{white-space:nowrap;flex:0 0 auto}
