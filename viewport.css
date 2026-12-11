@@ -678,3 +678,36 @@ input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:tex
   animation:reward-screen-burst .42s cubic-bezier(.1,.8,.2,1);
 }
 @keyframes reward-screen-burst{0%{background-size:0% 0%}30%{background-size:95% 95%}100%{background-size:260% 260%}}
+
+/* 奖励弹窗：中心向外扩散的单道白色光环（不覆盖全屏） */
+#reward-dialog[open]::backdrop{
+  background-color:rgba(4,10,9,.78);
+  background-image:radial-gradient(circle,rgba(255,255,255,0) 0%,rgba(255,255,255,0) 33%,rgba(255,255,255,.88) 40%,rgba(255,255,255,.88) 44%,rgba(255,255,255,0) 52%);
+  background-repeat:no-repeat;
+  background-position:center;
+  background-size:320% 320%;
+  animation:reward-shockwave .62s cubic-bezier(.15,.62,.3,1);
+}
+@keyframes reward-shockwave{0%{background-size:6% 6%}100%{background-size:320% 320%}}
+
+/* 更柔和的中心扩散光环 */
+#reward-dialog[open]::backdrop{
+  background-color:rgba(4,10,9,.78);
+  background-image:radial-gradient(circle,rgba(255,255,255,0) 0%,rgba(255,255,255,0) 35%,rgba(255,255,255,.5) 41%,rgba(255,255,255,.5) 45%,rgba(255,255,255,0) 52%);
+  background-repeat:no-repeat;
+  background-position:center;
+  background-size:400% 400%;
+  animation:reward-shockwave-slow .9s cubic-bezier(.22,.35,.35,1);
+}
+@keyframes reward-shockwave-slow{0%{background-size:4% 4%}100%{background-size:400% 400%}}
+
+/* 细光环从中心平滑扩散到屏幕外 */
+#reward-dialog[open]::backdrop{
+  background-color:rgba(4,10,9,.78);
+  background-image:radial-gradient(circle,rgba(255,255,255,0) 0%,rgba(255,255,255,0) 46%,rgba(255,255,255,.45) 48.5%,rgba(255,255,255,.45) 50%,rgba(255,255,255,0) 52%);
+  background-repeat:no-repeat;
+  background-position:center;
+  background-size:400% 400%;
+  animation:reward-shockwave-smooth 1.2s linear;
+}
+@keyframes reward-shockwave-smooth{0%{background-size:5% 5%}100%{background-size:400% 400%}}
