@@ -460,3 +460,20 @@ body{
 /* 奖励弹窗凭证图标沿用商店的 ▱ */
 .reward-thumb.reward-ticket{font-size:38px;line-height:1;color:#a9bb63;background:#1b3330}
 .reward-thumb.reward-ticket.advanced{color:#c3a86b}
+
+/* 奖励弹窗：点击空白不关闭 + 中间向外闪光入场 */
+#reward-dialog{transform-origin:center}
+@media (prefers-reduced-motion: no-preference){
+  #reward-dialog[open]{animation:reward-pop .42s cubic-bezier(.2,.8,.25,1)}
+  #reward-dialog[open]::backdrop{animation:reward-backdrop .5s ease-out}
+  #reward-dialog .reward-panel{position:relative;overflow:hidden;border-radius:14px}
+  #reward-dialog .reward-panel::after{content:'';position:absolute;left:50%;top:44%;width:14px;height:14px;border-radius:50%;transform:translate(-50%,-50%) scale(0);opacity:0;pointer-events:none;background:radial-gradient(circle,#ffffffd9,#dbf49c88 38%,transparent 70%)}
+  #reward-dialog[open] .reward-panel::after{animation:reward-shine .72s ease-out .04s}
+}
+@keyframes reward-pop{0%{opacity:0;transform:scale(.84)}60%{opacity:1;transform:scale(1.02)}100%{opacity:1;transform:scale(1)}}
+@keyframes reward-backdrop{0%{background:rgba(219,244,156,.32)}100%{background:rgba(4,10,9,.78)}}
+@keyframes reward-shine{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}22%{opacity:.95}100%{opacity:0;transform:translate(-50%,-50%) scale(30)}}
+
+/* 寻访凭证图标：正向票券形状（CSS 绘制，避免字体符号倾斜） */
+.ticket-icon,.shop-ticket-glyph{display:inline-block;position:relative;width:1.12em;height:.74em;border:.09em solid currentColor;border-radius:.12em;vertical-align:-.04em}
+.ticket-icon::before,.shop-ticket-glyph::before{content:"";position:absolute;top:-14%;bottom:-14%;left:50%;width:.09em;background:currentColor;transform:translateX(-50%);opacity:.45}
