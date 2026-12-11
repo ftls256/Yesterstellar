@@ -212,11 +212,16 @@ export class EconomyUI {
   renderShop() {
     const state=this.getState();this.updateBalances();
     for (const currency of ['ordinary','advanced']) {
-      $(`#${currency}-offers`).innerHTML = shopOffers.filter(offer=>offer.currency===currency).map(offer=>{
+      const offers = shopOffers.filter(offer=>offer.currency===currency).sort((a,b)=>{
+        const aOut = Boolean(a.limit) && remainingLimit(state, a) <= 0;
+        const bOut = Boolean(b.limit) && remainingLimit(state, b) <= 0;
+        return Number(aOut) - Number(bOut);
+      });
+      $(`#${currency}-offers`).innerHTML = offers.map(offer=>{
         const remaining = remainingLimit(state, offer);
         const soldOut = Boolean(offer.limit) && remaining <= 0;
         const limitMarkup = offer.limit ? `<span class="shop-limit">${soldOut ? '已售罄' : `限购 ${remaining} 份`}</span>` : '';
-        return `<article class="shop-card ${offer.id}"><h3>${offer.name}</h3><div class="shop-ticket" aria-hidden="true"><span class="shop-ticket-art"><span class="shop-ticket-glyph"></span><span class="shop-ticket-count">×${offer.tickets || 1}</span></span></div>${limitMarkup}<button class="shop-buy" type="button" data-purchase="${offer.id}" ${soldOut ? 'disabled' : ''}><span class="currency-icon ${offer.currency}" aria-hidden="true">▱</span><b>${offer.cost}</b></button></article>`;
+        return `<article class="shop-card ${offer.id}${soldOut ? ' is-soldout' : ''}"><span class="shop-soldout-mask" aria-hidden="true"${soldOut ? '' : ' hidden'}></span><h3>${offer.name}</h3><div class="shop-ticket" aria-hidden="true"><span class="shop-ticket-art"><span class="shop-ticket-glyph"></span><span class="shop-ticket-count">×${offer.tickets || 1}</span></span></div>${limitMarkup}<button class="shop-buy" type="button" data-purchase="${offer.id}" ${soldOut ? 'disabled' : ''}><span class="currency-icon ${offer.currency}" aria-hidden="true">▱</span><b>${offer.cost}</b></button></article>`;
       }).join('');
     }
     const track = $('#contract-offers .contract-track');

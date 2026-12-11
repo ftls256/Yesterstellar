@@ -772,3 +772,8 @@ input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:tex
 /* 限购文字位于图标与价格按钮之间 */
 .shop-catalog .shop-card .shop-limit{order:3}
 .shop-catalog .shop-card .shop-buy{order:4}
+
+/* 已售罄商品：整卡灰色蒙版并移到列表末尾 */
+.shop-catalog .shop-card{position:relative}
+.shop-catalog .shop-card .shop-soldout-mask{position:absolute;inset:0;z-index:3;border-radius:inherit;pointer-events:none;background:rgba(82,92,88,.42);-webkit-backdrop-filter:grayscale(1) brightness(.72);backdrop-filter:grayscale(1) brightness(.72)}
+.shop-catalog .shop-card .shop-soldout-mask[hidden]{display:none}
