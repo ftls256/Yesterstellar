@@ -1,4 +1,5 @@
 import { roster, CURRENT_POOL, activePool, poolOperators, poolProgress, operatorPortrait } from './gacha.js';
+import { enablePanning } from './panning.js';
 import { productionRate, productionDetails, collaborations, totalRate, deploy, purchase, shopOffers, drawCost, exchangeSixStar } from './economy.js';
 import { tokenCount } from './progression.js';
 
@@ -35,6 +36,7 @@ export class EconomyUI {
       if(button) this.openPurchase(button.dataset.purchase);
     });
     $('#purchase-dialog')?.addEventListener('close',()=>{this.purchase=null;});
+    this.contractPan = enablePanning($('#contract-offers'), { axis: 'x' });
     $('#purchase-min')?.addEventListener('click',()=>this.setQuantity(1));
     $('#purchase-max')?.addEventListener('click',()=>this.setQuantity(this.purchaseMax()));
     $('#purchase-dec')?.addEventListener('click',()=>this.setQuantity(this.quantity-1));
@@ -193,7 +195,11 @@ export class EconomyUI {
     for (const currency of ['ordinary','advanced']) {
       $(`#${currency}-offers`).innerHTML = shopOffers.filter(offer=>offer.currency===currency).map(offer=>`<article class="shop-card ${offer.id}"><h3>寻访凭证</h3><div class="shop-ticket" aria-hidden="true"><span class="shop-ticket-art"><span class="shop-ticket-glyph"></span><span class="shop-ticket-count">×1</span></span></div><button class="shop-buy" type="button" data-purchase="${offer.id}"><span class="currency-icon ${offer.currency}" aria-hidden="true">▱</span><b>${offer.cost}</b></button></article>`).join('');
     }
-    $('#contract-offers').innerHTML=poolOperators().filter(x=>x.stars===6).map(item=>`<article class="shop-card contract-card"><h3>${item.name}</h3><div class="shop-ticket contract-art"><img src="${operatorPortrait(item)}" alt="${item.name}立绘"></div><button class="shop-buy" type="button" data-purchase-operator="${item.name}"><span class="currency-icon contract" aria-hidden="true">▣</span><b>300</b></button></article>`).join('');
+    const track = $('#contract-offers .contract-track');
+    if (track) {
+      track.innerHTML = poolOperators().filter(x=>x.stars===6).map(item=>`<article class="shop-card contract-card"><h3>${item.name}</h3><div class="shop-ticket contract-art"><img src="${operatorPortrait(item)}" alt="${item.name}立绘"></div><button class="shop-buy" type="button" data-purchase-operator="${item.name}"><span class="currency-icon contract" aria-hidden="true">▣</span><b>300</b></button></article>`).join('');
+      this.contractPan?.refresh();
+    }
   }
   openExchange(index) {
     const item=poolOperators().find(item=>item===roster[index] && item.stars===6);

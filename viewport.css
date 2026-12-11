@@ -631,3 +631,9 @@ body{
 /* 立绘图标仅截取人物主体 */
 .shop-catalog .contract-card .shop-ticket img{transform:scale(1.42);transform-origin:center 30%}
 .purchase-art .purchase-portrait{transform:scale(1.38);transform-origin:center 28%}
+
+/* 寻访数据契约：单行横向滑动（与卡牌提升同款惯性平移） */
+.shop-catalog #contract-offers{display:block;flex:1;min-height:0;overflow:hidden;position:relative;outline:none;cursor:grab;touch-action:pan-y}
+.shop-catalog #contract-offers.is-panning{cursor:grabbing}
+.shop-catalog .contract-track{display:flex;flex-direction:row;flex-wrap:nowrap;gap:16px;height:100%;min-height:0;align-items:stretch;will-change:transform}
+.shop-catalog .contract-card{flex:0 0 240px;height:100%;min-height:0;max-height:none}
