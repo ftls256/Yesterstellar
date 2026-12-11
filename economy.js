@@ -145,15 +145,19 @@ export function paidDraw(state, count, rng = Math.random, time = trustedNow(), p
   state.tickets -= cost.tickets; state.jade -= cost.jade;
   return Array.from({length:count},()=>pull(state,rng,pool));
 }
-export function exchangeSixStar(state, name, pool = CURRENT_POOL, time = trustedNow()) {
+export function exchangeSixStar(state, name, pool = CURRENT_POOL, time = trustedNow(), quantity = 1) {
   if (!pool.limited && !pool.contracts) throw new Error('该卡池不使用寻访数据契约');
   const item=poolOperators(pool).find(x=>x.name===name && x.stars===6);
   if(!item)throw new Error('只能兑换本卡池内的六星干员');
+  if(!Number.isInteger(quantity) || quantity<1) throw new Error('兑换数量无效');
   const progress=poolProgress(state,pool);
-  if(progress.contracts<300)throw new Error('寻访数据契约不足，需要 300 份');
+  const cost=300*quantity;
+  if(progress.contracts<cost)throw new Error(`寻访数据契约不足，需要 ${cost} 份`);
   settleProduction(state,time);
-  progress.contracts-=300;progress.exchanges++;
-  return {...item,...acquireOperator(state,item)};
+  progress.contracts-=cost;progress.exchanges+=quantity;
+  let result;
+  for(let i=0;i<quantity;i++) result={...item,...acquireOperator(state,item)};
+  return result;
 }
 export const shopOffers = [
   {id:'ordinary',name:'寻访凭证',currency:'ordinary',cost:450,label:'普通凭证'},

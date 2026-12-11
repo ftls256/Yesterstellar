@@ -595,3 +595,14 @@ body{
 .purchase-info{display:grid;grid-template-rows:auto 1fr auto;align-items:center;justify-items:center;gap:0}
 .purchase-qty{position:static;top:auto;left:auto;transform:none;margin:0;align-self:center;z-index:auto}
 .shop-catalog .shop-card h3{margin-top:15px}
+
+/* 数量按钮边框更明显 */
+.purchase-qty button{border:2px solid #b6d0c0;background:#28473f;color:#f2f7e9;box-shadow:0 0 0 1px rgba(0,0,0,.32)}
+.purchase-qty button:hover:not(:disabled){background:#37504b;border-color:#d6ead9}
+
+/* 寻访数据契约：角色立绘卡片 */
+.shop-catalog #contract-offers{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),240px));gap:16px;align-content:start}
+.shop-catalog .contract-card .shop-ticket{padding:0;overflow:hidden;border-radius:10px}
+.shop-catalog .contract-card .shop-ticket img{width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block}
+.shop-catalog .contract-card h3{font-size:clamp(13px,1.4vw,18px);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.purchase-portrait{width:100%;height:100%;object-fit:cover;object-position:center 18%;border-radius:10px;display:block}
