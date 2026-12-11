@@ -119,7 +119,6 @@ export class EconomyUI {
     this.purchase = offer;
     this.quantity = 1;
     $('#purchase-title').textContent = '寻访凭证';
-    $('#purchase-desc').textContent = `${offer.label} · 每张 ${offer.cost.toLocaleString('zh-CN')}`;
     $('#purchase-art').innerHTML = `<div class="shop-ticket purchase-ticket"><span class="shop-ticket-art"><span class="shop-ticket-glyph"></span><span class="shop-ticket-count">×1</span></span></div>`;
     this.renderPurchase();
     $('#purchase-dialog').showModal();
@@ -128,6 +127,7 @@ export class EconomyUI {
     const offer = this.purchase;
     if(!offer) return 1;
     const balance = this.getState()[offer.currency] || 0;
+    $('#purchase-owned').textContent = `已有 ${balance.toLocaleString('zh-CN')}`;
     return Math.max(1, Math.floor(balance / offer.cost));
   }
   setQuantity(value) {
