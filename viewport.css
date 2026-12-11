@@ -654,3 +654,27 @@ input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:tex
 @keyframes reward-burst{0%{opacity:1;transform:translate(-50%,-50%) scale(.12)}65%{opacity:.9}100%{opacity:0;transform:translate(-50%,-50%) scale(42)}}
 @keyframes reward-glow{0%{box-shadow:0 0 0 0 rgba(255,255,255,.9)}100%{box-shadow:0 0 90px 46px rgba(255,255,255,0)}}
 @keyframes reward-backdrop-burst{0%{background:rgba(255,255,255,.34)}100%{background:rgba(4,10,9,.78)}}
+
+/* 奖励弹窗：全屏白色炸开光效 */
+#reward-dialog::before{content:'';position:fixed;left:50%;top:50%;width:100vw;height:100vh;transform:translate(-50%,-50%) scale(.06);border-radius:50%;pointer-events:none;opacity:0;z-index:3;background:radial-gradient(circle,#fff 0%,rgba(255,255,255,.9) 16%,rgba(255,255,255,.35) 38%,rgba(255,255,255,0) 62%)}
+#reward-dialog[open]::before{animation:reward-burst-screen .38s cubic-bezier(.1,.8,.25,1) both}
+#reward-dialog .reward-panel::after{display:none}
+@keyframes reward-burst-screen{0%{opacity:1;transform:translate(-50%,-50%) scale(.06)}65%{opacity:.92}100%{opacity:0;transform:translate(-50%,-50%) scale(2.6)}}
+
+/* 让全屏光效不被弹窗滚动容器裁剪 */
+#reward-dialog{overflow:visible}
+#reward-dialog .reward-panel{max-height:88dvh;overflow:auto}
+
+/* 全屏白色炸开：通过 backdrop 铺满整个视口 */
+#reward-dialog{overflow:auto}
+#reward-dialog .reward-panel{max-height:none;overflow:visible}
+#reward-dialog::before{display:none}
+#reward-dialog[open]::backdrop{
+  background-color:rgba(4,10,9,.78);
+  background-image:radial-gradient(circle,#fff 0%,rgba(255,255,255,.92) 20%,rgba(255,255,255,.4) 42%,transparent 62%);
+  background-repeat:no-repeat;
+  background-position:center;
+  background-size:0% 0%;
+  animation:reward-screen-burst .42s cubic-bezier(.1,.8,.2,1);
+}
+@keyframes reward-screen-burst{0%{background-size:0% 0%}30%{background-size:95% 95%}100%{background-size:260% 260%}}
