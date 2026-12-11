@@ -18,10 +18,18 @@ document.addEventListener('DOMContentLoaded',()=>{
     showHome();
     window.scrollTo(0,0);
   });
+  const exitFade = document.createElement('div');
+  exitFade.className = 'exit-fade';
+  document.body.append(exitFade);
   document.querySelectorAll('[data-exit]').forEach(button=>button.addEventListener('click',()=>{
-    entered = false;
-    showHome();
-    window.scrollTo(0,0);
+    if (exitFade.classList.contains('is-active')) return;
+    exitFade.classList.add('is-active');
+    setTimeout(()=>{
+      entered = false;
+      showHome();
+      window.scrollTo(0,0);
+      setTimeout(()=>exitFade.classList.remove('is-active'),40);
+    },500);
   }));
 });
 

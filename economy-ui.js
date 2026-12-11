@@ -1,6 +1,6 @@
 import { roster, CURRENT_POOL, activePool, poolOperators, poolProgress, operatorPortrait } from './gacha.js';
 import { enablePanning } from './panning.js';
-import { productionRate, productionDetails, collaborations, totalRate, deploy, purchase, shopOffers, drawCost, exchangeSixStar, exchangeSixStarBatch } from './economy.js';
+import { productionRate, productionDetails, collaborations, totalRate, deploy, purchase, shopOffers, drawCost, exchangeSixStar, exchangeSixStarBatch, remainingLimit } from './economy.js';
 import { tokenCount } from './progression.js';
 
 const $ = selector => document.querySelector(selector);
@@ -121,10 +121,10 @@ export class EconomyUI {
     this.purchase = deal;
     this.quantity = 1;
     const isOperator = deal.kind === 'operator';
-    $('#purchase-title').textContent = isOperator ? deal.item.name : '寻访凭证';
+    $('#purchase-title').textContent = isOperator ? deal.item.name : deal.offer.name;
     $('#purchase-art').innerHTML = isOperator
       ? `<img class="purchase-portrait" src="${operatorPortrait(deal.item)}" alt="${deal.item.name}立绘">`
-      : `<div class="shop-ticket purchase-ticket"><span class="shop-ticket-art"><span class="shop-ticket-glyph"></span><span class="shop-ticket-count">×1</span></span></div>`;
+      : `<div class="shop-ticket purchase-ticket"><span class="shop-ticket-art"><span class="shop-ticket-glyph"></span><span class="shop-ticket-count">×${deal.offer.tickets || 1}</span></span></div>`;
     this.renderPurchase();
     $('#purchase-dialog').showModal();
   }
@@ -146,11 +146,17 @@ export class EconomyUI {
   purchaseMax() {
     if(!this.purchase) return 1;
     const balance = this.purchaseBalance();
-    return Math.max(1, Math.floor(balance / this.purchase.cost));
+    const deal = this.purchase;
+    const limit = deal.kind === 'ticket' ? remainingLimit(this.getState(), deal.offer) : Infinity;
+    const affordable = Math.floor(balance / deal.cost);
+    const cap = Math.min(affordable, limit);
+    return Math.max(limit > 0 ? 1 : 0, cap);
   }
   setQuantity(value) {
     if(!this.purchase) return;
-    const next = Math.max(1, Math.min(this.purchaseMax(), Math.floor(value) || 1));
+    const max = this.purchaseMax();
+    if (max < 1) return;
+    const next = Math.max(1, Math.min(max, Math.floor(value) || 1));
     if(next === this.quantity) return;
     this.quantity = next;
     this.renderPurchase();
@@ -163,9 +169,18 @@ export class EconomyUI {
     const qty = this.quantity;
     const total = deal.cost * qty;
     const cannotAffordOne = balance < deal.cost;
-    const noMore = qty >= max || cannotAffordOne;
+    const noMore = qty >= max || cannotAffordOne || max < 1;
     $('#purchase-count').textContent = qty;
     $('#purchase-total').innerHTML = `<span class="currency-icon ${deal.currency}" aria-hidden="true">${deal.icon}</span><b>${total.toLocaleString('zh-CN')}</b>`;
+    const limitNode = $('#purchase-limit');
+    if (limitNode) {
+      if (deal.kind === 'ticket' && deal.offer.limit) {
+        limitNode.hidden = false;
+        limitNode.textContent = `限购 ${remainingLimit(this.getState(), deal.offer)} 份`;
+      } else {
+        limitNode.hidden = true;
+      }
+    }
     $('#purchase-dec').disabled = qty <= 1 || cannotAffordOne;
     $('#purchase-min').disabled = qty <= 1 || cannotAffordOne;
     $('#purchase-inc').disabled = noMore;
@@ -188,15 +203,21 @@ export class EconomyUI {
       }
       purchase(this.getState(), deal.offer.id, this.quantity);
       const count = this.quantity;
+      const gained = count * (deal.offer.tickets || 1);
       this.save(); this.update(); this.renderShop();
       $('#purchase-dialog').close();
-      this.toast(`已兑换 ${count} 张寻访凭证`);
+      this.toast(`已兑换 ${gained} 张寻访凭证`);
     } catch(error) { this.toast(error.message); }
   }
   renderShop() {
     const state=this.getState();this.updateBalances();
     for (const currency of ['ordinary','advanced']) {
-      $(`#${currency}-offers`).innerHTML = shopOffers.filter(offer=>offer.currency===currency).map(offer=>`<article class="shop-card ${offer.id}"><h3>寻访凭证</h3><div class="shop-ticket" aria-hidden="true"><span class="shop-ticket-art"><span class="shop-ticket-glyph"></span><span class="shop-ticket-count">×1</span></span></div><button class="shop-buy" type="button" data-purchase="${offer.id}"><span class="currency-icon ${offer.currency}" aria-hidden="true">▱</span><b>${offer.cost}</b></button></article>`).join('');
+      $(`#${currency}-offers`).innerHTML = shopOffers.filter(offer=>offer.currency===currency).map(offer=>{
+        const remaining = remainingLimit(state, offer);
+        const soldOut = Boolean(offer.limit) && remaining <= 0;
+        const limitMarkup = offer.limit ? `<span class="shop-limit">${soldOut ? '已售罄' : `限购 ${remaining} 份`}</span>` : '';
+        return `<article class="shop-card ${offer.id}"><h3>${offer.name}</h3><div class="shop-ticket" aria-hidden="true"><span class="shop-ticket-art"><span class="shop-ticket-glyph"></span><span class="shop-ticket-count">×${offer.tickets || 1}</span></span></div>${limitMarkup}<button class="shop-buy" type="button" data-purchase="${offer.id}" ${soldOut ? 'disabled' : ''}><span class="currency-icon ${offer.currency}" aria-hidden="true">▱</span><b>${offer.cost}</b></button></article>`;
+      }).join('');
     }
     const track = $('#contract-offers .contract-track');
     if (track) {

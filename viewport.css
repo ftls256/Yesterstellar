@@ -758,3 +758,17 @@ input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:tex
 
 /* 商品名称下移，与底部购买按钮形成上下镜像 */
 #purchase-title{margin-top:32px}
+
+/* 商店限购标记 */
+.shop-limit{display:block;font-size:11px;color:#c7d4c8;letter-spacing:.02em;margin:2px 0 0;text-align:center}
+.shop-catalog .shop-card .shop-buy:disabled{opacity:.45;cursor:not-allowed}
+.purchase-qty{position:relative}
+.purchase-limit{position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);margin:0;font-size:11px;color:#c7d4c8;letter-spacing:.02em;white-space:nowrap}
+
+/* 退出主界面：黑屏过渡 */
+.exit-fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .5s ease;z-index:9999}
+.exit-fade.is-active{opacity:1;pointer-events:auto}
+
+/* 限购文字位于图标与价格按钮之间 */
+.shop-catalog .shop-card .shop-limit{order:3}
+.shop-catalog .shop-card .shop-buy{order:4}

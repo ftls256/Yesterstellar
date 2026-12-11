@@ -71,6 +71,12 @@ export function restoreState(saved, now = Date.now()) {
     const exchanged = saved.exchangedTokens?.[item.name];
     state.exchangedTokens[item.name] = state.breakthroughs[item.name] === 5 && integer(exchanged) ? Math.min(duplicates - 5, exchanged) : 0;
   }
+  state.shopPurchases = {};
+  if (saved.shopPurchases && typeof saved.shopPurchases === 'object' && !Array.isArray(saved.shopPurchases)) {
+    for (const [id, count] of Object.entries(saved.shopPurchases)) {
+      if (integer(count) && count > 0) state.shopPurchases[id] = count;
+    }
+  }
   state.history = saved.history.filter(x=>roster.some(item=>item.name===x.name)).slice(0,300);
   state.poolProgress = {};
   if (saved.poolProgress && typeof saved.poolProgress === 'object' && !Array.isArray(saved.poolProgress)) {
@@ -163,13 +169,25 @@ export function exchangeSixStar(state, name, pool = CURRENT_POOL, time = trusted
   return exchangeSixStarBatch(state,name,pool,time,quantity)[0];
 }
 export const shopOffers = [
-  {id:'ordinary',name:'寻访凭证',currency:'ordinary',cost:450,label:'普通凭证'},
-  {id:'advanced',name:'寻访凭证',currency:'advanced',cost:10,label:'高级凭证'},
+  {id:'ordinary',name:'寻访凭证',currency:'ordinary',cost:450,tickets:1,label:'普通凭证'},
+  {id:'advanced',name:'寻访凭证',currency:'advanced',cost:10,tickets:1,label:'高级凭证'},
+  {id:'advanced-ten',name:'寻访凭证 ×10',currency:'advanced',cost:50,tickets:10,limit:1,label:'高级凭证'},
 ];
+export function remainingLimit(state, offer) {
+  if (!offer?.limit) return Infinity;
+  const used = state.shopPurchases?.[offer.id] || 0;
+  return Math.max(0, offer.limit - used);
+}
 export function purchase(state, id, quantity = 1) {
   const offer = shopOffers.find(x=>x.id===id);
   if (!offer || !Number.isInteger(quantity) || quantity < 1) throw new Error('兑换数量无效');
+  if (quantity > remainingLimit(state, offer)) throw new Error('超过限购数量');
   const cost = offer.cost * quantity;
   if (state[offer.currency] < cost) throw new Error(`${offer.label}不足`);
-  state[offer.currency] -= cost; state.tickets += quantity;
+  state[offer.currency] -= cost;
+  state.tickets += (offer.tickets || 1) * quantity;
+  if (offer.limit) {
+    state.shopPurchases = state.shopPurchases || {};
+    state.shopPurchases[offer.id] = (state.shopPurchases[offer.id] || 0) + quantity;
+  }
 }
