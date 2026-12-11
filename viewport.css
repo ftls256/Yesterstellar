@@ -590,3 +590,8 @@ body{
 
 /* 数量按钮文字不换行 */
 .purchase-qty button{white-space:nowrap;flex:0 0 auto}
+
+/* 数量调节在商品名与总价之间垂直居中；商品名再下移 */
+.purchase-info{display:grid;grid-template-rows:auto 1fr auto;align-items:center;justify-items:center;gap:0}
+.purchase-qty{position:static;top:auto;left:auto;transform:none;margin:0;align-self:center;z-index:auto}
+.shop-catalog .shop-card h3{margin-top:15px}
