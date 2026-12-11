@@ -446,3 +446,17 @@ body{
 #reward-back:hover{background:#304943}
 #reward-again{background:#dbf49c;color:#162622;border:1px solid #dbf49c;font-weight:700}
 #reward-again:hover{background:#ecffb5}
+
+/* 顶栏：寻访凭证持有数量只在寻访界面显示 */
+.top-actions .resource.is-count-hidden #ticket-balance,
+.top-actions .resource.is-count-hidden .resource-plus{display:none}
+
+/* 商店寻访凭证图标：与顶栏一致的 ▱，右上角标注 ×1 */
+.shop-catalog .shop-ticket{position:relative;display:inline-grid;place-items:center;margin:4px 0 6px;font-size:clamp(44px,8dvh,72px);line-height:1;color:#a9bb63}
+.shop-catalog .advanced .shop-ticket{color:#c3a86b}
+.shop-catalog .shop-ticket-count{position:absolute;top:-4px;right:-18px;padding:1px 6px;border-radius:8px;background:#122322;border:1px solid #526c5f;color:#dbe7cf;font-size:11px;font-weight:700;line-height:1.4;letter-spacing:0}
+@media(max-width:700px){.shop-catalog .shop-card .shop-ticket{font-size:46px}}
+
+/* 奖励弹窗凭证图标沿用商店的 ▱ */
+.reward-thumb.reward-ticket{font-size:38px;line-height:1;color:#a9bb63;background:#1b3330}
+.reward-thumb.reward-ticket.advanced{color:#c3a86b}

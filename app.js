@@ -167,8 +167,8 @@ function openReward() {
   for (const [name,count] of tokens) {
     parts.push(`<figure class="reward-item reward-token"><span class="reward-thumb">${avatarMarkup(name)}<b>×${count}</b></span><figcaption>${name}</figcaption></figure>`);
   }
-  for (const [key,label,glyph] of [['ordinary','普通凭证','◈'],['advanced','高级凭证','◆']]) {
-    if (sums[key]) parts.push(`<figure class="reward-item"><span class="reward-thumb reward-glyph">${glyph}<b>×${sums[key]}</b></span><figcaption>${label}</figcaption></figure>`);
+  for (const [key,label,glyph] of [['ordinary','普通凭证','▱'],['advanced','高级凭证','▱']]) {
+    if (sums[key]) parts.push(`<figure class="reward-item"><span class="reward-thumb reward-ticket${key==='advanced'?' advanced':''}">${glyph}<b>×${sums[key]}</b></span><figcaption>${label}</figcaption></figure>`);
   }
   if (contracts) parts.push(`<figure class="reward-item"><span class="reward-thumb reward-glyph">▣<b>×${contracts}</b></span><figcaption>寻访数据契约</figcaption></figure>`);
   $('#reward-grid').innerHTML = parts.join('') || '<p class="reward-empty">本次没有额外奖励</p>';

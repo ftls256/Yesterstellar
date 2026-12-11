@@ -7,6 +7,9 @@ export class GameTopbar {
     this.element.className = 'topbar game-topbar';
     this.element.setAttribute('aria-label','游戏顶栏');
     this.element.innerHTML = `<a class="return-home" href="./#menu">← 返回主界面</a><div class="top-actions"><a class="resource resource-link" href="shop.html" title="前往凭证商店"><span class="ticket-icon">▱</span><span class="resource-name">寻访凭证</span><b id="ticket-balance">0</b><span class="resource-plus" aria-hidden="true">+</span></a><a class="resource source resource-link" href="recruitment.html#farm" title="前往共鸣工坊"><span>◇</span><span class="resource-name">合成玉</span><b id="jade-balance">0</b><span class="resource-plus" aria-hidden="true">+</span></a></div>`;
+    if (!document.body.classList.contains('recruitment-page')) {
+      this.element.querySelector('.ticket-icon')?.closest('.resource')?.classList.add('is-count-hidden');
+    }
     const previous = document.querySelector('.topbar');
     if (previous) previous.replaceWith(this.element);
     else document.body.prepend(this.element);
