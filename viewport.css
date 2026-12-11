@@ -736,7 +736,7 @@ input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:tex
 #reward-dialog[open] .reward-item:nth-child(9){animation-delay:720ms}
 #reward-dialog[open] .reward-item:nth-child(10){animation-delay:810ms}
 @keyframes reward-unveil{
-  0%{filter:brightness(0) invert(1);opacity:.15;transform:translateY(4px) scale(.94)}
+  0%{filter:brightness(0) invert(1);opacity:0;transform:translateY(4px) scale(.94)}
   38%{filter:brightness(0) invert(1);opacity:1;transform:none}
   100%{filter:none;opacity:1;transform:none}
 }
@@ -749,6 +749,9 @@ input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:tex
 #reward-flash{display:none!important}
 
 /* 余额不足提示绝对定位，始终不参与布局 */
-.purchase-bottom{position:relative;padding-bottom:18px}
+.purchase-bottom{position:relative;padding-bottom:32px}
 .purchase-error{position:absolute;left:0;right:0;bottom:0;margin:0;height:16px;line-height:16px}
 .purchase-error[hidden]{display:block!important;visibility:hidden}
+
+/* 奖励严格按 DOM 顺序逐个出现（不区分类型） */
+#reward-dialog[open] .reward-item{animation:reward-unveil .3s ease-out both;animation-delay:calc(var(--i,0) * 260ms)!important}

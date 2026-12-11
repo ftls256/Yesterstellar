@@ -49,7 +49,7 @@ function showContractReward(items) {
   for (const [key,label,glyph] of [['ordinary','普通凭证','▱'],['advanced','高级凭证','▱']]) {
     if (sums[key]) parts.push(`<figure class="reward-item"><span class="reward-thumb reward-ticket${key==='advanced'?' advanced':''}">${glyph}<b>×${sums[key]}</b></span><figcaption>${label}</figcaption></figure>`);
   }
-  document.querySelector('#reward-grid').innerHTML = parts.join('') || '<p class="reward-empty">本次没有额外奖励</p>';
+  document.querySelector('#reward-grid').innerHTML = parts.map((html,index)=>html.replace('class="reward-item','style="--i:'+index+'" class="reward-item')).join('') || '<p class="reward-empty">本次没有额外奖励</p>';
   document.querySelector('#reward-title').textContent = '本次寻访获得：';
   document.querySelector('#reward-back').textContent = '返回商店';
   document.querySelector('#reward-dialog').showModal();

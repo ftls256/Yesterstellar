@@ -171,7 +171,7 @@ function openReward() {
     if (sums[key]) parts.push(`<figure class="reward-item"><span class="reward-thumb reward-ticket${key==='advanced'?' advanced':''}">${glyph}<b>×${sums[key]}</b></span><figcaption>${label}</figcaption></figure>`);
   }
   if (contracts) parts.push(`<figure class="reward-item"><span class="reward-thumb reward-glyph">▣<b>×${contracts}</b></span><figcaption>寻访数据契约</figcaption></figure>`);
-  $('#reward-grid').innerHTML = parts.join('') || '<p class="reward-empty">本次没有额外奖励</p>';
+  $('#reward-grid').innerHTML = parts.map((html,index)=>html.replace('class="reward-item','style="--i:'+index+'" class="reward-item')).join('') || '<p class="reward-empty">本次没有额外奖励</p>';
   const again = $('#reward-again');
   again.hidden = exchange;
   again.textContent = `再次寻访 ${lastCount} 次`;
