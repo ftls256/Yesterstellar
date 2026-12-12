@@ -933,3 +933,29 @@ dialog.character-screen{width:100vw!important;height:100dvh!important;max-width:
 
 /* 独立角色头像 */
 .user-avatar .user-avatar-img{width:100%;height:100%;object-fit:cover;display:block}
+
+/* 详情页按钮收紧：+ 后立即截断，右缘与技能栏对齐 */
+.character-screen .character-meta{width:100%;justify-content:space-between;gap:12px}
+.character-screen .character-meta .meta-stat{padding:9px 10px 9px 16px;gap:8px}
+.character-screen .character-meta button.breakthrough-entry{padding-right:10px;margin-left:auto}
+.character-screen .character-meta .meta-plus{margin-left:0}
+.character-screen .level-stat .meta-plus{color:#8aa295}
+
+/* 满突破 MAX 演出 */
+.character-screen .breakthrough-token,.character-screen .breakthrough-actions{transition:opacity .32s ease}
+.character-screen .breakthrough-token.is-cleared,.character-screen .breakthrough-actions.is-cleared{opacity:0;pointer-events:none}
+.character-screen .breakthrough-flash{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;background:radial-gradient(circle at 72% 44%,rgba(196,132,255,.95),rgba(128,62,220,.5) 26%,rgba(72,30,130,.18) 48%,transparent 68%);mix-blend-mode:screen}
+.character-screen .breakthrough-flash.is-active{animation:breakthrough-flash .95s ease-out both}
+@keyframes breakthrough-flash{0%{opacity:0}16%{opacity:1}44%{opacity:.62}100%{opacity:0}}
+.character-screen .breakthrough-max{position:absolute;right:clamp(40px,9vw,130px);top:50%;z-index:3;font-size:clamp(96px,16vw,230px);font-weight:900;letter-spacing:.05em;line-height:.9;color:#eadbff;text-shadow:0 0 18px rgba(190,120,255,.95),0 0 70px rgba(150,80,240,.75),0 0 140px rgba(110,50,200,.5);opacity:0;transform:translate(120%,-50%);transition:transform 1.05s cubic-bezier(.77,0,.175,1),opacity .32s ease;pointer-events:none;white-space:nowrap}
+.character-screen .breakthrough-max.is-entered{opacity:1;transform:translate(0,-50%)}
+.character-screen .breakthrough-max-note{position:absolute;right:clamp(20px,4vw,56px);bottom:clamp(18px,4vh,38px);z-index:3;margin:0;color:#e9f3e1;font-size:clamp(13px,1.2vw,17px);letter-spacing:.04em;opacity:0;transition:opacity .55s ease;pointer-events:none}
+.character-screen .breakthrough-max-note.is-visible{opacity:1}
+@media(max-width:800px){
+ .character-screen .breakthrough-max{right:24px;font-size:clamp(78px,26vw,140px)}
+ .character-screen .breakthrough-max-note{left:20px;right:auto;bottom:24px;font-size:13px}
+}
+
+/* 取消上一版给按钮加的右伸宽度 */
+.character-screen .character-meta{width:100%!important;margin-right:0!important}
+.character-screen .character-meta button.breakthrough-entry{gap:8px}

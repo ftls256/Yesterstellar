@@ -138,7 +138,7 @@ export class ProgressionUI {
       <div class="character-layout">
         <div class="character-art"><img class="upgrade-detail-art" src="${operatorPortrait(item)}" alt="${item.name}" draggable="false"></div>
         <div class="character-shade"></div>
-        <div class="character-info">${starsMarkup(item.stars)}<h2>${item.name}</h2><p class="english-name">${item.englishName || item.role}</p><div class="character-meta"><div class="meta-stat"><span>等级</span><strong>1</strong></div><button class="meta-stat breakthrough-entry" data-action="breakthrough"><span>突破</span><strong>${count}</strong><i class="meta-plus" aria-hidden="true">+</i></button></div><h3>技能</h3><div class="skill-slots"><div aria-label="技能空位一"></div><div aria-label="技能空位二"></div><div aria-label="技能空位三"></div></div></div>
+        <div class="character-info">${starsMarkup(item.stars)}<h2>${item.name}</h2><p class="english-name">${item.englishName || item.role}</p><div class="character-meta"><div class="meta-stat level-stat"><span>等级</span><strong>1</strong><i class="meta-plus" aria-hidden="true">+</i></div><button class="meta-stat breakthrough-entry" data-action="breakthrough"><span>突破</span><strong>${count}</strong><i class="meta-plus" aria-hidden="true">+</i></button></div><h3>技能</h3><div class="skill-slots"><div aria-label="技能空位一"></div><div aria-label="技能空位二"></div><div aria-label="技能空位三"></div></div></div>
         <button class="art-zoom" data-action="immersive" aria-label="放大欣赏立绘">${ZOOM_ICON}</button>
       </div>`;
   }
@@ -161,11 +161,35 @@ export class ProgressionUI {
         <div class="breakthrough-head">${starsMarkup(item.stars)}<h2>${item.name}</h2><p class="english-name">${item.englishName || item.role}</p></div>
         <div class="breakthrough-token"><span class="token-thumb">${avatarMarkup(item.name)}</span><div><strong>角色信物</strong><small>持有 ${tokens} 枚</small></div></div>
         <div class="breakthrough-actions"><div class="breakthrough-steps" aria-label="已突破 ${count} 次">${Array.from({length:5},(_,i)=>`<span class="${i<count?'complete':''}">${i+1}</span>`).join('')}</div><button class="solid-button" data-action="confirm" ${disabled?'disabled':''}>${label}</button></div>
+        ${count === 5 ? '<div class="breakthrough-flash" aria-hidden="true"></div><div class="breakthrough-max" aria-hidden="true">MAX</div><p class="breakthrough-max-note">角色「' + item.name + '」已到达满突破</p>' : ''}
       </div>`;
   }
   openBreakthrough() {
     if (!this.selected) return;
+    const count = breakthroughCount(this.getState(), this.selected.name);
     this.changeContent(this.breakthroughMarkup());
+    if (count >= 5) this.queueMaxAnimation();
+  }
+  queueMaxAnimation() {
+    clearTimeout(this.maxTimer);
+    this.maxTimer = setTimeout(()=>this.playMaxAnimation(), 480);
+  }
+  playMaxAnimation() {
+    if (!this.dialog.open) return;
+    const token = this.dialog.querySelector('.breakthrough-token');
+    const actions = this.dialog.querySelector('.breakthrough-actions');
+    const flash = this.dialog.querySelector('.breakthrough-flash');
+    const max = this.dialog.querySelector('.breakthrough-max');
+    const note = this.dialog.querySelector('.breakthrough-max-note');
+    if (!token || !actions || !flash || !max || !note) return;
+    token.classList.add('is-cleared');
+    actions.classList.add('is-cleared');
+    clearTimeout(this.flashTimer);
+    clearTimeout(this.maxTimer);
+    clearTimeout(this.noteTimer);
+    this.flashTimer = setTimeout(()=>flash.classList.add('is-active'), 320);
+    this.maxTimer = setTimeout(()=>max.classList.add('is-entered'), 430);
+    this.noteTimer = setTimeout(()=>note.classList.add('is-visible'), 1600);
   }
   immersiveMarkup() {
     const item = this.selected;
