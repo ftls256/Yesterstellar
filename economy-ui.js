@@ -1,4 +1,4 @@
-import { roster, CURRENT_POOL, activePool, poolOperators, poolProgress, operatorPortrait } from './gacha.js';
+import { roster, CURRENT_POOL, activePool, poolOperators, operatorPortrait } from './gacha.js';
 import { enablePanning } from './panning.js';
 import { productionRate, productionDetails, collaborations, totalRate, deploy, purchase, shopOffers, drawCost, exchangeSixStar, exchangeSixStarBatch, remainingLimit } from './economy.js';
 import { tokenCount } from './progression.js';
@@ -65,7 +65,7 @@ export class EconomyUI {
       if (el.textContent !== next) el.textContent = next;
     };
     for(const [selector,value] of [['#ticket-balance',state.tickets],['#jade-balance',state.jade],['#farm-jade',state.jade],['#ordinary-balance',state.ordinary],['#advanced-balance',state.advanced],['#shop-tickets',state.tickets],['#farm-produced',state.jadeProduced],['#farm-rate',totalRate(state)]]) set(selector,number(value));
-    set('#contract-balance',number(poolProgress(state).contracts));
+    set('#contract-balance',number(state.contracts));
     const receipt=state.rewardBackfill;
     const notice = $('#reward-backfill-notice');
     if (notice) notice.hidden=!receipt?.reviewed&&!receipt?.unrecorded&&!receipt?.uncertain;
@@ -140,7 +140,7 @@ export class EconomyUI {
   }
   purchaseBalance() {
     if(!this.purchase) return 0;
-    if(this.purchase.kind === 'operator') return poolProgress(this.getState()).contracts;
+    if(this.purchase.kind === 'operator') return this.getState().contracts;
     return this.getState()[this.purchase.currency] || 0;
   }
   purchaseMax() {
@@ -232,7 +232,7 @@ export class EconomyUI {
   }
   openExchange(index) {
     const item=poolOperators().find(item=>item===roster[index] && item.stars===6);
-    if(!item || poolProgress(this.getState()).contracts<300)return;
+    if(!item || this.getState().contracts<300)return;
     this.exchangeName=item.name;
     $('#exchange-preview').innerHTML=this.operatorCard(item,index);
     $('#exchange-dialog').showModal();
@@ -255,7 +255,7 @@ export class EconomyUI {
       ?`六星降临时有 50% 的概率与 UP「${pool.upNames[0]}」相遇。`
       :`本期共 ${six.length} 名六星，获得六星时均分概率。`;
     $('#pool-dialog .eyebrow').textContent=pool.name+' / 卡池名单';
-    $('#pool-dialog .modal-description').textContent=`共 ${operators.length} 名干员。${sixNote}${pool.limited||pool.contracts?'本池每抽获得 1 份寻访数据契约，300 份可兑换本池任意六星。':'本池不发放寻访数据契约。'}`;
+    $('#pool-dialog .modal-description').textContent=`共 ${operators.length} 名干员。${sixNote}${pool.limited||pool.contracts?'每抽获得 1 份寻访数据契约（全卡池通用），300 份可兑换本池任意六星。':'本池不发放寻访数据契约。'}`;
     $('#pool-list').innerHTML=[6,5,4,3].filter(n=>!this.poolFilter||n===this.poolFilter).map(n=>`<section class="pool-group"><h3>${'★'.repeat(n)} <small>${operators.filter(x=>x.stars===n).length} 名干员</small></h3><div>${operators.filter(x=>x.stars===n).map(item=>`<article class="pool-operator">${this.operatorCard(item,roster.indexOf(item),true)}</article>`).join('')}</div></section>`).join('');
   }
 }

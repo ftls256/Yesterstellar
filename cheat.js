@@ -1,4 +1,3 @@
-import { poolProgress } from './gacha.js';
 import { encodeSaveFile, decodeSaveFile, saveFileName, SAVE_EXTENSION } from './save-codec.js';
 
 const MAX = 9999999;
@@ -88,11 +87,10 @@ export function installCheatPanel({ getState, save, update, replaceState, onRese
   const saveMeta = dialog.querySelector('[data-cheat-save-meta]');
   let flashTimer;
 
-  const read = key => key === 'contracts' ? poolProgress(getState()).contracts : getState()[key] || 0;
+  const read = key => key === 'contracts' ? getState().contracts || 0 : getState()[key] || 0;
   const write = (key, value) => {
     const next = Math.max(0, Math.min(MAX, Math.floor(value)));
-    if (key === 'contracts') poolProgress(getState()).contracts = next;
-    else getState()[key] = next;
+    getState()[key] = next;
     return next;
   };
 

@@ -33,17 +33,17 @@ test('the first ten pulls guarantee a five-star and pity resets on any six-star'
 test('the mega pool issues one contract per draw and redeems any of the five six-stars',()=>{
   const state=initialState();
   assert.equal(paidDraw(state,1,()=>.9,1000)[0].contracts,1);
-  poolProgress(state).contracts=300;
+  state.contracts=300;
   const six=poolOperators(CURRENT_POOL).filter(x=>x.stars===6);
   const result=exchangeSixStar(state,six[4].name);
-  assert.equal(result.name,'云蛛');assert.equal(poolProgress(state).contracts,0);
+  assert.equal(result.name,'云蛛');assert.equal(state.contracts,0);
   assert.throws(()=>exchangeSixStar(state,roster.find(x=>x.stars===5).name),/本卡池/);
 });
 test('old two-pool saves collapse into the mega pool without leaking pity',()=>{
   const old=initialState();old.total=83;old.pity=47;old.firstGuarantee=true;
-  delete old.activePoolId;delete old.poolProgress;
+  delete old.activePoolId;delete old.poolProgress;delete old.contracts;
   const state=restoreState(old,1000);
-  assert.equal(poolProgress(state).contracts,83);
+  assert.equal(state.contracts,83);
   assert.equal(poolPity(state,CURRENT_POOL),47);
   assert.equal(poolProgress(state).pulls,83);
   state.pity=51;poolProgress(state).pity=51;poolProgress(state).withoutUp=12;

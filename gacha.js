@@ -7,12 +7,12 @@ export const STANDARD_POOL = POOLS.find(pool => !pool.limited) || POOLS[0];
 export const activePool = state => POOLS.find(x=>x.id===state.activePoolId)||CURRENT_POOL;
 export const operatorPortrait = item => item.portrait || (item.theme==='programming'?'java-character.svg':'character.svg');
 export const poolOperators = (pool = CURRENT_POOL) => roster.filter(x=>pool.operatorNames.includes(x.name));
-export const emptyPoolProgress = () => ({ pulls: 0, withoutUp: 0, withoutUpExact: true, contracts: 0, exchanges: 0, pity:0, firstGuarantee:false });
+export const emptyPoolProgress = () => ({ pulls: 0, withoutUp: 0, withoutUpExact: true, exchanges: 0, pity:0, firstGuarantee:false });
 export function poolProgress(state, pool = CURRENT_POOL) {
   state.poolProgress ??= {};
   return state.poolProgress[pool.id] ??= emptyPoolProgress();
 }
-export const initialState = () => ({ total: 0, pity: 0, firstGuarantee: false, collection: {}, breakthroughs: {}, exchangedTokens: {}, history: [], player: {name:'',avatar:null}, sound: true, economyVersion: 1, tickets: 20, jade: 0, ordinary: 0, advanced: 0, deployed: [], farmUpdatedAt: 0, lastLoginAt: 0, jadeRemainder: 0, jadeProduced: 0, shopPurchases: {}, activePoolId:CURRENT_POOL.id, poolProgress: { [CURRENT_POOL.id]: emptyPoolProgress(),[STANDARD_POOL.id]:emptyPoolProgress() }, rewardBackfill: {version:1,ordinary:0,advanced:0,reviewed:0,unrecorded:0,uncertain:0} });
+export const initialState = () => ({ total: 0, pity: 0, firstGuarantee: false, collection: {}, breakthroughs: {}, exchangedTokens: {}, history: [], player: {name:'',avatar:null}, sound: true, economyVersion: 1, tickets: 20, jade: 0, ordinary: 0, advanced: 0, contracts: 0, deployed: [], farmUpdatedAt: 0, lastLoginAt: 0, jadeRemainder: 0, jadeProduced: 0, shopPurchases: {}, activePoolId:CURRENT_POOL.id, poolProgress: { [CURRENT_POOL.id]: emptyPoolProgress(),[STANDARD_POOL.id]:emptyPoolProgress() }, rewardBackfill: {version:1,ordinary:0,advanced:0,reviewed:0,unrecorded:0,uncertain:0} });
 export function acquisitionReward(stars, count) {
   if (count === 1) return {currency:'advanced',amount:1};
   if (stars <= 2) return {currency:'ordinary',amount:1};
@@ -60,7 +60,7 @@ export function pull(state, rng = Math.random, pool = CURRENT_POOL) {
   progress.pulls++;
   if (pool.upNames.includes(item.name)) { progress.withoutUp = 0; progress.withoutUpExact = true; }
   else progress.withoutUp++;
-  if (pool.limited || pool.contracts) progress.contracts++;
+  if (pool.limited || pool.contracts) state.contracts++;
   const result = { ...item, isNew, number: state.total, time: Date.now(), reward, acquisitionNumber, poolId: pool.id, contracts: (pool.limited || pool.contracts) ? 1 : 0 };
   state.history.unshift(result);
   return result;

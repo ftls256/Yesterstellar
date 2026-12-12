@@ -1,5 +1,4 @@
 import {avatarMarkup} from './player.js';
-import {poolProgress} from './gacha.js';
 export class GameTopbar {
   constructor({getState}) {
     this.getState = getState;
@@ -29,7 +28,7 @@ export class GameTopbar {
   }
   update() {
     const state = this.getState();
-    for (const [id,value] of [['ticket-balance',state.tickets],['jade-balance',state.jade],['top-ordinary',state.ordinary],['top-advanced',state.advanced],['top-contracts',poolProgress(state).contracts]]) {
+    for (const [id,value] of [['ticket-balance',state.tickets],['jade-balance',state.jade],['top-ordinary',state.ordinary],['top-advanced',state.advanced],['top-contracts',state.contracts]]) {
       const node = this.element.querySelector(`#${id}`);
       if (!node) continue;
       const text = value.toLocaleString('zh-CN');

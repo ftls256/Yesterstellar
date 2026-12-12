@@ -62,6 +62,10 @@ export function restoreState(saved, now = Date.now()) {
   state.collection = Object.fromEntries(roster.filter(x => integer(saved.collection[x.name]) && saved.collection[x.name] > 0).map(x=>[x.name,saved.collection[x.name]]));
   state.player = normalizePlayer(saved.player,state.collection);
   state.sound = typeof saved.sound === 'boolean' ? saved.sound : true;
+  const legacyContracts = saved.poolProgress && typeof saved.poolProgress === 'object' && !Array.isArray(saved.poolProgress)
+    ? Object.values(saved.poolProgress).reduce((sum,value)=>sum + (integer(value?.contracts) ? value.contracts : 0),0)
+    : 0;
+  state.contracts = integer(saved.contracts) ? saved.contracts : (saved.poolProgress ? legacyContracts : (integer(saved.total) ? saved.total : 0));
   state.breakthroughs = {};
   state.exchangedTokens = {};
   for (const item of roster) {
@@ -83,7 +87,7 @@ export function restoreState(saved, now = Date.now()) {
     for (const [id, value] of Object.entries(saved.poolProgress)) {
       if (!value || typeof value !== 'object') continue;
       const progress = emptyPoolProgress();
-      for(const key of ['pulls','withoutUp','contracts','exchanges','pity']) if(integer(value[key]))progress[key]=value[key];
+      for(const key of ['pulls','withoutUp','exchanges','pity']) if(integer(value[key]))progress[key]=value[key];
       progress.pity=Math.min(98,progress.pity);progress.firstGuarantee=Boolean(value.firstGuarantee);
       progress.withoutUpExact = value.withoutUpExact !== false;
       state.poolProgress[id] = progress;
@@ -94,7 +98,7 @@ export function restoreState(saved, now = Date.now()) {
   if (!saved.poolProgress?.[CURRENT_POOL.id]) {
     const progress = poolProgress(state);
     // Previous versions had only this limited pool, so historical draws qualify.
-    progress.pulls = saved.total; progress.contracts = saved.total;
+    progress.pulls = saved.total;
     const recentUp = state.history.findIndex(x=>CURRENT_POOL.upNames.includes(x.name));
     const everUp = CURRENT_POOL.upNames.some(name=>state.collection[name]);
     progress.withoutUp = recentUp >= 0 ? recentUp : everUp ? state.history.length : saved.total;
@@ -112,7 +116,7 @@ export function restoreState(saved, now = Date.now()) {
       }
     }
   }
-  for (const key of ['tickets','jade','ordinary','advanced','jadeProduced']) if (!integer(state[key])) state[key] = initialState()[key];
+  for (const key of ['tickets','jade','ordinary','advanced','jadeProduced','contracts']) if (!integer(state[key])) state[key] = initialState()[key];
   state.jadeRemainder = integer(state.jadeRemainder) && state.jadeRemainder < HOUR ? state.jadeRemainder : 0;
   state.farmUpdatedAt = integer(state.farmUpdatedAt) ? state.farmUpdatedAt : now;
   state.lastLoginAt = integer(saved.lastLoginAt) ? saved.lastLoginAt : (state.farmUpdatedAt || now);
@@ -158,9 +162,9 @@ export function exchangeSixStarBatch(state, name, pool = CURRENT_POOL, time = tr
   if(!Number.isInteger(quantity) || quantity<1) throw new Error('兑换数量无效');
   const progress=poolProgress(state,pool);
   const cost=300*quantity;
-  if(progress.contracts<cost)throw new Error(`寻访数据契约不足，需要 ${cost} 份`);
+  if(state.contracts<cost)throw new Error(`寻访数据契约不足，需要 ${cost} 份`);
   settleProduction(state,time);
-  progress.contracts-=cost;progress.exchanges+=quantity;
+  state.contracts-=cost;progress.exchanges+=quantity;
   const results=[];
   for(let i=0;i<quantity;i++) results.push({...item,...acquireOperator(state,item)});
   return results;

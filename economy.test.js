@@ -127,18 +127,18 @@ test('the mega pool issues one contract per successful draw, never per failed pa
   const state=initialState();
   assert.equal(paidDraw(state,1,()=>.9,1000)[0].contracts,1);
   paidDraw(state,10,()=>.9,1000);
-  assert.equal(poolProgress(state).contracts,11);assert.equal(poolProgress(state).pulls,11);
+  assert.equal(state.contracts,11);assert.equal(poolProgress(state).pulls,11);
   state.tickets=0;
   assert.throws(()=>paidDraw(state,10,()=>.9,1000),/资源不足/);
-  assert.equal(poolProgress(state).contracts,11);assert.equal(poolProgress(state).pulls,11);
+  assert.equal(state.contracts,11);assert.equal(poolProgress(state).pulls,11);
 });
 test('pools without contract issuance never award or redeem them',()=>{
   const state=initialState();
   const standard={...CURRENT_POOL,id:'standard',limited:false,contracts:false,upNames:[],operatorNames:roster.map(x=>x.name)};
   paidDraw(state,10,()=>.9,1000,standard);
-  assert.equal(poolProgress(state,standard).contracts,0);assert.equal(poolProgress(state,standard).pulls,10);
+  assert.equal(state.contracts,0);assert.equal(poolProgress(state,standard).pulls,10);
   assert.equal(poolProgress(state).pulls,0);
-  paidDraw(state,1,()=>.9,1000);assert.equal(poolProgress(state).contracts,1);
+  paidDraw(state,1,()=>.9,1000);assert.equal(state.contracts,1);
   assert.throws(()=>exchangeSixStar(state,'棍木',standard),/不使用寻访数据契约/);
 });
 test('six-star draws reset pity while non-UP counting keeps running without UP protection',()=>{
@@ -146,50 +146,50 @@ test('six-star draws reset pity while non-UP counting keeps running without UP p
   paidDraw(state,1,()=>.9,1000);
   let values=[0,.9];paidDraw(state,1,()=>values.shift(),1000);
   assert.equal(progress.pity,0);assert.equal(progress.withoutUp,2);
-  assert.equal(progress.pulls,2);assert.equal(progress.contracts,2);
+  assert.equal(progress.pulls,2);assert.equal(state.contracts,2);
 });
 test('a ten-pull issues one contract per draw and keeps counting without UP resets',()=>{
   const state=initialState();poolProgress(state).withoutUp=19;
   const values=[.9,0, 0,0, .9,0, .9,0, 0,0, .9,0, .9,0, .9,0, .9,0, .9,0];
   paidDraw(state,10,()=>values.shift(),1000);
-  assert.equal(poolProgress(state).withoutUp,29);assert.equal(poolProgress(state).contracts,10);
+  assert.equal(poolProgress(state).withoutUp,29);assert.equal(state.contracts,10);
 });
 test('300 pool contracts can redeem any of its five six-stars without changing draw guarantees',()=>{
   for(const item of poolOperators(CURRENT_POOL).filter(x=>x.stars===6)){
     const state=initialState();state.pity=49;state.total=50;
-    Object.assign(poolProgress(state),{contracts:300,withoutUp:50,pulls:50});
+    state.contracts=300;Object.assign(poolProgress(state),{withoutUp:50,pulls:50});
     const result=exchangeSixStar(state,item.name);
     assert.equal(result.name,item.name);assert.equal(state.collection[item.name],1);
-    assert.equal(poolProgress(state).contracts,0);assert.equal(poolProgress(state).exchanges,1);
+    assert.equal(state.contracts,0);assert.equal(poolProgress(state).exchanges,1);
     assert.equal(poolProgress(state).withoutUp,50);assert.equal(poolProgress(state).pulls,50);
     assert.equal(state.pity,49);assert.equal(state.total,50);assert.equal(state.firstGuarantee,false);
     assert.equal(state.history.length,0);
   }
 });
 test('redemptions reject insufficient funds, other pools and non-six-stars; excess copies still convert',()=>{
-  const state=initialState();poolProgress(state).contracts=299;
+  const state=initialState();state.contracts=299;
   const snapshot=JSON.stringify(state);
   assert.throws(()=>exchangeSixStar(state,'闲凌'),/不足/);assert.equal(JSON.stringify(state),snapshot);
   assert.throws(()=>exchangeSixStar(state,roster.find(x=>x.stars===5).name),/本卡池/);
   const other={...CURRENT_POOL,id:'other-pool',contracts:false,operatorNames:['闲凌'],upNames:[]};
   assert.throws(()=>exchangeSixStar(state,'闲凌',other),/不使用寻访数据契约/);
-  poolProgress(state).contracts=600;state.collection['闲凌']=6;
+  state.contracts=600;state.collection['闲凌']=6;
   exchangeSixStar(state,'闲凌');exchangeSixStar(state,'闲凌');
-  assert.equal(state.collection['闲凌'],8);assert.equal(state.advanced,30);assert.equal(poolProgress(state).contracts,0);
+  assert.equal(state.collection['闲凌'],8);assert.equal(state.advanced,30);assert.equal(state.contracts,0);
 });
 test('old limited draws are backfilled once as contracts in the merged pool',()=>{
   const sixName='烬桢';
   const legacy={total:500,pity:4,firstGuarantee:true,collection:{[sixName]:1},history:[{name:'棍木'},{name:sixName}]};
   const state=restoreState(legacy,1000);
-  assert.equal(poolProgress(state).contracts,500);assert.equal(poolProgress(state).withoutUp,500);
+  assert.equal(state.contracts,500);assert.equal(poolProgress(state).withoutUp,500);
   exchangeSixStar(state,sixName);
   const restored=restoreState(JSON.parse(JSON.stringify(state)),1000);
-  assert.equal(poolProgress(restored).contracts,200);
+  assert.equal(restored.contracts,200);
 });
 
 test('contract redemption follows the same cumulative acquisition tiers and awards only once',()=>{
   for(const [previous,expected] of [[0,1],[1,10],[5,10],[6,15],[9,15]]) {
-    const state=initialState();state.collection['闲凌']=previous;poolProgress(state).contracts=300;
+    const state=initialState();state.collection['闲凌']=previous;state.contracts=300;
     const result=exchangeSixStar(state,'闲凌');
     assert.deepEqual(result.reward,{currency:'advanced',amount:expected});
     assert.equal(state.advanced,expected);assert.equal(state.collection['闲凌'],previous+1);
@@ -230,7 +230,7 @@ test('upgrades multiply collaboration, survive reload, and preserve limited oper
 test('duplicate draws no longer raise production until the player breaks through manually',()=>{
   const name='闲凌';
   const state=initialState();state.collection[name]=5;state.deployed=[name];
-  deploy(state,[name],1000);poolProgress(state).contracts=300;
+  deploy(state,[name],1000);state.contracts=300;
   const before=totalRate(state);
   const rolls=[0,.5];paidDraw(state,1,()=>rolls.shift(),3601000);
   assert.equal(state.collection[name],6);
