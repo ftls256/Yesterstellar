@@ -57,13 +57,9 @@ export class ProgressionUI {
     this.grid.style.setProperty('--card-w', `${card}px`);
     this.updateCentering();
   }
-  // 只有卡牌少到撑不满宽度时才需要居中。
+  // 卡牌不足一屏时也保持左对齐。
   updateCentering() {
-    if (!this.viewport) return;
-    requestAnimationFrame(() => {
-      const board = this.grid.getBoundingClientRect();
-      this.grid.classList.toggle('is-centered', board.width <= this.viewport.clientWidth + 1);
-    });
+    this.grid.classList.remove('is-centered');
   }
   renderCards() {
     const state = this.getState();
@@ -190,6 +186,12 @@ export class ProgressionUI {
     const max = this.dialog.querySelector('.breakthrough-max');
     const note = this.dialog.querySelector('.breakthrough-max-note');
     if (!token || !actions || !flash || !max || !note) return;
+    const english = this.dialog.querySelector('.breakthrough-head .english-name');
+    if (english) {
+      const top = english.getBoundingClientRect().bottom;
+      const bottom = note.getBoundingClientRect().top;
+      max.style.top = `${Math.round(top + (bottom - top) / 2)}px`;
+    }
     token.classList.add('is-cleared');
     actions.classList.add('is-cleared');
     clearTimeout(this.flashTimer);

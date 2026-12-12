@@ -980,3 +980,8 @@ dialog.character-screen{width:100vw!important;height:100dvh!important;max-width:
 
 /* 只让最后一个 X 的约 1/4 留在屏幕外 */
 .character-screen .breakthrough-max.is-entered{transform:translate(7%,-50%)}
+
+/* 卡牌不足一屏时保持左对齐 */
+.upgrade-screen .upgrade-grid.is-centered{justify-content:flex-start!important}
+/* MAX 垂直位置由脚本按英文名与底部提示计算，默认略低于屏幕中线 */
+.character-screen .breakthrough-max{top:58%}
