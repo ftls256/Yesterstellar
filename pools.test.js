@@ -4,8 +4,8 @@ import {roster,initialState,CURRENT_POOL,STANDARD_POOL,POOLS,poolOperators,poolP
 import {paidDraw,exchangeSixStar,restoreState} from './economy.js';
 test('the single mega pool contains every operator and five six-stars',()=>{
   assert.equal(POOLS.length,1);assert.equal(CURRENT_POOL,STANDARD_POOL);
-  assert.equal(poolOperators(CURRENT_POOL).length,roster.length);
-  assert.equal(CURRENT_POOL.operatorNames.length,roster.length);
+  assert.equal(poolOperators(CURRENT_POOL).length,roster.length-1);
+  assert.equal(CURRENT_POOL.operatorNames.length,roster.length-1);
   assert.equal(poolOperators(CURRENT_POOL).filter(x=>x.stars===6).length,5);
   assert.equal(CURRENT_POOL.upNames.length,0);
   assert.equal(new Set(roster.map(x=>x.name)).size,roster.length);

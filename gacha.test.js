@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initialState, pull, sixRate, roster, resetProgress, POOLS, poolOperators } from './gacha.js';
+import { initialState, pull, sixRate, roster, resetProgress, POOLS, poolOperators , DEFAULT_OPERATOR} from './gacha.js';
 test('six-star pity boundaries match the 50 / 99 pull rule', () => {
   assert.equal(sixRate(0),.02); assert.equal(sixRate(49),.02); assert.equal(sixRate(50),.04); assert.equal(sixRate(98),1);
   const state=initialState(); state.pity=98;
@@ -31,7 +31,7 @@ test('new acquisitions, duplicates, total history and rarity exclusions',()=>{
   assert.equal(state.total,2); assert.equal(state.history[0].number,2);
   for(let i=0;i<5000;i++) assert.ok(pull(state).stars>=3);
   assert.equal(state.history.length,state.total);
-  assert.equal(Object.values(state.collection).reduce((a,b)=>a+b),state.total);
+  assert.equal(Object.values(state.collection).reduce((a,b)=>a+b)-(state.collection[DEFAULT_OPERATOR]||0),state.total);
   assert.equal(roster.filter(x=>x.limited).length,0);
 });
 test('every three-to-five-star operator can be drawn, without duplicate names',()=>{

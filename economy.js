@@ -1,5 +1,5 @@
 import {normalizePlayer} from './player.js';
-import { roster, initialState, pull, acquisitionReward, CURRENT_POOL, STANDARD_POOL, activePool, poolOperators, poolProgress, emptyPoolProgress, acquireOperator } from './gacha.js';
+import { roster, initialState, pull, acquisitionReward, CURRENT_POOL, STANDARD_POOL, activePool, poolOperators, poolProgress, emptyPoolProgress, acquireOperator, DEFAULT_OPERATOR } from './gacha.js';
 import { backfillRewards } from './reward-backfill.js';
 import { trustedNow } from './clock.js';
 
@@ -60,6 +60,7 @@ export function restoreState(saved, now = Date.now()) {
   if (!saved || !integer(saved.total) || !integer(saved.pity) || saved.pity > 98 || !saved.collection || typeof saved.collection !== 'object' || Array.isArray(saved.collection) || !Array.isArray(saved.history)) return state;
   Object.assign(state, saved);
   state.collection = Object.fromEntries(roster.filter(x => integer(saved.collection[x.name]) && saved.collection[x.name] > 0).map(x=>[x.name,saved.collection[x.name]]));
+  if (!state.collection[DEFAULT_OPERATOR]) state.collection[DEFAULT_OPERATOR] = 1;
   state.player = normalizePlayer(saved.player,state.collection);
   state.sound = typeof saved.sound === 'boolean' ? saved.sound : true;
   const legacyContracts = saved.poolProgress && typeof saved.poolProgress === 'object' && !Array.isArray(saved.poolProgress)
@@ -109,6 +110,7 @@ export function restoreState(saved, now = Date.now()) {
     state.tickets = 20; state.jade = 0; state.ordinary = 0; state.advanced = 0;
     state.deployed = []; state.farmUpdatedAt = now; state.jadeRemainder = 0; state.jadeProduced = 0;
     for (const item of roster) {
+      if (item.name === DEFAULT_OPERATOR) continue;
       const count = state.collection[item.name] || 0;
       for(const [number,amount] of [[1,Math.min(1,count)],[2,Math.min(5,Math.max(0,count-1))],[7,Math.max(0,count-6)]]) {
         const reward=acquisitionReward(item.stars,number);

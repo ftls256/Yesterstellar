@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initialState, roster, pull, resetProgress, CURRENT_POOL, STANDARD_POOL, poolProgress, poolOperators } from './gacha.js';
+import { initialState, roster, pull, resetProgress, CURRENT_POOL, STANDARD_POOL, poolProgress, poolOperators, DEFAULT_OPERATOR } from './gacha.js';
 import { restoreState, settleProduction, productionRate, productionDetails, collaborations, totalRate, deploy, paidDraw, drawCost, purchase, exchangeSixStar, shopOffers } from './economy.js';
 
 test('initial gift is finite, paid draws use it, and insufficient resources cannot roll',()=>{
@@ -32,7 +32,7 @@ test('every acquisition grants exactly the correct first, second-to-sixth, or se
       const duplicates=Math.min(5,count-1)*repeat+Math.max(0,count-6)*extra;
       assert.equal(state.advanced,1+(currency==='advanced'?duplicates:0));
       assert.equal(state.ordinary,currency==='ordinary'?duplicates:0);
-      assert.equal(Object.values(state.collection)[0],count);
+      assert.equal(state.collection[result.name],count);
     }
     assert.equal(state.total,8);assert.equal(state.history[0].stars,stars);
   }
@@ -42,7 +42,7 @@ test('legacy saves migrate once, keep pity and collection, and backfill excess c
   const legacy={total:17,pity:9,firstGuarantee:true,collection:{[common]:9,[rare]:8},history:[],sound:false};
   const state=restoreState(legacy,1000);
   assert.equal(state.tickets,20);assert.equal(state.ordinary,40);assert.equal(state.advanced,82);
-  assert.equal(state.pity,9);assert.deepEqual(state.collection,legacy.collection);
+  assert.equal(state.pity,9);assert.deepEqual(state.collection,{...legacy.collection,[DEFAULT_OPERATOR]:1});
   state.tickets=0;
   assert.deepEqual(restoreState(JSON.parse(JSON.stringify(state)),1000),state);
 });

@@ -4,6 +4,8 @@
 // banner 字段用于首页主视觉，所有文案均由 pool-ui.js 动态渲染。
 // ============================================================================
 
+export const DEFAULT_OPERATOR = '雷奇&雷迪';
+
 export const rosterData = [
   // ===== 六星（5）=====
   { name: '复律', englishName: 'Second Composition', stars: 6, portrait: 'assets/characters/second-compose.png', role: '复调 / 作曲家', quote: 'G Bb C G —— 让世界跟着这一拍重新编译。' },
@@ -13,6 +15,7 @@ export const rosterData = [
   { name: '云蛛', englishName: 'Cloud Spider', stars: 6, portrait: 'assets/characters/yunzhu.png', role: '织网 / 狙击', quote: '网线尽头，我替你扣下这一发。' },
 
   // ===== 五星（9）=====
+  { name: DEFAULT_OPERATOR, englishName: 'Leiqi & Leidi', stars: 5, portrait: 'assets/characters/leiqileidi.webp', role: '双子 / 近卫', quote: '两道影子并肩时，荒野也会让路。' },
   { name: '许馨元的琴房志异', englishName: 'Xu Xinyuan’s Piano Room Tales', stars: 5, role: '异闻 / 辅助' },
   { name: '芯片微光', englishName: 'Chip Glimmer', stars: 5, role: '微光 / 医疗' },
   { name: '棍木·终场安可', englishName: 'Gunmu · Final Encore', stars: 5, role: '安可 / 近卫' },
@@ -69,7 +72,7 @@ export const poolData = [
     contracts: true,
     theme: 'resonance',
     upNames: [],
-    operatorNames: rosterData.map(x => x.name),
+    operatorNames: rosterData.filter(x => x.name !== DEFAULT_OPERATOR).map(x => x.name),
     banner: {
       background: 'assets/gacha_pools/1.png',
       pill: '全域寻访 · 群星同轨',
