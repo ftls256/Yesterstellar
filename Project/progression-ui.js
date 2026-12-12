@@ -1,9 +1,12 @@
 import {enablePanning} from './panning.js';
 import {roster, operatorPortrait} from './gacha.js';
+import {avatarMarkup} from './player.js';
 import {MAX_BREAKTHROUGHS, breakthroughCount, tokenCount, breakthrough, tokenExchangePlan, exchangeAllTokens} from './progression.js';
 
 const STAR_PATH = 'M12 2.1l2.98 6.24 6.82.85-4.98 4.7 1.31 6.74L12 17.28l-6.13 3.35 1.31-6.74-4.98-4.7 6.82-.85z';
 const starsMarkup = count => `<div class="detail-stars" aria-label="${count} 星">${Array.from({length:count},()=>`<svg class="star-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="${STAR_PATH}"/></svg>`).join('')}</div>`;
+
+const ZOOM_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.3"/><path d="M15.2 15.2 21 21"/><path d="M8 10.5h5M10.5 8v5"/></svg>';
 
 export class ProgressionUI {
   constructor({getState, save, update, toast}) {
@@ -11,6 +14,9 @@ export class ProgressionUI {
     this.dialog = document.createElement('dialog');
     this.dialog.className = 'character-screen';
     document.body.append(this.dialog);
+    this.listFade = document.createElement('div');
+    this.listFade.className = 'screen-list-fade';
+    document.body.append(this.listFade);
     this.dialog.addEventListener('cancel', event=>{ event.preventDefault(); this.closeScreen(); });
     this.dialog.addEventListener('click', event => {
       const button = event.target.closest('button');
@@ -18,6 +24,8 @@ export class ProgressionUI {
       if (button.dataset.action === 'close') this.closeScreen();
       if (button.dataset.action === 'details') this.openDetails(this.selected);
       if (button.dataset.action === 'breakthrough') this.openBreakthrough();
+      if (button.dataset.action === 'immersive') this.openImmersive();
+      if (button.dataset.action === 'exit-immersive') this.openDetails(this.selected);
       if (button.dataset.action === 'confirm') {
         try {
           breakthrough(this.getState(), this.selected.name);
@@ -71,29 +79,167 @@ export class ProgressionUI {
     this.panning?.setOffset(keep);
   }
 
-  frame(content, {fade=false}={}) {
+  setContent(content, {fade=false}={}) {
     const wasOpen = this.dialog.open;
-    this.dialog.innerHTML = `<div class="screen-black${fade && !wasOpen ? '' : ' is-clear'}"></div><button class="character-close" data-action="close" aria-label="返回卡牌提升">×</button>${content}`;
+    this.dialog.innerHTML = `<div class="screen-black${fade ? '' : ' is-clear'}"></div>${content}`;
     if (!wasOpen) {
-      this.dialog.showModal();
-      if (fade) requestAnimationFrame(()=>this.dialog.querySelector('.screen-black')?.classList.add('is-clear'));
+      this.listFade.classList.add('is-active');
+      clearTimeout(this.openTimer);
+      this.openTimer = setTimeout(()=>{
+        this.dialog.showModal();
+        requestAnimationFrame(()=>{
+          this.listFade.classList.remove('is-active');
+          if (fade) this.dialog.querySelector('.screen-black')?.classList.add('is-clear');
+        });
+      }, 180);
+    } else if (fade) {
+      requestAnimationFrame(()=>this.dialog.querySelector('.screen-black')?.classList.add('is-clear'));
     }
+  }
+  changeContent(content, done) {
+    if (!this.dialog.open) { this.setContent(content, {fade:true}); requestAnimationFrame(()=>done?.()); return; }
+    const black = this.dialog.querySelector('.screen-black');
+    if (!black) { this.setContent(content, {fade:true}); requestAnimationFrame(()=>done?.()); return; }
+    black.classList.remove('is-clear');
+    clearTimeout(this.pageTimer);
+    this.pageTimer = setTimeout(()=>{
+      if (!this.dialog.open) return;
+      this.setContent(content, {fade:true});
+      requestAnimationFrame(()=>done?.());
+    }, 220);
   }
   closeScreen() {
     const black = this.dialog.querySelector('.screen-black');
     if (black) black.classList.remove('is-clear');
+    this.listFade.classList.add('is-active');
     clearTimeout(this.closeTimer);
-    this.closeTimer = setTimeout(()=>{ if (this.dialog.open) this.dialog.close(); }, 340);
+    this.closeTimer = setTimeout(()=>{
+      if (this.dialog.open) this.dialog.close();
+      requestAnimationFrame(()=>this.listFade.classList.remove('is-active'));
+    }, 340);
+  }
+  detailMarkup(item) {
+    const count = breakthroughCount(this.getState(),item.name);
+    return `<button class="character-close" data-action="close" aria-label="返回卡牌提升">×</button>
+      <div class="character-layout">
+        <div class="character-art"><img class="upgrade-detail-art" src="${operatorPortrait(item)}" alt="${item.name}" draggable="false"></div>
+        <div class="character-shade"></div>
+        <div class="character-info">${starsMarkup(item.stars)}<h2>${item.name}</h2><p class="english-name">${item.englishName || item.role}</p><div class="character-level">等级 <strong>1</strong></div><button class="breakthrough-entry" data-action="breakthrough">突破 <b>${count} / 5</b><span>↗</span></button><h3>技能</h3><div class="skill-slots"><div aria-label="技能空位一"></div><div aria-label="技能空位二"></div><div aria-label="技能空位三"></div></div></div>
+        <button class="art-zoom" data-action="immersive" aria-label="放大欣赏立绘">${ZOOM_ICON}</button>
+      </div>`;
   }
   openDetails(item) {
     if (!item || !this.getState().collection[item.name]) return;
     this.selected = item;
-    this.frame(`<div class="character-layout"><img class="upgrade-detail-art" src="${operatorPortrait(item)}" alt="${item.name}"><div class="character-info">${starsMarkup(item.stars)}<h2>${item.name}</h2><p class="english-name">${item.englishName || item.role}</p><div class="character-level">等级 <strong>1</strong></div><button class="breakthrough-entry" data-action="breakthrough">突破 <b>${breakthroughCount(this.getState(),item.name)} / 5</b><span>↗</span></button><h3>技能</h3><div class="skill-slots"><div aria-label="技能空位一"></div><div aria-label="技能空位二"></div><div aria-label="技能空位三"></div></div></div></div>`, {fade:true});
+    const markup = this.detailMarkup(item);
+    if (this.dialog.open) this.changeContent(markup);
+    else this.setContent(markup, {fade:true});
   }
-  openBreakthrough() {
+  breakthroughMarkup() {
     const state = this.getState(), item = this.selected;
     const count = breakthroughCount(state,item.name), tokens = tokenCount(state,item.name);
-    this.frame(`<div class="breakthrough-panel"><button class="text-button" data-action="details">← 角色详情</button><h2>${item.name} · 突破</h2><div class="breakthrough-steps" aria-label="已突破 ${count} 次">${Array.from({length:5},(_,i)=>`<span class="${i<count?'complete':''}">${i+1}</span>`).join('')}</div><p>当前突破 ${count} / 5</p><p>持有角色信物 <strong>${tokens}</strong> 枚</p><p>每次突破消耗 1 枚同名角色信物。</p><button class="solid-button" data-action="confirm" ${count===5||tokens<1?'disabled':''}>${count===5?'已满突破':tokens<1?'信物不足':'消耗 1 枚信物 · 突破'}</button></div>`);
+    const disabled = count === 5 || tokens < 1;
+    const label = count === 5 ? '已满突破' : tokens < 1 ? '信物不足' : '消耗 1 枚信物 · 突破';
+    return `<button class="page-back" data-action="details">← 返回详情页</button>
+      <div class="character-layout breakthrough-layout">
+        <div class="character-art"><img class="upgrade-detail-art" src="${operatorPortrait(item)}" alt="${item.name}" draggable="false"></div>
+        <div class="character-shade"></div>
+        <div class="breakthrough-head">${starsMarkup(item.stars)}<h2>${item.name}</h2><p class="english-name">${item.englishName || item.role}</p></div>
+        <div class="breakthrough-token"><span class="token-thumb">${avatarMarkup(item.name)}</span><div><strong>角色信物</strong><small>持有 ${tokens} 枚</small></div></div>
+        <div class="breakthrough-actions"><div class="breakthrough-steps" aria-label="已突破 ${count} 次">${Array.from({length:5},(_,i)=>`<span class="${i<count?'complete':''}">${i+1}</span>`).join('')}</div><button class="solid-button" data-action="confirm" ${disabled?'disabled':''}>${label}</button></div>
+      </div>`;
+  }
+  openBreakthrough() {
+    if (!this.selected) return;
+    this.changeContent(this.breakthroughMarkup());
+  }
+  immersiveMarkup() {
+    const item = this.selected;
+    return `<button class="page-back immersive-back" data-action="exit-immersive">← 返回</button>
+      <div class="immersive-stage"><img class="immersive-art" src="${operatorPortrait(item)}" alt="${item.name}" draggable="false"></div>`;
+  }
+  openImmersive() {
+    if (!this.selected) return;
+    this.changeContent(this.immersiveMarkup(), ()=>this.initImmersive());
+  }
+  initImmersive() {
+    const stage = this.dialog.querySelector('.immersive-stage');
+    const img = this.dialog.querySelector('.immersive-art');
+    if (!stage || !img) return;
+    this.zoom = {scale:1,x:0,y:0};
+    this.applyImmersive(false);
+    const pointers = new Map();
+    let drag = null, pinch = null;
+    const distance = ()=>{
+      const points = [...pointers.values()];
+      return Math.hypot(points[0].x-points[1].x, points[0].y-points[1].y);
+    };
+    stage.addEventListener('pointerdown', event=>{
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+      try { stage.setPointerCapture(event.pointerId); } catch {}
+      img.classList.add('is-dragging');
+      if (pointers.size === 1) {
+        drag = {id:event.pointerId,x:event.clientX,y:event.clientY,ox:this.zoom.x,oy:this.zoom.y};
+      } else if (pointers.size === 2) {
+        drag = null;
+        pinch = {distance:Math.max(1,distance()),scale:this.zoom.scale};
+      }
+      event.preventDefault();
+    });
+    stage.addEventListener('pointermove', event=>{
+      if (!pointers.has(event.pointerId)) return;
+      pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+      if (pinch && pointers.size >= 2) {
+        this.zoom.scale = Math.min(4, Math.max(1, pinch.scale * distance() / pinch.distance));
+        this.clampImmersive(false);
+        return;
+      }
+      if (drag && event.pointerId === drag.id) {
+        this.zoom.x = drag.ox + (event.clientX - drag.x);
+        this.zoom.y = drag.oy + (event.clientY - drag.y);
+        this.applyImmersive(false);
+      }
+    });
+    const finish = event=>{
+      if (!pointers.has(event.pointerId)) return;
+      pointers.delete(event.pointerId);
+      if (pointers.size < 2) pinch = null;
+      if (pointers.size === 1) {
+        const [id, point] = pointers.entries().next().value;
+        drag = {id,x:point.x,y:point.y,ox:this.zoom.x,oy:this.zoom.y};
+      } else if (pointers.size === 0) {
+        drag = null;
+        img.classList.remove('is-dragging');
+        this.clampImmersive(true);
+      } else {
+        drag = null;
+      }
+    };
+    stage.addEventListener('pointerup', finish);
+    stage.addEventListener('pointercancel', finish);
+    stage.addEventListener('wheel', event=>{
+      event.preventDefault();
+      this.zoom.scale = Math.min(4, Math.max(1, this.zoom.scale * Math.exp(-event.deltaY * 0.0018)));
+      this.clampImmersive(true);
+    }, {passive:false});
+  }
+  applyImmersive(animate=true) {
+    const img = this.dialog.querySelector('.immersive-art');
+    if (!img) return;
+    img.style.transition = animate ? 'transform .24s cubic-bezier(.22,.75,.25,1)' : 'none';
+    img.style.transform = `translate(-50%,-50%) translate(${this.zoom.x}px, ${this.zoom.y}px) scale(${this.zoom.scale})`;
+  }
+  clampImmersive(animate=true) {
+    const img = this.dialog.querySelector('.immersive-art');
+    if (!img) return;
+    const width = img.offsetWidth * this.zoom.scale;
+    const height = img.offsetHeight * this.zoom.scale;
+    const maxX = Math.max(0, (width - window.innerWidth) / 2);
+    const maxY = Math.max(0, (height - window.innerHeight) / 2);
+    this.zoom.x = Math.max(-maxX, Math.min(maxX, this.zoom.x));
+    this.zoom.y = Math.max(-maxY, Math.min(maxY, this.zoom.y));
+    this.applyImmersive(animate);
   }
 }
 
