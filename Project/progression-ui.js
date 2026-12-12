@@ -190,7 +190,7 @@ export class ProgressionUI {
     if (english) {
       const top = english.getBoundingClientRect().bottom;
       const bottom = note.getBoundingClientRect().top;
-      max.style.top = `${Math.round(top + (bottom - top) / 2) - 50}px`;
+      max.style.top = `${Math.round(top + (bottom - top) / 2) - 30}px`;
     }
     token.classList.add('is-cleared');
     actions.classList.add('is-cleared');
