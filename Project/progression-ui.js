@@ -82,6 +82,7 @@ export class ProgressionUI {
   setContent(content, {fade=false}={}) {
     const wasOpen = this.dialog.open;
     this.dialog.innerHTML = `<div class="screen-black${fade ? '' : ' is-clear'}"></div>${content}`;
+    this.fitArt();
     if (!wasOpen) {
       this.listFade.classList.add('is-active');
       clearTimeout(this.openTimer);
@@ -107,6 +108,19 @@ export class ProgressionUI {
       this.setContent(content, {fade:true});
       requestAnimationFrame(()=>done?.());
     }, 130);
+  }
+  fitArt() {
+    requestAnimationFrame(()=>{
+      const art = this.dialog.querySelector('.character-art');
+      const img = art?.querySelector('.upgrade-detail-art');
+      if (!art || !img) return;
+      const apply = ()=>{
+        if (!img.naturalWidth || !img.naturalHeight) return;
+        art.classList.toggle('is-narrow', img.naturalWidth / img.naturalHeight < .85);
+      };
+      if (img.complete) apply();
+      else img.addEventListener('load', apply, {once:true});
+    });
   }
   closeScreen() {
     const black = this.dialog.querySelector('.screen-black');

@@ -883,3 +883,7 @@ dialog.character-screen{width:100vw!important;height:100dvh!important;max-width:
 /* 缩短详情页黑屏过渡 */
 .character-screen .screen-black{transition:opacity .18s ease}
 .screen-list-fade{transition:opacity .18s ease}
+
+/* 窄立绘在左侧区域内水平居中 */
+.character-screen .character-art.is-narrow{width:64%;justify-content:center}
+@media(max-width:800px){.character-screen .character-art.is-narrow{width:100%}}
