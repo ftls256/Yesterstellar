@@ -985,3 +985,13 @@ dialog.character-screen{width:100vw!important;height:100dvh!important;max-width:
 .upgrade-screen .upgrade-grid.is-centered{justify-content:flex-start!important}
 /* MAX 垂直位置由脚本按英文名与底部提示计算，默认略低于屏幕中线 */
 .character-screen .breakthrough-max{top:58%}
+
+/* 突破点亮数字的闪光特效：范围略大于部件，层级压在部件之上 */
+.character-screen .breakthrough-steps span{position:relative;isolation:isolate}
+.character-screen .breakthrough-steps span.just-completed::after{content:'';position:absolute;left:50%;top:50%;width:160%;height:160%;border-radius:50%;transform:translate(-50%,-50%) scale(.6);background:radial-gradient(circle,rgba(255,255,255,.98) 0%,rgba(231,255,196,.9) 30%,rgba(219,244,156,.35) 58%,rgba(219,244,156,0) 74%);pointer-events:none;z-index:3;opacity:0;filter:blur(.4px);animation:breakthrough-step-flash .58s ease-out both}
+@keyframes breakthrough-step-flash{
+ 0%{opacity:0;transform:translate(-50%,-50%) scale(.55)}
+ 24%{opacity:1;transform:translate(-50%,-50%) scale(.9)}
+ 55%{opacity:.82;transform:translate(-50%,-50%) scale(1.08)}
+ 100%{opacity:0;transform:translate(-50%,-50%) scale(1.18)}
+}
