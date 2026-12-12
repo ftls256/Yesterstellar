@@ -1,6 +1,9 @@
 // 每次打开根地址都从开屏界面开始；只有显式带 #menu 的链接才直接进入主界面。
 const home = document.documentElement.dataset.page === 'home';
-let entered = location.hash === '#menu';
+let hasSave = false;
+try { hasSave = Boolean(localStorage.getItem('gachamu-v1')); } catch {}
+if (!home && !hasSave) location.replace('index.html');
+let entered = home && hasSave && location.hash === '#menu';
 
 function showHome() {
   document.documentElement.dataset.screen = entered ? 'menu' : 'opening';

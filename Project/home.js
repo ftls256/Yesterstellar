@@ -73,4 +73,4 @@ setInterval(()=>{
 // 菜单、立绘与顶栏位置都就绪后再收起加载遮罩。
 revealPage();
 // 开屏「Touch To Start」→ 大厅之间补一段加载动画。
-document.querySelector('#start')?.addEventListener('click',()=>{playLoading();});
+document.querySelector('#start')?.addEventListener('click',()=>{save();playLoading();});

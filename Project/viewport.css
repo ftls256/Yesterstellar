@@ -959,3 +959,24 @@ dialog.character-screen{width:100vw!important;height:100dvh!important;max-width:
 /* 取消上一版给按钮加的右伸宽度 */
 .character-screen .character-meta{width:100%!important;margin-right:0!important}
 .character-screen .character-meta button.breakthrough-entry{gap:8px}
+
+/* MAX 保留 1/4 在屏幕外 */
+.character-screen .breakthrough-max{right:0;transform:translate(145%,-50%)}
+.character-screen .breakthrough-max.is-entered{transform:translate(25%,-50%)}
+@media(max-width:800px){.character-screen .breakthrough-max{right:0}}
+
+/* 满突破：+ 变灰且不可再进入 */
+.character-screen .breakthrough-entry:disabled{cursor:default;opacity:1}
+.character-screen .breakthrough-entry:disabled:hover{background:rgba(22,40,37,.86);border-color:#526c5f}
+.character-screen .meta-plus.is-disabled{color:#7f9387}
+
+/* 突破升级：数字从黑到淡绿再到点亮色，不黑屏 */
+.character-screen .breakthrough-steps span.just-completed{animation:breakthrough-step-up .72s cubic-bezier(.25,.8,.3,1) both}
+@keyframes breakthrough-step-up{
+ 0%{background:#000;border-color:#000;color:#000;box-shadow:none}
+ 38%{background:#e4f5d4;border-color:#e4f5d4;color:#162622;box-shadow:0 0 20px rgba(219,244,156,.65)}
+ 100%{background:#dbf49c;border-color:#dbf49c;color:#162622;box-shadow:none}
+}
+
+/* 只让最后一个 X 的约 1/4 留在屏幕外 */
+.character-screen .breakthrough-max.is-entered{transform:translate(7%,-50%)}

@@ -29,7 +29,9 @@ export class ProgressionUI {
       if (button.dataset.action === 'confirm') {
         try {
           breakthrough(this.getState(), this.selected.name);
-          this.save(); this.update(); this.renderCards(); this.openBreakthrough();
+          const count = breakthroughCount(this.getState(), this.selected.name);
+          this.save(); this.update(); this.renderCards();
+          this.refreshBreakthrough(count - 1);
         } catch(error) { this.toast(error.message); }
       }
     });
@@ -138,7 +140,7 @@ export class ProgressionUI {
       <div class="character-layout">
         <div class="character-art"><img class="upgrade-detail-art" src="${operatorPortrait(item)}" alt="${item.name}" draggable="false"></div>
         <div class="character-shade"></div>
-        <div class="character-info">${starsMarkup(item.stars)}<h2>${item.name}</h2><p class="english-name">${item.englishName || item.role}</p><div class="character-meta"><div class="meta-stat level-stat"><span>等级</span><strong>1</strong><i class="meta-plus" aria-hidden="true">+</i></div><button class="meta-stat breakthrough-entry" data-action="breakthrough"><span>突破</span><strong>${count}</strong><i class="meta-plus" aria-hidden="true">+</i></button></div><h3>技能</h3><div class="skill-slots"><div aria-label="技能空位一"></div><div aria-label="技能空位二"></div><div aria-label="技能空位三"></div></div></div>
+        <div class="character-info">${starsMarkup(item.stars)}<h2>${item.name}</h2><p class="english-name">${item.englishName || item.role}</p><div class="character-meta"><div class="meta-stat level-stat"><span>等级</span><strong>1</strong><i class="meta-plus" aria-hidden="true">+</i></div><button class="meta-stat breakthrough-entry" data-action="breakthrough" ${count >= 5 ? 'disabled aria-disabled="true"' : ''}><span>突破</span><strong>${count}</strong><i class="meta-plus${count >= 5 ? ' is-disabled' : ''}" aria-hidden="true">+</i></button></div><h3>技能</h3><div class="skill-slots"><div aria-label="技能空位一"></div><div aria-label="技能空位二"></div><div aria-label="技能空位三"></div></div></div>
         <button class="art-zoom" data-action="immersive" aria-label="放大欣赏立绘">${ZOOM_ICON}</button>
       </div>`;
   }
@@ -149,7 +151,7 @@ export class ProgressionUI {
     if (this.dialog.open) this.changeContent(markup);
     else this.setContent(markup, {fade:true});
   }
-  breakthroughMarkup() {
+  breakthroughMarkup(justCompleted = null) {
     const state = this.getState(), item = this.selected;
     const count = breakthroughCount(state,item.name), tokens = tokenCount(state,item.name);
     const disabled = count === 5 || tokens < 1;
@@ -160,7 +162,7 @@ export class ProgressionUI {
         <div class="character-shade"></div>
         <div class="breakthrough-head">${starsMarkup(item.stars)}<h2>${item.name}</h2><p class="english-name">${item.englishName || item.role}</p></div>
         <div class="breakthrough-token"><span class="token-thumb">${avatarMarkup(item.name)}</span><div><strong>角色信物</strong><small>持有 ${tokens} 枚</small></div></div>
-        <div class="breakthrough-actions"><div class="breakthrough-steps" aria-label="已突破 ${count} 次">${Array.from({length:5},(_,i)=>`<span class="${i<count?'complete':''}">${i+1}</span>`).join('')}</div><button class="solid-button" data-action="confirm" ${disabled?'disabled':''}>${label}</button></div>
+        <div class="breakthrough-actions"><div class="breakthrough-steps" aria-label="已突破 ${count} 次">${Array.from({length:5},(_,i)=>`<span class="${i<count?'complete':''}${i===justCompleted?' just-completed':''}">${i+1}</span>`).join('')}</div><button class="solid-button" data-action="confirm" ${disabled?'disabled':''}>${label}</button></div>
         ${count === 5 ? '<div class="breakthrough-flash" aria-hidden="true"></div><div class="breakthrough-max" aria-hidden="true">MAX</div><p class="breakthrough-max-note">角色「' + item.name + '」已到达满突破</p>' : ''}
       </div>`;
   }
@@ -168,6 +170,12 @@ export class ProgressionUI {
     if (!this.selected) return;
     const count = breakthroughCount(this.getState(), this.selected.name);
     this.changeContent(this.breakthroughMarkup());
+    if (count >= 5) this.queueMaxAnimation();
+  }
+  refreshBreakthrough(justCompleted = null) {
+    if (!this.selected) return;
+    const count = breakthroughCount(this.getState(), this.selected.name);
+    this.setContent(this.breakthroughMarkup(justCompleted), {fade:false});
     if (count >= 5) this.queueMaxAnimation();
   }
   queueMaxAnimation() {
