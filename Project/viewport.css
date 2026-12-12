@@ -879,3 +879,7 @@ dialog.character-screen{width:100vw!important;height:100dvh!important;max-width:
 @media(max-width:800px){
  .character-screen .breakthrough-layout .character-shade{position:absolute;inset:0;height:auto;top:0;background:linear-gradient(180deg,rgba(0,0,0,.82) 0%,rgba(0,0,0,.35) 18%,rgba(0,0,0,0) 42%,rgba(11,20,18,.86) 78%,#0b1412 100%)}
 }
+
+/* 缩短详情页黑屏过渡 */
+.character-screen .screen-black{transition:opacity .18s ease}
+.screen-list-fade{transition:opacity .18s ease}

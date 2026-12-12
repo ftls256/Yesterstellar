@@ -91,7 +91,7 @@ export class ProgressionUI {
           this.listFade.classList.remove('is-active');
           if (fade) this.dialog.querySelector('.screen-black')?.classList.add('is-clear');
         });
-      }, 180);
+      }, 110);
     } else if (fade) {
       requestAnimationFrame(()=>this.dialog.querySelector('.screen-black')?.classList.add('is-clear'));
     }
@@ -106,7 +106,7 @@ export class ProgressionUI {
       if (!this.dialog.open) return;
       this.setContent(content, {fade:true});
       requestAnimationFrame(()=>done?.());
-    }, 220);
+    }, 130);
   }
   closeScreen() {
     const black = this.dialog.querySelector('.screen-black');
@@ -116,7 +116,7 @@ export class ProgressionUI {
     this.closeTimer = setTimeout(()=>{
       if (this.dialog.open) this.dialog.close();
       requestAnimationFrame(()=>this.listFade.classList.remove('is-active'));
-    }, 340);
+    }, 200);
   }
   detailMarkup(item) {
     const count = breakthroughCount(this.getState(),item.name);
@@ -124,7 +124,7 @@ export class ProgressionUI {
       <div class="character-layout">
         <div class="character-art"><img class="upgrade-detail-art" src="${operatorPortrait(item)}" alt="${item.name}" draggable="false"></div>
         <div class="character-shade"></div>
-        <div class="character-info">${starsMarkup(item.stars)}<h2>${item.name}</h2><p class="english-name">${item.englishName || item.role}</p><div class="character-level">等级 <strong>1</strong></div><button class="breakthrough-entry" data-action="breakthrough">突破 <b>${count} / 5</b><span>↗</span></button><h3>技能</h3><div class="skill-slots"><div aria-label="技能空位一"></div><div aria-label="技能空位二"></div><div aria-label="技能空位三"></div></div></div>
+        <div class="character-info">${starsMarkup(item.stars)}<h2>${item.name}</h2><p class="english-name">${item.englishName || item.role}</p><div class="character-level">等级 <strong>1</strong></div><button class="breakthrough-entry" data-action="breakthrough">突破 <b>${count} / 5</b></button><h3>技能</h3><div class="skill-slots"><div aria-label="技能空位一"></div><div aria-label="技能空位二"></div><div aria-label="技能空位三"></div></div></div>
         <button class="art-zoom" data-action="immersive" aria-label="放大欣赏立绘">${ZOOM_ICON}</button>
       </div>`;
   }
