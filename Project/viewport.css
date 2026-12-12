@@ -896,3 +896,37 @@ dialog.character-screen{width:100vw!important;height:100dvh!important;max-width:
 .character-screen .character-meta button.breakthrough-entry{width:auto;max-width:none;justify-content:flex-start;cursor:pointer;transition:background .15s,border-color .15s}
 .character-screen .character-meta button.breakthrough-entry:hover{background:#28453d;border-color:#8fa99a}
 @media(max-width:800px){.character-screen .character-meta{gap:8px}.character-screen .character-meta .meta-stat{padding:8px 12px}.character-screen .character-meta .meta-stat>strong{font-size:26px}}
+
+/* 突破按钮靠右并带 + 号；突破页控件整体放大 */
+.character-screen .character-meta{width:100%;justify-content:space-between;gap:14px}
+.character-screen .character-meta button.breakthrough-entry{margin-left:auto;gap:10px;padding-right:16px}
+.character-screen .character-meta .meta-plus{font-style:normal;font-size:clamp(24px,2.2vw,32px);line-height:1;font-weight:600;color:#dbf49c;margin-left:2px;transform:translateY(1px)}
+.character-screen .breakthrough-head{gap:6px}
+.character-screen .breakthrough-head .star-mark{width:clamp(32px,3vw,46px);height:clamp(32px,3vw,46px)}
+.character-screen .breakthrough-head h2{font-size:clamp(32px,4vw,58px)}
+.character-screen .breakthrough-head .english-name{font-size:clamp(12px,1.25vw,17px)}
+.character-screen .breakthrough-token{padding:14px 20px 14px 14px;gap:15px;border-radius:16px}
+.character-screen .breakthrough-token .user-avatar{width:60px;height:60px}
+.character-screen .breakthrough-token strong{font-size:15px}
+.character-screen .breakthrough-token small{font-size:13px;margin-top:3px}
+.character-screen .breakthrough-steps{gap:10px}
+.character-screen .breakthrough-steps span{width:clamp(44px,3.6vw,56px);height:clamp(44px,3.6vw,56px);border-radius:12px;font-size:17px}
+.character-screen .breakthrough-actions{gap:18px}
+.character-screen .breakthrough-actions .solid-button{padding:15px 34px;border-radius:10px;font-size:16px}
+@media(max-width:800px){
+ .character-screen .character-meta .meta-plus{font-size:24px}
+ .character-screen .breakthrough-head h2{font-size:clamp(28px,8vw,38px)}
+ .character-screen .breakthrough-head .star-mark{width:26px;height:26px}
+ .character-screen .breakthrough-token{padding:10px 14px 10px 10px;gap:10px}
+ .character-screen .breakthrough-token .user-avatar{width:50px;height:50px}
+ .character-screen .breakthrough-token strong{font-size:13px}
+ .character-screen .breakthrough-token small{font-size:12px}
+ .character-screen .breakthrough-steps{gap:6px}
+ .character-screen .breakthrough-steps span{width:40px;height:40px;font-size:15px}
+ .character-screen .breakthrough-actions .solid-button{padding:12px 24px;font-size:14px}
+}
+
+/* 桌面上把突破按钮推到屏幕最右侧（保留 24px 安全边距） */
+@media(min-width:801px){
+ .character-screen .character-meta{width:calc(100% + clamp(24px,4vw,64px) - 24px);margin-right:calc(-1 * (clamp(24px,4vw,64px) - 24px))}
+}

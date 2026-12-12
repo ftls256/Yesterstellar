@@ -138,7 +138,7 @@ export class ProgressionUI {
       <div class="character-layout">
         <div class="character-art"><img class="upgrade-detail-art" src="${operatorPortrait(item)}" alt="${item.name}" draggable="false"></div>
         <div class="character-shade"></div>
-        <div class="character-info">${starsMarkup(item.stars)}<h2>${item.name}</h2><p class="english-name">${item.englishName || item.role}</p><div class="character-meta"><div class="meta-stat"><span>等级</span><strong>1</strong></div><button class="meta-stat breakthrough-entry" data-action="breakthrough"><span>突破</span><strong>${count}</strong></button></div><h3>技能</h3><div class="skill-slots"><div aria-label="技能空位一"></div><div aria-label="技能空位二"></div><div aria-label="技能空位三"></div></div></div>
+        <div class="character-info">${starsMarkup(item.stars)}<h2>${item.name}</h2><p class="english-name">${item.englishName || item.role}</p><div class="character-meta"><div class="meta-stat"><span>等级</span><strong>1</strong></div><button class="meta-stat breakthrough-entry" data-action="breakthrough"><span>突破</span><strong>${count}</strong><i class="meta-plus" aria-hidden="true">+</i></button></div><h3>技能</h3><div class="skill-slots"><div aria-label="技能空位一"></div><div aria-label="技能空位二"></div><div aria-label="技能空位三"></div></div></div>
         <button class="art-zoom" data-action="immersive" aria-label="放大欣赏立绘">${ZOOM_ICON}</button>
       </div>`;
   }
@@ -154,7 +154,7 @@ export class ProgressionUI {
     const count = breakthroughCount(state,item.name), tokens = tokenCount(state,item.name);
     const disabled = count === 5 || tokens < 1;
     const label = count === 5 ? '已满突破' : tokens < 1 ? '信物不足' : '消耗 1 枚信物 · 突破';
-    return `<button class="page-back" data-action="details">← 返回详情页</button>
+    return `<button class="page-back" data-action="details">←返回</button>
       <div class="character-layout breakthrough-layout">
         <div class="character-art"><img class="upgrade-detail-art" src="${operatorPortrait(item)}" alt="${item.name}" draggable="false"></div>
         <div class="character-shade"></div>
@@ -169,7 +169,7 @@ export class ProgressionUI {
   }
   immersiveMarkup() {
     const item = this.selected;
-    return `<button class="page-back immersive-back" data-action="exit-immersive">← 返回</button>
+    return `<button class="page-back immersive-back" data-action="exit-immersive">←返回</button>
       <div class="immersive-stage"><img class="immersive-art" src="${operatorPortrait(item)}" alt="${item.name}" draggable="false"></div>`;
   }
   openImmersive() {
