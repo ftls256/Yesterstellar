@@ -777,3 +777,40 @@ input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:tex
 .shop-catalog .shop-card{position:relative}
 .shop-catalog .shop-card .shop-soldout-mask{position:absolute;inset:0;z-index:3;border-radius:inherit;pointer-events:none;background:rgba(82,92,88,.42);-webkit-backdrop-filter:grayscale(1) brightness(.72);backdrop-filter:grayscale(1) brightness(.72)}
 .shop-catalog .shop-card .shop-soldout-mask[hidden]{display:none}
+
+/* 角色提升：全屏页面与黑屏过渡 */
+dialog.character-screen{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#0b1412;color:#e9f3e1;overflow:auto}
+dialog.character-screen::backdrop{background:#000}
+.character-screen .screen-black{position:fixed;inset:0;background:#000;opacity:1;pointer-events:none;transition:opacity .34s ease;z-index:60}
+.character-screen .screen-black.is-clear{opacity:0}
+.character-screen .character-layout{display:grid;grid-template-columns:1.05fr .95fr;height:100dvh;min-height:0;background:radial-gradient(ellipse at 35% 45%,#1d332d,#0b1412 70%)}
+.character-screen .upgrade-detail-art{width:100%;height:100%;max-height:none;object-fit:contain;padding:clamp(18px,4vh,60px);background:radial-gradient(ellipse at 50% 45%,rgba(80,110,95,.35),transparent 70%)}
+.character-screen .character-info{padding:clamp(24px,5vw,72px);display:flex;flex-direction:column;justify-content:center;gap:12px;min-height:0;overflow:auto}
+.character-screen .character-info h2{font-size:clamp(26px,3.4vw,48px);margin:4px 0;color:#f0f6e8}
+.character-screen .english-name{margin:0;color:#9fb3a6;font-size:clamp(11px,1.2vw,15px);letter-spacing:.06em;text-transform:uppercase}
+.character-screen .character-level{margin:18px 0;font-size:18px;color:#c7d4c8}
+.character-screen .character-level strong{font-size:clamp(28px,3vw,42px);color:#dbf49c;margin-left:12px}
+.character-screen .breakthrough-entry{max-width:520px;padding:18px 20px;border:1px solid #526c5f;border-radius:10px;background:#1d332e;color:#dbe7cf;font:inherit;font-size:15px;display:flex;justify-content:space-between;gap:16px;cursor:pointer}
+.character-screen .breakthrough-entry:hover{background:#28453d;border-color:#8fa99a}
+.character-screen .character-info h3{margin:18px 0 6px;font-size:16px;color:#c7d4c8}
+.character-screen .skill-slots{display:flex;gap:12px;max-width:520px}
+.character-screen .skill-slots div{height:clamp(50px,8dvh,76px);flex:1;border:1px dashed #526c5f;border-radius:10px;background:#162825}
+.character-screen .character-close{position:fixed;right:clamp(14px,3vw,36px);top:clamp(14px,3vw,32px);z-index:70;width:42px;height:42px;border:1px solid #526c5f;border-radius:50%;background:#162825;color:#e9f3e1;font-size:26px;cursor:pointer}
+.character-screen .character-close:hover{background:#28453d}
+.detail-stars{display:flex;gap:6px;align-items:center}
+.star-mark{width:clamp(16px,1.7vw,24px);height:clamp(16px,1.7vw,24px);fill:#f3c969;filter:drop-shadow(0 0 6px rgba(243,201,105,.35));flex:0 0 auto}
+.character-screen .breakthrough-panel{max-width:780px;margin:0 auto;padding:clamp(60px,10vh,110px) 24px 40px;display:flex;flex-direction:column;gap:12px;align-items:center;color:#e9f3e1}
+.character-screen .breakthrough-panel h2{color:#f0f6e8;margin:0}
+.character-screen .breakthrough-panel p{color:#c7d4c8;margin:6px 0}
+.character-screen .breakthrough-panel .text-button{color:#c7d4c8}
+.character-screen .breakthrough-steps span{border-color:#526c5f;background:#162825;color:#c7d4c8}
+.character-screen .breakthrough-steps .complete{background:#dbf49c;border-color:#dbf49c;color:#162622}
+.character-screen .breakthrough-panel .solid-button{background:#dbf49c;color:#162622;border-color:#dbf49c}
+@media(max-width:800px){
+ .character-screen .character-layout{grid-template-columns:1fr;grid-template-rows:minmax(0,.85fr) minmax(0,1.15fr);height:100dvh}
+ .character-screen .upgrade-detail-art{padding:12px}
+ .character-screen .character-info{padding:14px 20px 24px;justify-content:flex-start;gap:8px}
+ .character-screen .character-level{margin:6px 0}
+ .character-screen .skill-slots div{height:38px}
+ .character-screen .breakthrough-panel{padding:70px 20px 30px}
+}

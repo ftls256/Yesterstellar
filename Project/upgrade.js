@@ -40,12 +40,12 @@ window.addEventListener('storage',event=>{
   if (event.key !== SAVE_KEY) return;
   load();
   topbar.update(); ui.renderCards();
-  if (ui.dialog.open) ui.dialog.close();
+  if (ui.dialog.open) ui.closeScreen();
 });
 window.addEventListener('pageshow',event=>{
   if (!event.persisted) return;
   load(); topbar.update(); ui.renderCards();
-  if (ui.dialog.open) ui.dialog.close();
+  if (ui.dialog.open) ui.closeScreen();
 });
 
 let lastAutosave = Date.now();

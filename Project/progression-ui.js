@@ -2,16 +2,20 @@ import {enablePanning} from './panning.js';
 import {roster, operatorPortrait} from './gacha.js';
 import {MAX_BREAKTHROUGHS, breakthroughCount, tokenCount, breakthrough, tokenExchangePlan, exchangeAllTokens} from './progression.js';
 
+const STAR_PATH = 'M12 2.1l2.98 6.24 6.82.85-4.98 4.7 1.31 6.74L12 17.28l-6.13 3.35 1.31-6.74-4.98-4.7 6.82-.85z';
+const starsMarkup = count => `<div class="detail-stars" aria-label="${count} 星">${Array.from({length:count},()=>`<svg class="star-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="${STAR_PATH}"/></svg>`).join('')}</div>`;
+
 export class ProgressionUI {
   constructor({getState, save, update, toast}) {
     Object.assign(this, {getState, save, update, toast});
     this.dialog = document.createElement('dialog');
-    this.dialog.className = 'character-dialog';
+    this.dialog.className = 'character-screen';
     document.body.append(this.dialog);
+    this.dialog.addEventListener('cancel', event=>{ event.preventDefault(); this.closeScreen(); });
     this.dialog.addEventListener('click', event => {
       const button = event.target.closest('button');
       if (!button) return;
-      if (button.dataset.action === 'close') this.dialog.close();
+      if (button.dataset.action === 'close') this.closeScreen();
       if (button.dataset.action === 'details') this.openDetails(this.selected);
       if (button.dataset.action === 'breakthrough') this.openBreakthrough();
       if (button.dataset.action === 'confirm') {
@@ -67,14 +71,24 @@ export class ProgressionUI {
     this.panning?.setOffset(keep);
   }
 
-  frame(content) {
-    this.dialog.innerHTML = `<button class="character-close" data-action="close" aria-label="关闭角色详情">×</button>${content}`;
-    if (!this.dialog.open) this.dialog.showModal();
+  frame(content, {fade=false}={}) {
+    const wasOpen = this.dialog.open;
+    this.dialog.innerHTML = `<div class="screen-black${fade && !wasOpen ? '' : ' is-clear'}"></div><button class="character-close" data-action="close" aria-label="返回卡牌提升">×</button>${content}`;
+    if (!wasOpen) {
+      this.dialog.showModal();
+      if (fade) requestAnimationFrame(()=>this.dialog.querySelector('.screen-black')?.classList.add('is-clear'));
+    }
+  }
+  closeScreen() {
+    const black = this.dialog.querySelector('.screen-black');
+    if (black) black.classList.remove('is-clear');
+    clearTimeout(this.closeTimer);
+    this.closeTimer = setTimeout(()=>{ if (this.dialog.open) this.dialog.close(); }, 340);
   }
   openDetails(item) {
     if (!item || !this.getState().collection[item.name]) return;
     this.selected = item;
-    this.frame(`<div class="character-layout"><img class="upgrade-detail-art" src="${operatorPortrait(item)}" alt="${item.name}"><div class="character-info"><span>${'★'.repeat(item.stars)}</span><h2>${item.name}</h2><p class="english-name">${item.englishName}</p><div class="character-level">等级 <strong>1</strong></div><button class="breakthrough-entry" data-action="breakthrough">突破 <b>${breakthroughCount(this.getState(),item.name)} / 5</b><span>↗</span></button><h3>技能</h3><div class="skill-slots"><div aria-label="技能空位一"></div><div aria-label="技能空位二"></div><div aria-label="技能空位三"></div></div></div></div>`);
+    this.frame(`<div class="character-layout"><img class="upgrade-detail-art" src="${operatorPortrait(item)}" alt="${item.name}"><div class="character-info">${starsMarkup(item.stars)}<h2>${item.name}</h2><p class="english-name">${item.englishName || item.role}</p><div class="character-level">等级 <strong>1</strong></div><button class="breakthrough-entry" data-action="breakthrough">突破 <b>${breakthroughCount(this.getState(),item.name)} / 5</b><span>↗</span></button><h3>技能</h3><div class="skill-slots"><div aria-label="技能空位一"></div><div aria-label="技能空位二"></div><div aria-label="技能空位三"></div></div></div></div>`, {fade:true});
   }
   openBreakthrough() {
     const state = this.getState(), item = this.selected;
