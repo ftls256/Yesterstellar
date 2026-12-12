@@ -1,8 +1,8 @@
 from pathlib import Path
 from PIL import Image
 
-root = Path(r"D:\6.7\杂七杂八的文件\Important Files\YesterStellar")
-proj = root / "Project"
+proj = Path(__file__).resolve().parent.parent
+root = proj.parent / "YesterStellar-Backups"
 assets = proj / "assets"
 backup = root / "Assets" / "Images"
 
