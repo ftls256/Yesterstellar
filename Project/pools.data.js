@@ -8,14 +8,14 @@ export const DEFAULT_OPERATOR = '雷奇&雷迪';
 
 export const rosterData = [
   // ===== 六星（5）=====
-  { name: '复律', englishName: 'Second Composition', stars: 6, portrait: 'assets/characters/second-compose.webp', role: '复调 / 作曲家', quote: 'G Bb C G —— 让世界跟着这一拍重新编译。' },
-  { name: '烬桢', englishName: 'Ember Matriarch', stars: 6, portrait: 'assets/characters/fireshadow.webp', role: '余烬 / 近卫', quote: '火光散尽之前，我仍在这里。' },
-  { name: '闲凌', englishName: 'Xianling', stars: 6, theme: 'programming', portrait: 'assets/characters/yuan-minglong.webp', role: '虚拟机 / 术师', quote: '在编译之前，世界只是一段无人命名的源码。' },
-  { name: '蔓迪', englishName: 'Mandi', stars: 6, portrait: 'assets/characters/xu-xinyuan.webp', role: '乐理 / 术师', quote: '乐理不是束缚，是让世界与你共振的语法。' },
-  { name: '云蛛', englishName: 'Cloud Spider', stars: 6, portrait: 'assets/characters/yunzhu.webp', role: '织网 / 狙击', quote: '网线尽头，我替你扣下这一发。' },
+  { name: '复律', englishName: 'Second Composition', stars: 6, portrait: 'assets/characters/second-compose.webp', avatar: 'assets/avatars/second-compose.webp', role: '复调 / 作曲家', quote: 'G Bb C G —— 让世界跟着这一拍重新编译。' },
+  { name: '烬桢', englishName: 'Ember Matriarch', stars: 6, portrait: 'assets/characters/fireshadow.webp', avatar: 'assets/avatars/fireshadow.webp', role: '余烬 / 近卫', quote: '火光散尽之前，我仍在这里。' },
+  { name: '闲凌', englishName: 'Xianling', stars: 6, theme: 'programming', portrait: 'assets/characters/yuan-minglong.webp', avatar: 'assets/avatars/yuan-minglong.webp', role: '虚拟机 / 术师', quote: '在编译之前，世界只是一段无人命名的源码。' },
+  { name: '蔓迪', englishName: 'Mandi', stars: 6, portrait: 'assets/characters/xu-xinyuan.webp', avatar: 'assets/avatars/xu-xinyuan.webp', role: '乐理 / 术师', quote: '乐理不是束缚，是让世界与你共振的语法。' },
+  { name: '云蛛', englishName: 'Cloud Spider', stars: 6, portrait: 'assets/characters/yunzhu.webp', avatar: 'assets/avatars/yunzhu.webp', role: '织网 / 狙击', quote: '网线尽头，我替你扣下这一发。' },
 
   // ===== 五星（9）=====
-  { name: DEFAULT_OPERATOR, englishName: 'Leiqi & Leidi', stars: 5, portrait: 'assets/characters/leiqileidi.webp', role: '双子 / 近卫', quote: '两道影子并肩时，荒野也会让路。' },
+  { name: DEFAULT_OPERATOR, englishName: 'Leiqi & Leidi', stars: 5, portrait: 'assets/characters/leiqileidi.webp', avatar: 'assets/avatars/leiqileidi.webp', role: '双子 / 近卫', quote: '两道影子并肩时，荒野也会让路。' },
   { name: '许馨元的琴房志异', englishName: 'Xu Xinyuan’s Piano Room Tales', stars: 5, role: '异闻 / 辅助' },
   { name: '芯片微光', englishName: 'Chip Glimmer', stars: 5, role: '微光 / 医疗' },
   { name: '棍木·终场安可', englishName: 'Gunmu · Final Encore', stars: 5, role: '安可 / 近卫' },

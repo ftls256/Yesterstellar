@@ -1,4 +1,4 @@
-import {roster,operatorPortrait} from './gacha.js';
+import {roster} from './gacha.js';
 
 export const DEBUG_PLAYER_NAME = 'gmggm325325325';
 export function validPlayerName(name) {
@@ -14,13 +14,6 @@ export function normalizePlayer(player, collection) {
 export function avatarMarkup(name) {
   const item = roster.find(item=>item.name===name);
   if (!item) return '<span class="user-avatar default-user" aria-hidden="true"><span class="user-head"></span><span class="user-shoulders"></span></span>';
-  const source = operatorPortrait(item);
-  const crops = {
-    'assets/characters/second-compose.webp':[49,34,600,0],
-    'assets/characters/fireshadow.webp':[49,36,750,0],
-    'assets/characters/xu-xinyuan.webp':[53,42,650,0],
-    'assets/characters/yuan-minglong.webp':[34,66,650,180],
-  };
-  const [x,y,zoom,rotation] = crops[source] || [58,30,350,0];
-  return `<span class="user-avatar" aria-hidden="true"><span class="avatar-crop" style="transform:rotate(${rotation}deg)"><img src="${source}" alt="" style="width:${zoom}%;transform:translate(-${x}%,-${y}%)"></span></span>`;
+  const avatar = item.avatar || (item.theme === 'programming' ? 'assets/avatars/java-character.webp' : 'assets/avatars/character.webp');
+  return `<span class="user-avatar" aria-hidden="true"><img class="user-avatar-img" src="${avatar}" alt=""></span>`;
 }

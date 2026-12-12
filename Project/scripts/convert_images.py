@@ -6,14 +6,13 @@ proj = root / "Project"
 assets = proj / "assets"
 backup = root / "Assets" / "Images"
 
-def to_rgb(im):
-    if im.mode in ("RGBA", "LA", "P"):
-        im = im.convert("RGBA")
-        bg = Image.new("RGB", im.size, (255, 255, 255))
-        bg.paste(im, mask=im.split()[-1])
-        return bg
-    return im.convert("RGB")
 
+def backup_png(im, target: Path):
+    target.parent.mkdir(parents=True, exist_ok=True)
+    im.save(target, "PNG", optimize=True)
+
+
+# 资源目录：PNG/JPG 转 WebP，所有 WebP 统一备份 PNG
 for src in sorted(assets.rglob("*")):
     if not src.is_file() or src.suffix.lower() not in (".png", ".jpg", ".jpeg", ".webp"):
         continue
@@ -23,10 +22,22 @@ for src in sorted(assets.rglob("*")):
     im.load()
     if src.suffix.lower() != ".webp":
         im.save(target, "WEBP", quality=85, method=6)
-    # JPG backup with the original structure under Assets/Images
-    jpg = backup / rel.with_suffix(".jpg")
-    jpg.parent.mkdir(parents=True, exist_ok=True)
-    to_rgb(im).save(jpg, "JPEG", quality=90, subsampling=0, optimize=True)
-    print(f"{rel} -> {target.name} ({target.stat().st_size} bytes), backup {jpg.relative_to(root)} ({jpg.stat().st_size} bytes)")
+    backup_png(im, backup / rel.with_suffix(".png"))
+    print(f"{rel} -> {target.name} ({target.stat().st_size} bytes), backup {rel.with_suffix('.png')}")
     if src.suffix.lower() != ".webp":
         src.unlink()
+
+# 根目录默认立绘同样备份 PNG
+for name in ("character.webp", "java-character.webp"):
+    src = proj / name
+    if not src.exists():
+        continue
+    im = Image.open(src)
+    im.load()
+    backup_png(im, backup / (src.stem + ".png"))
+    print(f"{name} backup {src.stem}.png")
+
+# 备份目录只保留 PNG
+for junk in list(backup.rglob("*.jpg")) + list(backup.rglob("*.jpeg")):
+    junk.unlink()
+    print(f"removed {junk.relative_to(root)}")
