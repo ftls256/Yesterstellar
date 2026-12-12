@@ -138,7 +138,7 @@ export class ProgressionUI {
       <div class="character-layout">
         <div class="character-art"><img class="upgrade-detail-art" src="${operatorPortrait(item)}" alt="${item.name}" draggable="false"></div>
         <div class="character-shade"></div>
-        <div class="character-info">${starsMarkup(item.stars)}<h2>${item.name}</h2><p class="english-name">${item.englishName || item.role}</p><div class="character-level">等级 <strong>1</strong></div><button class="breakthrough-entry" data-action="breakthrough">突破 <b>${count} / 5</b></button><h3>技能</h3><div class="skill-slots"><div aria-label="技能空位一"></div><div aria-label="技能空位二"></div><div aria-label="技能空位三"></div></div></div>
+        <div class="character-info">${starsMarkup(item.stars)}<h2>${item.name}</h2><p class="english-name">${item.englishName || item.role}</p><div class="character-meta"><div class="meta-stat"><span>等级</span><strong>1</strong></div><button class="meta-stat breakthrough-entry" data-action="breakthrough"><span>突破</span><strong>${count}</strong></button></div><h3>技能</h3><div class="skill-slots"><div aria-label="技能空位一"></div><div aria-label="技能空位二"></div><div aria-label="技能空位三"></div></div></div>
         <button class="art-zoom" data-action="immersive" aria-label="放大欣赏立绘">${ZOOM_ICON}</button>
       </div>`;
   }

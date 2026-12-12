@@ -887,3 +887,12 @@ dialog.character-screen{width:100vw!important;height:100dvh!important;max-width:
 /* 窄立绘在左侧区域内水平居中 */
 .character-screen .character-art.is-narrow{width:64%;justify-content:center}
 @media(max-width:800px){.character-screen .character-art.is-narrow{width:100%}}
+
+/* 等级与当前突破并排，统一为小标签 + 大数字 */
+.character-screen .character-meta{display:flex;align-items:stretch;gap:10px;margin:16px 0}
+.character-screen .character-meta .meta-stat{display:flex;align-items:baseline;gap:9px;padding:9px 16px;border:1px solid #526c5f;border-radius:10px;background:rgba(22,40,37,.86);color:#dbe7cf;font:inherit;line-height:1}
+.character-screen .character-meta .meta-stat>span{font-size:11px;letter-spacing:.12em;color:#9fb3a6}
+.character-screen .character-meta .meta-stat>strong{font-size:clamp(26px,2.6vw,38px);font-weight:700;color:#dbf49c;margin:0}
+.character-screen .character-meta button.breakthrough-entry{width:auto;max-width:none;justify-content:flex-start;cursor:pointer;transition:background .15s,border-color .15s}
+.character-screen .character-meta button.breakthrough-entry:hover{background:#28453d;border-color:#8fa99a}
+@media(max-width:800px){.character-screen .character-meta{gap:8px}.character-screen .character-meta .meta-stat{padding:8px 12px}.character-screen .character-meta .meta-stat>strong{font-size:26px}}
