@@ -30,7 +30,7 @@ test('new acquisitions, duplicates, total history and rarity exclusions',()=>{
   assert.equal(pull(state,()=>.99).isNew,false);
   assert.equal(state.total,2); assert.equal(state.history[0].number,2);
   for(let i=0;i<5000;i++) assert.ok(pull(state).stars>=3);
-  assert.equal(state.history.length,300);
+  assert.equal(state.history.length,state.total);
   assert.equal(Object.values(state.collection).reduce((a,b)=>a+b),state.total);
   assert.equal(roster.filter(x=>x.limited).length,0);
 });

@@ -63,6 +63,5 @@ export function pull(state, rng = Math.random, pool = CURRENT_POOL) {
   if (pool.limited || pool.contracts) progress.contracts++;
   const result = { ...item, isNew, number: state.total, time: Date.now(), reward, acquisitionNumber, poolId: pool.id, contracts: (pool.limited || pool.contracts) ? 1 : 0 };
   state.history.unshift(result);
-  state.history = state.history.slice(0, 300);
   return result;
 }

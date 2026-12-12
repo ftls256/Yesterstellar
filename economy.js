@@ -77,7 +77,7 @@ export function restoreState(saved, now = Date.now()) {
       if (integer(count) && count > 0) state.shopPurchases[id] = count;
     }
   }
-  state.history = saved.history.filter(x=>roster.some(item=>item.name===x.name)).slice(0,300);
+  state.history = saved.history.filter(x=>roster.some(item=>item.name===x.name));
   state.poolProgress = {};
   if (saved.poolProgress && typeof saved.poolProgress === 'object' && !Array.isArray(saved.poolProgress)) {
     for (const [id, value] of Object.entries(saved.poolProgress)) {
