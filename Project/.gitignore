@@ -1,0 +1,25 @@
+# macOS
+.DS_Store
+
+# dependencies
+node_modules/
+
+# logs
+*.log
+npm-debug.log*
+
+# local tooling / previews
+.trae-html-share-packages/
+.env
+.env.*
+
+# local verification scripts
+.verify-layout-*.mjs
+
+# cutout tooling (local only)
+.work/
+models/
+.tmp/
+__pycache__/
+*.pyc
+
