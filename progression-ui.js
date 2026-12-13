@@ -7,6 +7,14 @@ const STAR_PATH = 'M12 2.1l2.98 6.24 6.82.85-4.98 4.7 1.31 6.74L12 17.28l-6.13 3
 const starsMarkup = count => `<div class="detail-stars" aria-label="${count} 星">${Array.from({length:count},()=>`<svg class="star-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="${STAR_PATH}"/></svg>`).join('')}</div>`;
 
 const ZOOM_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.3"/><path d="M15.2 15.2 21 21"/><path d="M8 10.5h5M10.5 8v5"/></svg>';
+const SHIRT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3 4.8 5.2 3 9l3 1.8.9-.6V21h10.2V10.2l.9.6L21 9l-1.8-3.8L15 3a4.2 4.2 0 0 1-6 0Z"/></svg>';
+const CHEVRON_LEFT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg>';
+const CHEVRON_RIGHT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7"/></svg>';
+const artworksFor = item => {
+  const list = [{key:'default',label:'默认',src:operatorPortrait(item)}];
+  if (item.awakenedPortrait) list.push({key:'awakened',label:'觉醒',src:item.awakenedPortrait});
+  return list;
+};
 
 export class ProgressionUI {
   constructor({getState, save, update, toast}) {
@@ -17,15 +25,18 @@ export class ProgressionUI {
     this.listFade = document.createElement('div');
     this.listFade.className = 'screen-list-fade';
     document.body.append(this.listFade);
-    this.dialog.addEventListener('cancel', event=>{ event.preventDefault(); this.closeScreen(); });
+    this.dialog.addEventListener('cancel', event=>{ event.preventDefault(); if (this.mode === 'detail') this.closeScreen(); });
     this.dialog.addEventListener('click', event => {
       const button = event.target.closest('button');
       if (!button) return;
       if (button.dataset.action === 'close') this.closeScreen();
       if (button.dataset.action === 'details') this.openDetails(this.selected);
       if (button.dataset.action === 'breakthrough') this.openBreakthrough();
-      if (button.dataset.action === 'immersive') this.openImmersive();
-      if (button.dataset.action === 'exit-immersive') this.openDetails(this.selected);
+      if (button.dataset.action === 'gallery') this.openGallery();
+      if (button.dataset.action === 'gallery-prev') this.stepGallery(-1);
+      if (button.dataset.action === 'gallery-next') this.stepGallery(1);
+      if (button.dataset.action === 'gallery-immersive') this.openImmersive(this.galleryArtworks?.[this.galleryIndex]);
+      if (button.dataset.action === 'exit-immersive') this.openGallery(this.galleryIndex);
       if (button.dataset.action === 'confirm') {
         try {
           breakthrough(this.getState(), this.selected.name);
@@ -38,6 +49,7 @@ export class ProgressionUI {
     this.viewport = document.querySelector('#upgrade-viewport');
     this.grid = document.querySelector('#upgrade-grid');
     this.panning = enablePanning(this.viewport, { axis: 'x' });
+    window.addEventListener('resize', ()=>{ if (this.dialog.open && this.mode === 'gallery') this.layoutGallery(false); });
     this.resizeObserver = new ResizeObserver(()=>this.updateBoard());
     this.resizeObserver.observe(this.viewport);
     this.grid.addEventListener('click', event => {
@@ -137,12 +149,13 @@ export class ProgressionUI {
         <div class="character-art"><img class="upgrade-detail-art" src="${operatorPortrait(item)}" alt="${item.name}" draggable="false"></div>
         <div class="character-shade"></div>
         <div class="character-info">${starsMarkup(item.stars)}<h2>${item.name}</h2><p class="english-name">${item.englishName || item.role}</p><div class="character-meta"><div class="meta-stat level-stat"><span>等级</span><strong>1</strong><i class="meta-plus" aria-hidden="true">+</i></div><button class="meta-stat breakthrough-entry" data-action="breakthrough" ${count >= 5 ? 'disabled aria-disabled="true"' : ''}><span>突破</span><strong>${count}</strong><i class="meta-plus${count >= 5 ? ' is-disabled' : ''}" aria-hidden="true">+</i></button></div><h3>技能</h3><div class="skill-slots"><div aria-label="技能空位一"></div><div aria-label="技能空位二"></div><div aria-label="技能空位三"></div></div></div>
-        <button class="art-zoom" data-action="immersive" aria-label="放大欣赏立绘">${ZOOM_ICON}</button>
+        <button class="art-zoom" data-action="gallery" aria-label="预览角色立绘">${SHIRT_ICON}</button>
       </div>`;
   }
   openDetails(item) {
     if (!item || !this.getState().collection[item.name]) return;
     this.selected = item;
+    this.mode = 'detail';
     const markup = this.detailMarkup(item);
     if (this.dialog.open) this.changeContent(markup);
     else this.setContent(markup, {fade:true});
@@ -164,12 +177,14 @@ export class ProgressionUI {
   }
   openBreakthrough() {
     if (!this.selected) return;
+    this.mode = 'breakthrough';
     const count = breakthroughCount(this.getState(), this.selected.name);
     this.changeContent(this.breakthroughMarkup());
     if (count >= 5) this.queueMaxAnimation();
   }
   refreshBreakthrough(justCompleted = null) {
     if (!this.selected) return;
+    this.mode = 'breakthrough';
     const count = breakthroughCount(this.getState(), this.selected.name);
     this.setContent(this.breakthroughMarkup(justCompleted), {fade:false});
     if (count >= 5) this.queueMaxAnimation();
@@ -201,14 +216,75 @@ export class ProgressionUI {
     this.maxTimer = setTimeout(()=>max.classList.add('is-entered'), 430);
     this.noteTimer = setTimeout(()=>note.classList.add('is-visible'), 1600);
   }
-  immersiveMarkup() {
+  galleryMarkup() {
     const item = this.selected;
-    return `<button class="page-back immersive-back" data-action="exit-immersive">←返回</button>
-      <div class="immersive-stage"><img class="immersive-art" src="${operatorPortrait(item)}" alt="${item.name}" draggable="false"></div>`;
+    const count = this.galleryArtworks.length;
+    const slides = this.galleryArtworks.map((artwork,index)=>`<img class="gallery-image" data-gallery-slide="${index}" src="${artwork.src}" alt="${item.name} · ${artwork.label}" draggable="false">`).join('');
+    return `<button class="page-back" data-action="details">←返回</button>
+      <h2 class="gallery-title">${item.name}（${this.galleryArtworks[this.galleryIndex].label}）</h2>
+      <div class="gallery-stage"><div class="gallery-track">${slides}</div><div class="gallery-mask left" aria-hidden="true"></div><div class="gallery-mask right" aria-hidden="true"></div></div>
+      <button class="gallery-arrow prev" data-action="gallery-prev" aria-label="上一张立绘" ${this.galleryIndex <= 0 ? 'disabled' : ''}>${CHEVRON_LEFT}</button>
+      <button class="gallery-arrow next" data-action="gallery-next" aria-label="下一张立绘" ${this.galleryIndex >= count - 1 ? 'disabled' : ''}>${CHEVRON_RIGHT}</button>
+      <button class="art-zoom" data-action="gallery-immersive" aria-label="放大欣赏立绘">${ZOOM_ICON}</button>`;
   }
-  openImmersive() {
+  openGallery(index = 0) {
     if (!this.selected) return;
-    this.changeContent(this.immersiveMarkup(), ()=>this.initImmersive());
+    this.galleryArtworks = artworksFor(this.selected);
+    this.galleryIndex = Math.max(0, Math.min(this.galleryArtworks.length - 1, index));
+    this.mode = 'gallery';
+    const markup = this.galleryMarkup();
+    if (this.dialog.open) this.changeContent(markup, ()=>this.layoutGallery(false));
+    else {
+      this.setContent(markup, {fade:true});
+      setTimeout(()=>{ if (this.mode === 'gallery') this.layoutGallery(false); }, 180);
+    }
+  }
+  layoutGallery(animate = true) {
+    const stage = this.dialog.querySelector('.gallery-stage');
+    const track = this.dialog.querySelector('.gallery-track');
+    const images = [...(track?.querySelectorAll('.gallery-image') || [])];
+    const target = images[this.galleryIndex];
+    if (!stage || !track || !target) return;
+    const peek = Math.max(18, Math.min(64, stage.clientWidth * .045));
+    const gap = Math.max(16, stage.clientWidth / 2 - target.offsetWidth / 2 - peek);
+    track.style.columnGap = `${Math.round(gap)}px`;
+    const offset = stage.clientWidth / 2 - (target.offsetLeft + target.offsetWidth / 2);
+    if (!animate) track.style.transition = 'none';
+    track.style.transform = `translateX(${offset}px)`;
+    if (!animate) requestAnimationFrame(()=>{ track.style.transition = ''; });
+    images.forEach(img=>{
+      if (!img.complete) img.addEventListener('load', ()=>{ if (this.mode === 'gallery') this.layoutGallery(false); }, {once:true});
+    });
+    this.updateGalleryChrome();
+  }
+  updateGalleryChrome() {
+    const item = this.selected;
+    const artwork = this.galleryArtworks[this.galleryIndex];
+    const title = this.dialog.querySelector('.gallery-title');
+    if (title) title.textContent = `${item.name}（${artwork.label}）`;
+    const prev = this.dialog.querySelector('.gallery-arrow.prev');
+    const next = this.dialog.querySelector('.gallery-arrow.next');
+    if (prev) prev.disabled = this.galleryIndex <= 0;
+    if (next) next.disabled = this.galleryIndex >= this.galleryArtworks.length - 1;
+  }
+  stepGallery(delta) {
+    if (!this.galleryArtworks || this.galleryArtworks.length < 2) return;
+    const next = this.galleryIndex + delta;
+    if (next < 0 || next >= this.galleryArtworks.length) return;
+    this.galleryIndex = next;
+    this.mode = 'gallery';
+    this.layoutGallery(true);
+  }
+  immersiveMarkup(artwork = null) {
+    const item = this.selected;
+    const art = artwork || {src:operatorPortrait(item),label:'默认'};
+    return `<button class="page-back immersive-back" data-action="exit-immersive">←返回</button>
+      <div class="immersive-stage"><img class="immersive-art" src="${art.src}" alt="${item.name} · ${art.label}" draggable="false"></div>`;
+  }
+  openImmersive(artwork = null) {
+    if (!this.selected) return;
+    this.mode = 'immersive';
+    this.changeContent(this.immersiveMarkup(artwork), ()=>this.initImmersive());
   }
   initImmersive() {
     const stage = this.dialog.querySelector('.immersive-stage');
