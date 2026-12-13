@@ -84,7 +84,7 @@ function changeView(view, hash = view === 'farm' ? '#farm' : '') {
   if (back) {
     const farm = view === 'farm';
     back.href = farm ? 'resources.html' : './#menu';
-    back.textContent = farm ? '← 返回资源收集' : '← 返回主界面';
+    back.textContent = farm ? '← 返回' : '← 返回主界面';
   }
 
   if (view === 'farm') economyUI.renderFarm();

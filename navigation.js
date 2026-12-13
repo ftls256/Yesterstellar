@@ -17,9 +17,9 @@ document.addEventListener('DOMContentLoaded',()=>{
   if (!home) return;
   document.querySelector('#start').addEventListener('click',event=>{
     event.preventDefault();
-    entered = true;
-    showHome();
-    window.scrollTo(0,0);
+    const enter = ()=>{ entered = true; showHome(); window.scrollTo(0,0); };
+    if (typeof window.__startTransition === 'function') window.__startTransition(enter);
+    else enter();
   });
   const exitFade = document.createElement('div');
   exitFade.className = 'exit-fade';

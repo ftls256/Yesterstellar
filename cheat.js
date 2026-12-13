@@ -91,6 +91,7 @@ export function installCheatPanel({ getState, save, update, replaceState, onRese
   const read = key => key === 'contracts' ? getState().contracts || 0 : getState()[key] || 0;
   const write = (key, value) => {
     const next = Math.max(0, Math.min(MAX, Math.floor(value)));
+    if (next !== (getState()[key] || 0)) getState().cheated = true;
     getState()[key] = next;
     return next;
   };

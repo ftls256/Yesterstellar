@@ -66,6 +66,7 @@ export function restoreState(saved, now = Date.now()) {
   if (!state.collection[DEFAULT_OPERATOR]) state.collection[DEFAULT_OPERATOR] = 1;
   state.player = normalizePlayer(saved.player,state.collection);
   state.sound = typeof saved.sound === 'boolean' ? saved.sound : true;
+  state.cheated = saved.cheated === true;
   const legacyContracts = saved.poolProgress && typeof saved.poolProgress === 'object' && !Array.isArray(saved.poolProgress)
     ? Object.values(saved.poolProgress).reduce((sum,value)=>sum + (integer(value?.contracts) ? value.contracts : 0),0)
     : 0;

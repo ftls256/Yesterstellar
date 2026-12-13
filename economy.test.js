@@ -249,3 +249,10 @@ test('level production bonus adds to breakthrough and caps at 45 percent for six
   const broken=productionDetails(six.name,[],[],{[six.name]:5},levels);
   assert.equal(broken.rate,Math.floor(base*1.70));
 });
+
+test('cheat mark is opt-in and never inferred for legacy saves',()=>{
+  assert.equal(restoreState({...initialState(),cheated:true},1000).cheated,true);
+  assert.equal(restoreState({...initialState(),cheated:'yes'},1000).cheated,false);
+  const legacy=initialState();delete legacy.cheated;
+  assert.equal(restoreState(legacy,1000).cheated,false);
+});

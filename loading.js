@@ -78,12 +78,19 @@ if (typeof window !== 'undefined') {
   window.setTimeout(() => finish(loaderNode()), MAX_WAIT);
 }
 /** 页面内过渡：重新显示遮罩并把进度条走满，用于开屏「Touch To Start」进入大厅。 */
-export async function playLoading({ duration = 620 } = {}) {
+export async function playLoading({ duration = 620, cover = 460, onCovered } = {}) {
   const node = loaderNode();
   if (!node) return;
   node.dataset.revealed = '1';
   node.hidden = false;
-  node.classList.remove('is-done');
+  node.classList.remove('is-done', 'is-progress', 'is-covering');
+  node.classList.add('is-opening');
+  void node.offsetWidth;
+  node.classList.add('is-covering');
+  await sleep(cover);
+  if (typeof onCovered === 'function') onCovered();
+  await nextFrame();
+  node.classList.add('is-progress');
   const bar = node.querySelector('progress');
   if (bar) bar.value = 0;
   const started = performance.now();

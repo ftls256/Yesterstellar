@@ -27,3 +27,6 @@ html[data-page="home"] .game-topbar{min-height:0;flex-wrap:wrap}
 .game-topbar .resource-static{cursor:default}
 .game-topbar .resource-static:hover{background:#2b4140}
 .game-topbar .currency-icon.stardust{color:#d9c2ff;font-size:16px;line-height:1;text-shadow:0 0 9px rgba(178,132,255,.6)}
+
+/* 调试注入后的货币警示 */
+.game-topbar.is-cheated .resource>b{color:#ff5f5f}

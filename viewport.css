@@ -342,6 +342,12 @@ dialog:not(#recruitment-dialog){box-sizing:border-box;max-height:calc(100dvh - 2
 #page-loader{position:fixed;inset:0;z-index:9999;display:flex;align-items:flex-end;padding:0 8vw max(5dvh,16px);background:#101d20;transition:opacity .3s ease}
 #page-loader[hidden]{display:none}
 #page-loader.is-done{opacity:0;pointer-events:none}
+#page-loader.is-opening{background:#000;opacity:0;transition:opacity .5s ease,background-color .9s ease}
+#page-loader.is-opening.is-covering{opacity:1}
+#page-loader.is-opening.is-progress{background:#101d20;transition:opacity .5s ease,background-color .3s ease}
+#page-loader.is-opening.is-done{opacity:0;transition:opacity .45s ease;pointer-events:none}
+#page-loader.is-opening progress{opacity:0;transition:opacity .3s ease}
+#page-loader.is-opening.is-progress progress{opacity:1}
 #page-loader progress{width:100%;height:5px;accent-color:#dbf49c}
 /* 所有页面统一使用大厅同款风暴背景。 */
 body{
