@@ -238,3 +238,14 @@ test('duplicate draws no longer raise production until the player breaks through
   state.breakthroughs[name]=1;
   assert.equal(totalRate(state),Math.floor(productionRate(name)*1.05));
 });
+
+test('level production bonus adds to breakthrough and caps at 45 percent for six-stars',()=>{
+  const six=roster.find(item=>item.stars===6);
+  const base=productionRate(six.name);
+  const levels={[six.name]:90};
+  const plain=productionDetails(six.name,[],[],{},levels);
+  assert.equal(plain.levelBonus,45);
+  assert.equal(plain.rate,Math.floor(base*1.45));
+  const broken=productionDetails(six.name,[],[],{[six.name]:5},levels);
+  assert.equal(broken.rate,Math.floor(base*1.70));
+});

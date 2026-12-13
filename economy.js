@@ -2,7 +2,7 @@ import {normalizePlayer} from './player.js';
 import { roster, initialState, pull, acquisitionReward, CURRENT_POOL, STANDARD_POOL, activePool, poolOperators, poolProgress, emptyPoolProgress, acquireOperator, DEFAULT_OPERATOR } from './gacha.js';
 import { backfillRewards } from './reward-backfill.js';
 import { trustedNow } from './clock.js';
-import { maxLevelFor } from './levels.js';
+import { maxLevelFor, levelProductionBonus } from './levels.js';
 
 const HOUR = 3600000;
 const integer = value => Number.isSafeInteger(value) && value >= 0;
@@ -23,16 +23,18 @@ export const collaborations = [
   {name:'原木回响',members:['棍木','滚木'],bonus:25},
   {name:'双声编译',members:['闲凌','蔓迪'],bonus:20},
 ];
-export function productionDetails(name, deployed = [], collection = {}, breakthroughs = {}) {
+export function productionDetails(name, deployed = [], collection = {}, breakthroughs = {}, levels = {}) {
   const base = productionRate(name);
-  // 产量加成改为完全由「手动突破」决定：每级 +5%，最多 5 级（+25%）。
+  const item = roster.find(x => x.name === name);
+  // 产量加成由「手动突破」与角色等级共同决定，两者按百分比相加。
   const level = Math.min(5, Math.max(0, Number(breakthroughs?.[name]) || 0));
   const upgradeBonus = level * 5;
+  const levelBonus = item ? levelProductionBonus({levels}, item) : 0;
   const active = collaborations.filter(rule=>rule.members.includes(name) && rule.members.every(member=>deployed.includes(member)));
   const bonus = Math.min(25,active.reduce((sum,rule)=>sum+rule.bonus,0));
-  return {base,level,upgradeBonus,bonus,active,rate:Math.floor(base*(100+upgradeBonus)*(100+bonus)/10000)};
+  return {base,level,upgradeBonus,levelBonus,bonus,active,rate:Math.floor(base*(100+upgradeBonus+levelBonus)*(100+bonus)/10000)};
 }
-export const totalRate = state => state.deployed.reduce((sum,name) => sum + productionDetails(name,state.deployed,state.collection,state.breakthroughs).rate, 0);
+export const totalRate = state => state.deployed.reduce((sum,name) => sum + productionDetails(name,state.deployed,state.collection,state.breakthroughs,state.levels).rate, 0);
 // 干员改名后兼容旧存档中的名字。
 const LEGACY_NAMES = { '这是我第二次编曲': '复律', '焰影棍母': '烬桢', '袁茗茏': '闲凌', '许馨元': '蔓迪' };
 function migrateSavedNames(saved) {

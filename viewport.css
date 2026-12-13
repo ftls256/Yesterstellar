@@ -1102,3 +1102,15 @@ dialog.character-screen{width:100vw!important;height:100dvh!important;max-width:
 
 /* 满级等级按钮禁用 */
 .character-screen .level-stat:disabled{opacity:1;cursor:default}
+
+/* 卡牌本身：突破右上、等级右下 */
+.upgrade-screen .upgrade-card .breakthrough-badge{top:8px;right:6px;bottom:auto;z-index:3}
+.upgrade-screen .upgrade-card .card-level{position:absolute;right:16px;bottom:12px;z-index:3;display:flex;align-items:baseline;gap:3px;color:#dbf49c;line-height:1;pointer-events:none}
+.upgrade-screen .upgrade-card .card-level i{font-style:normal;font-size:clamp(8px,.8vw,10px);letter-spacing:.08em;color:#9fb3a6}
+.upgrade-screen .upgrade-card .card-level b{font-size:clamp(23px,2.3vw,31px);font-weight:700;font-variant-numeric:tabular-nums}
+.upgrade-screen .upgrade-card strong{margin-right:78px}
+@media(max-width:700px){
+ .upgrade-screen .upgrade-card .card-level{right:10px;bottom:8px}
+ .upgrade-screen .upgrade-card .card-level b{font-size:23px}
+ .upgrade-screen .upgrade-card strong{margin-right:58px}
+}

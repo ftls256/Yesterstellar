@@ -83,12 +83,12 @@ export class EconomyUI {
     }
   }
   costText(cost) { return [cost.tickets?`凭证 × ${cost.tickets}`:'',cost.jade?`合成玉 × ${number(cost.jade)}`:''].filter(Boolean).join(' ＋ '); }
-  owned() { const state=this.getState();return roster.filter(x=>state.collection[x.name]).sort((a,b)=>productionDetails(b.name,[],state.collection,state.breakthroughs).rate-productionDetails(a.name,[],state.collection,state.breakthroughs).rate); }
+  owned() { const state=this.getState();return roster.filter(x=>state.collection[x.name]).sort((a,b)=>productionDetails(b.name,[],state.collection,state.breakthroughs,state.levels).rate-productionDetails(a.name,[],state.collection,state.breakthroughs,state.levels).rate); }
   renderFarm() {
     const state=this.getState();this.updateBalances();
     $('#deployment-slots').innerHTML=Array.from({length:5},(_,i)=>{
       const item=roster.find(x=>x.name===state.deployed[i]);
-      const details=item?productionDetails(item.name,state.deployed,state.collection,state.breakthroughs):null;
+      const details=item?productionDetails(item.name,state.deployed,state.collection,state.breakthroughs,state.levels):null;
       return item?`<button class="deployment-card"><span class="slot-number">工位 / 0${i+1}</span><img src="${operatorPortrait(item)}" alt=""><span class="deployed-stars">${'★'.repeat(item.stars)}</span><h3>${item.name}</h3><span class="production-level">突破 ${details.level}/5 · 加成 +${details.upgradeBonus}%${details.level===5?' · 已满突破':''}</span><strong>${details.rate}<small> 玉 / 小时</small></strong><span class="work-status">${details.bonus?`协作 +${details.bonus}% · 基础 ${details.base}`:'● 正在生产 · 点击更换'}</span></button>`:`<button class="deployment-card empty-slot"><span class="slot-number">工位 / 0${i+1}</span><span class="empty-slot-icon">＋</span><h3>等待入驻</h3><p>选择干员，接入共鸣</p></button>`;
     }).join('');
     $('#collaboration-list').innerHTML=collaborations.map(rule=>{
@@ -101,15 +101,15 @@ export class EconomyUI {
     const state=this.getState(),owned=this.owned();
     $('#staff-count').textContent=`${this.draft.size} / 5`;
     $('#auto-staff-btn').disabled=!owned.length;
-    $('#staff-list').innerHTML=owned.length?owned.map(item=>{const details=productionDetails(item.name,[],state.collection,state.breakthroughs);return `<label class="staff-option"><input type="checkbox" data-staff="${roster.indexOf(item)}" ${this.draft.has(item.name)?'checked':''}><span><b>${item.name}</b><small>${'★'.repeat(item.stars)} · 基础 ${details.base} 玉 / 小时</small><small class="production-level">突破 ${details.level}/5 · 加成 +${details.upgradeBonus}% · 信物 ${tokenCount(state,item.name)}${details.level===5?' · 已满突破':''}</small><small class="staff-collaboration" data-synergy="${roster.indexOf(item)}"></small></span><strong><span data-effective-rate="${roster.indexOf(item)}">${details.rate}</span><small> 玉 / 小时</small></strong></label>`;}).join(''):'<div class="empty-state"><span>◇</span>工坊还空着<p>使用初始赠送的 20 张寻访凭证，结识第一批干员吧。</p></div>';
+    $('#staff-list').innerHTML=owned.length?owned.map(item=>{const details=productionDetails(item.name,[],state.collection,state.breakthroughs,state.levels);return `<label class="staff-option"><input type="checkbox" data-staff="${roster.indexOf(item)}" ${this.draft.has(item.name)?'checked':''}><span><b>${item.name}</b><small>${'★'.repeat(item.stars)} · 基础 ${details.base} 玉 / 小时</small><small class="production-level">突破 ${details.level}/5 · 突破 +${details.upgradeBonus}% · 等级 +${Math.round(details.levelBonus)}% · 信物 ${tokenCount(state,item.name)}${details.level===5?' · 已满突破':''}</small><small class="staff-collaboration" data-synergy="${roster.indexOf(item)}"></small></span><strong><span data-effective-rate="${roster.indexOf(item)}">${details.rate}</span><small> 玉 / 小时</small></strong></label>`;}).join(''):'<div class="empty-state"><span>◇</span>工坊还空着<p>使用初始赠送的 20 张寻访凭证，结识第一批干员吧。</p></div>';
     this.updateStaffPreview();
   }
   updateStaffPreview() {
     const names=[...this.draft];
-    $('#staff-preview-rate').textContent=number(totalRate({deployed:names,collection:this.getState().collection,breakthroughs:this.getState().breakthroughs}));
+    $('#staff-preview-rate').textContent=number(totalRate({deployed:names,collection:this.getState().collection,breakthroughs:this.getState().breakthroughs,levels:this.getState().levels}));
     document.querySelectorAll('[data-effective-rate]').forEach(node=>{
       const name=roster[Number(node.dataset.effectiveRate)].name;
-      const details=productionDetails(name,names,this.getState().collection,this.getState().breakthroughs);
+      const details=productionDetails(name,names,this.getState().collection,this.getState().breakthroughs,this.getState().levels);
       node.textContent=details.rate;
       const note=document.querySelector(`[data-synergy="${node.dataset.effectiveRate}"]`);
       const rules=collaborations.filter(rule=>rule.members.includes(name));

@@ -32,6 +32,16 @@ export function isAwakened(state, item) {
   return Boolean(item?.awakenedPortrait) && isMaxLevel(state, item);
 }
 
+const MAX_LEVEL_PRODUCTION = {3:15, 4:25, 5:35, 6:45};
+
+export function levelProductionBonus(state, item) {
+  const level = levelFor(state, item);
+  const max = maxLevelFor(item);
+  if (level <= 1 || max <= 1) return 0;
+  const cap = MAX_LEVEL_PRODUCTION[item.stars] || MAX_LEVEL_PRODUCTION[3];
+  return cap * (level - 1) / (max - 1);
+}
+
 const SKIN_STORE = 'gachamu-character-skins';
 
 export function selectedSkin(name) {
