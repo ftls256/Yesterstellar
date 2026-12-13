@@ -353,7 +353,7 @@ dialog:not(#recruitment-dialog){box-sizing:border-box;max-height:calc(100dvh - 2
 body{
   background:
     linear-gradient(180deg,#17262e42,#17262e1f 40%,#17262e73),
-    url('assets/lobby-background.webp') center / cover no-repeat,
+    url('assets/default-background.webp') center / cover no-repeat,
     #52616a;
   background-attachment: fixed;
 }
@@ -1119,4 +1119,24 @@ dialog.character-screen{width:100vw!important;height:100dvh!important;max-width:
  .upgrade-screen .upgrade-card .card-level{right:10px;bottom:8px}
  .upgrade-screen .upgrade-card .card-level b{font-size:23px}
  .upgrade-screen .upgrade-card strong{margin-right:58px}
+}
+
+/* 移动端整体适配 */
+@media(max-width:700px){
+ .game-topbar{padding:10px 12px;gap:8px;min-height:0}
+ .game-topbar .return-home{padding:7px 10px;font-size:11px}
+ .game-topbar .top-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(54px,1fr));width:100%;margin-left:0;gap:5px;flex-wrap:nowrap}
+ .game-topbar .resource{min-width:0;justify-content:center;gap:4px;padding:6px 7px}
+ .game-topbar .resource>.resource-name{display:none}
+ .game-topbar .resource b{font-size:13px;max-width:6ch;margin:0}
+ .game-topbar .resource .resource-plus{margin-left:2px;padding-left:5px;font-size:15px}
+ .game-topbar .currency-icon{font-size:13px}
+ .game-topbar .player-identity{max-width:100%}
+ #farm-view .empty-slot{min-height:0!important;height:100%}
+ #farm-view .deployment-slots{overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
+ #farm-view .deployment-card{min-height:0}
+ .upgrade-screen .upgrade-grid{--card-w:min(82vw,320px)!important}
+ .character-screen .level-head{left:16px;right:auto;top:14px;max-width:58%;align-items:flex-start;text-align:left}
+ .character-screen .level-picker-shell{right:14px;top:142px;bottom:170px;width:104px;border:1px solid rgba(113,134,119,.34);border-radius:14px;background:rgba(10,20,18,.38);backdrop-filter:blur(4px)}
+ .character-screen .level-option{height:44px;font-size:18px}
 }

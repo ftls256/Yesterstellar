@@ -6,6 +6,7 @@ if (!home && !hasSave) location.replace('index.html');
 let entered = home && hasSave && location.hash === '#menu';
 
 function showHome() {
+  if (!entered) document.documentElement.classList.remove('is-entering');
   document.documentElement.dataset.screen = entered ? 'menu' : 'opening';
   const hash = entered ? '#menu' : '';
   if (location.hash !== hash) history.replaceState(null,'',location.pathname + location.search + hash);

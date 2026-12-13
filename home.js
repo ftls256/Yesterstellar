@@ -84,6 +84,7 @@ setInterval(()=>{
 revealPage();
 // 开屏「Touch To Start」→ 大厅之间补一段加载动画。
 window.__startTransition = enter=>{
+  document.documentElement.classList.add('is-entering');
   save();
   playLoading({cover:460, duration:760, onCovered:enter});
 };

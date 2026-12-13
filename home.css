@@ -13,3 +13,5 @@ html[data-screen=menu] #opening{display:none}
 #start{color:inherit;text-decoration:none;letter-spacing:.18em;margin-top:clamp(20px,8dvh,85px);padding:15px 25px;border-bottom:1px solid #98aa83}
 #menu{display:none}
 html[data-screen=menu] #menu{display:block}
+
+html.is-entering #opening h1{visibility:hidden}

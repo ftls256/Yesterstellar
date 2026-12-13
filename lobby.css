@@ -9,7 +9,7 @@
   padding: 0 0 48px;
   overflow-y: auto;
   background: linear-gradient(180deg, #17262e42, #17262e1f 40%, #17262e73),
-    url('assets/lobby-background.webp') center / cover no-repeat #52616a;
+    url('assets/main-menu-background.webp') center / cover no-repeat #52616a;
   color: var(--lobby-ink);
 }
 
