@@ -1,0 +1,29 @@
+.stardust-page{margin:0;min-height:100vh;background:linear-gradient(180deg,rgba(8,13,22,.9),rgba(9,16,20,.95)),url('assets/lobby-background.webp') center / cover fixed no-repeat #080d12;color:#e9f1f3;font-family:'Noto Sans SC','Microsoft YaHei',sans-serif}
+.stardust-main{width:100%;max-width:none;flex:1 1 auto;min-height:0;margin:0;padding:0;overflow:hidden}
+.stardust-playfield{position:relative;width:100%;height:100%;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 72% 38%,rgba(105,78,180,.3),transparent 52%),radial-gradient(ellipse at 22% 72%,rgba(39,88,104,.36),transparent 55%),#0b141d}
+.stardust-playfield::before{content:'';position:absolute;inset:0;background-image:radial-gradient(circle,rgba(255,255,255,.7) 0 1px,transparent 1.5px),radial-gradient(circle,rgba(196,171,255,.55) 0 1px,transparent 1.5px);background-size:130px 130px,210px 210px;background-position:0 0,60px 80px;opacity:.42;pointer-events:none}
+.stardust-hud{position:absolute;right:clamp(16px,2.4vw,30px);top:16px;z-index:6;display:flex;align-items:center;gap:1px;padding:9px 15px;border:1px solid #5b5470;border-radius:999px;background:rgba(15,20,31,.78);color:#e9f1f3;font-size:14px;backdrop-filter:blur(8px)}
+.stardust-coin{color:#d9c2ff;font-size:17px;text-shadow:0 0 10px rgba(180,132,255,.75)}
+.stardust-colon{color:#a9b5c6;margin:0 3px}
+.stardust-hud b{color:#eadbff;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+.stardust-shards{position:absolute;inset:0;overflow:hidden}
+.stardust-shard{position:absolute;left:0;width:46px;height:46px;padding:0;border:0;background:transparent;line-height:46px;text-align:center;cursor:pointer;will-change:transform,opacity;animation-name:stardust-drift;animation-timing-function:linear;animation-fill-mode:forwards}
+.stardust-shard.variant-1{color:#eadbff;font-size:30px;filter:drop-shadow(0 0 10px rgba(190,140,255,.95))}
+.stardust-shard.variant-2{color:#9fe8ff;font-size:23px;filter:drop-shadow(0 0 11px rgba(110,215,255,.9))}
+.stardust-shard.variant-3{color:#ffd89f;font-size:37px;filter:drop-shadow(0 0 12px rgba(255,187,92,.9))}
+.stardust-shard.variant-4{color:#ffb8e0;font-size:22px;filter:drop-shadow(0 0 10px rgba(255,130,200,.9))}
+.stardust-shard.variant-5{color:#b8ffd9;font-size:33px;filter:drop-shadow(0 0 11px rgba(120,255,190,.85))}
+.stardust-shard:hover{filter:drop-shadow(0 0 18px rgba(255,255,255,.95))}
+.stardust-shard.is-collected{animation:none;opacity:0;transform:scale(1.9);transition:opacity .18s ease,transform .18s ease}
+@keyframes stardust-drift{
+ 0%{transform:translate(-60px,0) rotate(0) scale(.9);opacity:0}
+ 8%{opacity:1}
+ 88%{opacity:1}
+ 100%{transform:translate(calc(100vw + 60px),var(--drift-y,0)) rotate(var(--spin,120deg)) scale(1);opacity:0}
+}
+@media(max-width:700px){
+ .stardust-hud{right:12px;top:12px;padding:7px 12px;font-size:12px}
+ .stardust-coin{font-size:15px}
+ .stardust-hud b{font-size:15px}
+ .stardust-shard{width:40px;height:40px;line-height:40px}
+}

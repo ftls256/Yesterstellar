@@ -1,0 +1,70 @@
+import {GameTopbar} from './topbar.js';
+import {initialState} from './gacha.js';
+import {restoreState, settleProduction} from './economy.js';
+import {syncClock, trustedNow} from './clock.js';
+import {revealPage} from './loading.js';
+
+const SAVE_KEY = 'gachamu-v1';
+const SPAWN_MS = 460;
+const VARIANTS = [
+  {glyph:'✦', className:'variant-1'},
+  {glyph:'✧', className:'variant-2'},
+  {glyph:'✶', className:'variant-3'},
+  {glyph:'✸', className:'variant-4'},
+  {glyph:'❈', className:'variant-5'},
+];
+
+await syncClock();
+let state = initialState();
+try {
+  state = restoreState(JSON.parse(localStorage.getItem(SAVE_KEY)), trustedNow() ?? 0);
+} catch {}
+function save() {
+  settleProduction(state);
+  const stamp = trustedNow();
+  if (stamp) state.lastLoginAt = stamp;
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch {}
+}
+const topbar = new GameTopbar({getState:()=>state});
+const back = topbar.element.querySelector('.return-home');
+if (back) { back.href = 'resources.html'; back.textContent = '← 返回资源收集'; }
+topbar.update();
+
+const shards = document.querySelector('#stardust-shards');
+const balanceNode = document.querySelector('#stardust-run');
+
+function updateBalance() {
+  balanceNode.textContent = state.stardust.toLocaleString('zh-CN');
+}
+
+function spawnShard() {
+  const variant = VARIANTS[Math.floor(Math.random() * VARIANTS.length)];
+  const shard = document.createElement('button');
+  shard.type = 'button';
+  shard.className = `stardust-shard ${variant.className}`;
+  shard.textContent = variant.glyph;
+  shard.setAttribute('aria-label', '采集星屑');
+  shard.style.top = `${5 + Math.random() * 86}%`;
+  shard.style.animationDuration = `${4.8 + Math.random() * 3.2}s`;
+  shard.style.setProperty('--drift-y', `${Math.round(Math.random() * 90 - 45)}px`);
+  shard.style.setProperty('--spin', `${Math.round(Math.random() * 240 - 120)}deg`);
+  shard.addEventListener('click', ()=>collect(shard));
+  shard.addEventListener('animationend', ()=>shard.remove());
+  shards.append(shard);
+}
+
+function collect(shard) {
+  if (shard.classList.contains('is-collected')) return;
+  shard.classList.add('is-collected');
+  const gain = 100 + Math.floor(Math.random() * 301);
+  state.stardust += gain;
+  save();
+  topbar.update();
+  updateBalance();
+  setTimeout(()=>shard.remove(), 180);
+}
+
+updateBalance();
+revealPage();
+setInterval(spawnShard, SPAWN_MS);
+for (let i = 0; i < 3; i++) spawnShard();

@@ -5,6 +5,7 @@ const MAX = 9999999;
 const RESOURCES = [
   { key: 'tickets', label: '寻访凭证', glyph: '▱', note: '一次寻访的机会', amounts: [1, 10, 100] },
   { key: 'jade', label: '合成玉', glyph: '◇', note: '每 600 可寻访一次', amounts: [600, 6000, 60000] },
+  { key: 'stardust', label: '星屑币', glyph: '✦', note: '用于角色升级', amounts: [10000, 100000, 1000000] },
   { key: 'ordinary', label: '普通凭证', glyph: '◈', note: '450 换 1 张寻访凭证', amounts: [450, 4500, 45000] },
   { key: 'advanced', label: '高级凭证', glyph: '✦', note: '10 换 1 张寻访凭证', amounts: [10, 100, 1000] },
   { key: 'contracts', label: '寻访数据契约', glyph: '❖', note: '300 换一名限定六星', amounts: [300, 3000, 30000] },

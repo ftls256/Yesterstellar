@@ -1,5 +1,6 @@
 import {roster,operatorPortrait} from './gacha.js';
 import {avatarMarkup,validPlayerName,DEBUG_PLAYER_NAME} from './player.js';
+import {isAwakened} from './levels.js';
 import {playTone} from './audio.js';
 
 export const LOBBY_PORTRAIT_KEY = 'gachamu-lobby-operator';
@@ -64,10 +65,14 @@ export class SettingsUI {
       const button = event.target.closest('[data-portrait-name]');
       if (!button) return;
       const name = button.dataset.portraitName;
+      const variant = button.dataset.portraitVariant || 'default';
+      const item = roster.find(entry=>entry.name===name);
       if (!this.getState().collection[name]) return;
-      try { localStorage.setItem(LOBBY_PORTRAIT_KEY,name); } catch {}
+      if (variant === 'awakened' && !isAwakened(this.getState(),item)) return;
+      const key = variant === 'awakened' ? `${name}|awakened` : name;
+      try { localStorage.setItem(LOBBY_PORTRAIT_KEY,key); } catch {}
       this.renderPortraitOptions();
-      window.dispatchEvent(new CustomEvent('lobby-portrait-change',{detail:{name}}));
+      window.dispatchEvent(new CustomEvent('lobby-portrait-change',{detail:{name:key}}));
       this.dialog.querySelector(`[data-portrait-name="${name}"]`)?.focus();
     });
     document.body.append(this.nameDialog,this.dialog);
@@ -116,12 +121,25 @@ export class SettingsUI {
     const owned = roster.filter(item=>state.collection[item.name]);
     let current = '';
     try { current = localStorage.getItem(LOBBY_PORTRAIT_KEY) || ''; } catch {}
+    if (!current && owned.length) {
+      const first = owned[0];
+      current = isAwakened(state,first) && first.awakenedPortrait ? `${first.name}|awakened` : first.name;
+      try { localStorage.setItem(LOBBY_PORTRAIT_KEY, current); } catch {}
+    }
     const container = this.dialog.querySelector('#portrait-options');
     if (!owned.length) {
       container.innerHTML = '<p class="settings-empty">还没有已获得的干员，先去寻访结识一位吧。</p>';
       return;
     }
-    container.innerHTML = owned.map(item=>`<button type="button" data-portrait-name="${item.name}" aria-pressed="${item.name===current}"><img src="${operatorPortrait(item)}" alt="${item.name}立绘"><span>${item.name}</span></button>`).join('');
+    const currentAwakened = current.endsWith('|awakened');
+    const currentName = currentAwakened ? current.slice(0, -9) : current;
+    container.innerHTML = owned.map(item=>{
+      const options = [`<button type="button" data-portrait-name="${item.name}" data-portrait-variant="default" aria-pressed="${!currentAwakened && item.name===currentName}"><img src="${operatorPortrait(item)}" alt="${item.name}立绘"><span>${item.name}</span></button>`];
+      if (isAwakened(state,item) && item.awakenedPortrait) {
+        options.push(`<button type="button" data-portrait-name="${item.name}" data-portrait-variant="awakened" aria-pressed="${currentAwakened && item.name===currentName}"><img src="${item.awakenedPortrait}" alt="${item.name}觉醒立绘"><span>${item.name}</span></button>`);
+      }
+      return options.join('');
+    }).join('');
   }
   renderOptions() {
     this.renderAvatarOptions();

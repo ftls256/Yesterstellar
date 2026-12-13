@@ -2,6 +2,7 @@ import {normalizePlayer} from './player.js';
 import { roster, initialState, pull, acquisitionReward, CURRENT_POOL, STANDARD_POOL, activePool, poolOperators, poolProgress, emptyPoolProgress, acquireOperator, DEFAULT_OPERATOR } from './gacha.js';
 import { backfillRewards } from './reward-backfill.js';
 import { trustedNow } from './clock.js';
+import { maxLevelFor } from './levels.js';
 
 const HOUR = 3600000;
 const integer = value => Number.isSafeInteger(value) && value >= 0;
@@ -67,6 +68,11 @@ export function restoreState(saved, now = Date.now()) {
     ? Object.values(saved.poolProgress).reduce((sum,value)=>sum + (integer(value?.contracts) ? value.contracts : 0),0)
     : 0;
   state.contracts = integer(saved.contracts) ? saved.contracts : (saved.poolProgress ? legacyContracts : (integer(saved.total) ? saved.total : 0));
+  state.levels = {};
+  for (const item of roster) {
+    const level = saved.levels?.[item.name];
+    state.levels[item.name] = integer(level) ? Math.min(maxLevelFor(item), Math.max(1, level)) : 1;
+  }
   state.breakthroughs = {};
   state.exchangedTokens = {};
   for (const item of roster) {
@@ -118,7 +124,7 @@ export function restoreState(saved, now = Date.now()) {
       }
     }
   }
-  for (const key of ['tickets','jade','ordinary','advanced','jadeProduced','contracts']) if (!integer(state[key])) state[key] = initialState()[key];
+  for (const key of ['tickets','jade','stardust','ordinary','advanced','jadeProduced','contracts']) if (!integer(state[key])) state[key] = initialState()[key];
   state.jadeRemainder = integer(state.jadeRemainder) && state.jadeRemainder < HOUR ? state.jadeRemainder : 0;
   state.farmUpdatedAt = integer(state.farmUpdatedAt) ? state.farmUpdatedAt : now;
   state.lastLoginAt = integer(saved.lastLoginAt) ? saved.lastLoginAt : (state.farmUpdatedAt || now);

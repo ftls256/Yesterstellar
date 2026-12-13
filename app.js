@@ -80,7 +80,12 @@ function changeView(view, hash = view === 'farm' ? '#farm' : '') {
   history.replaceState(null,'',location.pathname + location.search + hash);
   for (const id of ['gacha','farm']) $(`#${id}-view`).hidden = id !== view;
   document.querySelectorAll('[data-view]').forEach(button => button.classList.toggle('active',button.dataset.view === view));
-
+  const back = document.querySelector('.game-topbar .return-home');
+  if (back) {
+    const farm = view === 'farm';
+    back.href = farm ? 'resources.html' : './#menu';
+    back.textContent = farm ? '← 返回资源收集' : '← 返回主界面';
+  }
 
   if (view === 'farm') economyUI.renderFarm();
   update();

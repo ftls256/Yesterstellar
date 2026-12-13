@@ -939,7 +939,7 @@ dialog.character-screen{width:100vw!important;height:100dvh!important;max-width:
 .character-screen .character-meta .meta-stat{padding:9px 10px 9px 16px;gap:8px}
 .character-screen .character-meta button.breakthrough-entry{padding-right:10px;margin-left:auto}
 .character-screen .character-meta .meta-plus{margin-left:0}
-.character-screen .level-stat .meta-plus{color:#8aa295}
+.character-screen .level-stat .meta-plus{color:#dbf49c}
 
 /* 满突破 MAX 演出 */
 .character-screen .breakthrough-token,.character-screen .breakthrough-actions{transition:opacity .32s ease}
@@ -1038,3 +1038,67 @@ dialog.character-screen{width:100vw!important;height:100dvh!important;max-width:
 .character-screen .gallery-mask.left{left:0;background:linear-gradient(90deg,rgba(5,12,10,.92) 0%,rgba(5,12,10,.62) 30%,rgba(5,12,10,0) 100%)}
 .character-screen .gallery-mask.right{right:0;background:linear-gradient(270deg,rgba(5,12,10,.92) 0%,rgba(5,12,10,.62) 30%,rgba(5,12,10,0) 100%)}
 @media(max-width:800px){.character-screen .gallery-mask{width:24vw}}
+
+/* 角色等级界面 */
+.character-screen .character-meta button.level-stat{cursor:pointer}
+.character-screen .level-head{position:absolute;right:clamp(24px,4vw,64px);top:clamp(22px,3.5vh,42px);z-index:4;display:flex;flex-direction:column;align-items:flex-end;text-align:right;gap:3px;max-width:48%}
+.character-screen .level-head h2{margin:0;font-size:clamp(26px,3.4vw,46px);color:#f0f6e8}
+.character-screen .level-head .english-name{margin:0;color:#9fb3a6}
+.character-screen .level-picker-shell{position:absolute;right:clamp(72px,15vw,260px);top:clamp(132px,17vh,176px);bottom:clamp(132px,17vh,176px);width:clamp(122px,11vw,160px);z-index:2;overflow:hidden}
+.character-screen .level-picker{position:relative;z-index:2;height:100%;overflow-y:auto;scroll-snap-type:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0;scrollbar-width:none}
+.character-screen .level-picker::-webkit-scrollbar{display:none}
+.character-screen .level-option{display:flex;align-items:center;justify-content:center;width:100%;height:52px;scroll-snap-align:center;border:0;border-left:2px solid transparent;background:transparent;color:#f0f6e8;font:inherit;font-size:clamp(20px,1.7vw,24px);font-weight:500;cursor:pointer;transition:color .15s,background .15s,border-color .15s}
+.character-screen .level-option.is-unaffordable{color:#6f7c74}
+.character-screen .level-option.is-selected{color:#dbf49c;background:rgba(219,244,156,.09);border-left-color:#dbf49c}
+.character-screen .level-option.is-unaffordable.is-selected{color:#9aa88f;border-left-color:#718767}
+.character-screen .level-picker-mask{position:absolute;left:0;right:0;height:25%;z-index:3;pointer-events:none;opacity:1;transition:opacity .24s ease}
+.character-screen .level-picker-mask.top{top:0;background:linear-gradient(180deg,#0b1412 0%,rgba(11,20,18,.9) 34%,rgba(11,20,18,0) 100%)}
+.character-screen .level-picker-mask.bottom{bottom:0;background:linear-gradient(0deg,#0b1412 0%,rgba(11,20,18,.9) 34%,rgba(11,20,18,0) 100%)}
+.character-screen .level-picker-shell.is-scrolling .level-picker-mask{opacity:1}
+.character-screen .level-picker.is-flashing{animation:level-picker-flash .78s ease-out both}
+@keyframes level-picker-flash{0%,100%{filter:none}22%{filter:brightness(2.1) drop-shadow(0 0 22px rgba(219,244,156,.9))}}
+.character-screen .level-wallet{position:absolute;left:clamp(18px,3vw,42px);bottom:clamp(18px,4vh,38px);z-index:4;display:flex;align-items:center;gap:8px;padding:10px 16px;border:1px solid #526c5f;border-radius:12px;background:rgba(14,28,25,.82);backdrop-filter:blur(8px)}
+.character-screen .level-coin{color:#d9c2ff;font-size:18px;text-shadow:0 0 10px rgba(180,132,255,.6)}
+.character-screen .level-wallet b{font-size:20px;color:#eadbff;font-variant-numeric:tabular-nums}
+.character-screen .level-actions{position:absolute;right:clamp(24px,4vw,64px);bottom:clamp(18px,4vh,38px);z-index:4;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.character-screen .level-cost{display:flex;align-items:center;gap:7px;color:#eadbff;font-size:15px}
+.character-screen .level-cost span{color:#d9c2ff;font-size:17px;text-shadow:0 0 9px rgba(180,132,255,.55)}
+.character-screen .level-cost b{font-size:19px;font-variant-numeric:tabular-nums}
+.character-screen .level-action-row{display:flex;align-items:center;justify-content:flex-end;gap:12px}
+.character-screen .level-shortfall{margin:0;color:#ff9b9b;font-size:12px;letter-spacing:.03em;text-align:right}
+.character-screen .level-actions .solid-button{padding:12px 30px;border-radius:8px;border:1px solid #dbf49c;background:#dbf49c;color:#162622;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.character-screen .level-actions .solid-button:disabled{opacity:.42;cursor:not-allowed}
+.character-screen .level-art-flash{position:fixed;inset:0;z-index:7;background:#fff;opacity:0;pointer-events:none}
+.character-screen .level-art-flash.is-active{animation:level-art-flash-in .12s ease-out both}
+.character-screen .level-art-flash.is-active.is-fading{animation:level-art-flash-out .55s ease-out both}
+@keyframes level-art-flash-in{from{opacity:0}to{opacity:1}}
+@keyframes level-art-flash-out{from{opacity:1}to{opacity:0}}
+.character-screen .level-layout.is-max .level-picker-shell,.character-screen .level-layout.is-max .level-wallet,.character-screen .level-layout.is-max .level-actions{opacity:0;pointer-events:none;transition:opacity .4s ease}
+@media(max-width:800px){
+ .character-screen .level-head{right:16px;top:14px;max-width:60%}
+ .character-screen .level-head h2{font-size:clamp(22px,7vw,32px)}
+ .character-screen .level-picker-shell{right:15vw;top:132px;bottom:152px;width:92px}
+ .character-screen .level-option{height:44px;font-size:18px}
+ .character-screen .level-wallet{left:16px;bottom:16px;padding:8px 12px}
+ .character-screen .level-wallet b{font-size:16px}
+ .character-screen .level-actions{right:16px;bottom:16px;max-width:calc(100% - 180px)}
+ .character-screen .level-actions .solid-button{padding:10px 20px;font-size:13px}
+ .character-screen .level-shortfall{font-size:11px}
+}
+
+/* 升级右半屏闪光 */
+.character-screen .level-right-flash{position:absolute;right:0;top:0;width:50%;height:100%;z-index:5;pointer-events:none;opacity:0;background:linear-gradient(90deg,rgba(219,244,156,0) 0%,rgba(219,244,156,.5) 45%,rgba(236,255,206,.72) 100%);mix-blend-mode:screen}
+.character-screen .level-right-flash.is-active{animation:level-right-flash .72s ease-out both}
+@keyframes level-right-flash{0%{opacity:0}18%{opacity:1}55%{opacity:.55}100%{opacity:0}}
+/* 立绘预览：设定主界面立绘 */
+.character-screen .gallery-set{position:absolute;left:50%;bottom:clamp(18px,4vh,38px);transform:translateX(-50%);z-index:6;padding:10px 26px;border:1px solid #8fa99a;border-radius:999px;background:rgba(18,35,32,.82);color:#dbe7cf;font:inherit;font-size:13px;letter-spacing:.08em;cursor:pointer;backdrop-filter:blur(8px);transition:background .15s,border-color .15s}
+.character-screen .gallery-set:hover{background:#28453d;border-color:#dbf49c}
+.character-screen .gallery-set:disabled{opacity:.55;cursor:default;border-color:#526c5f}
+.character-screen .gallery-set:disabled:hover{background:rgba(18,35,32,.82);border-color:#526c5f}
+@media(max-width:800px){.character-screen .gallery-set{bottom:16px;padding:8px 20px;font-size:12px}}
+
+/* 满级立绘切换：无过渡，直接替换 */
+.character-screen .level-art{transition:none!important}
+
+/* 满级等级按钮禁用 */
+.character-screen .level-stat:disabled{opacity:1;cursor:default}

@@ -10,7 +10,7 @@ const STORAGE_KEY = 'gachamu-v1';
 const resourceState = initialState();
 try {
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-  for (const key of ['tickets', 'jade']) {
+  for (const key of ['tickets', 'jade', 'stardust']) {
     if (Number.isFinite(saved?.[key])) resourceState[key] = Math.max(0, saved[key]);
   }
 } catch {}

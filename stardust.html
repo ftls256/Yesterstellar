@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN" data-page="stardust">
+<head>
+<script src="navigation.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0b1412">
+<title>星屑漂流 · YesterStellar · 昨日星河</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Crect width='60' height='60' rx='14' fill='%23d9f36b'/%3E%3Ctext x='10' y='43' font-size='40' font-weight='bold'%3EY%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="apple.css">
+<link rel="stylesheet" href="game-theme.css">
+<link rel="stylesheet" href="topbar.css">
+<link rel="stylesheet" href="viewport.css">
+<link rel="stylesheet" href="stardust.css">
+</head>
+<body class="stardust-page">
+<div id="page-loader" role="status" aria-label="正在加载页面"><progress max="1" value="0"></progress></div>
+<main class="stardust-main">
+  <section class="stardust-playfield" id="stardust-playfield" aria-label="星屑漂流采集场">
+    <div class="stardust-hud" aria-live="polite"><span class="stardust-coin" aria-hidden="true">✦</span><span class="stardust-colon">：</span><b id="stardust-run">0</b></div>
+    <div class="stardust-shards" id="stardust-shards"></div>
+  </section>
+</main>
+<script type="module" src="stardust.js"></script>
+</body>
+</html>

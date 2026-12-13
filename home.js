@@ -1,6 +1,7 @@
 import {installCheatPanel} from './cheat.js';
 import {initialState,operatorPortrait,roster} from './gacha.js';
-import {restoreState,settleProduction,totalRate} from './economy.js';
+import {restoreState,settleProduction} from './economy.js';
+import {isAwakened} from './levels.js';
 import {GameTopbar} from './topbar.js';
 import {SettingsUI,LOBBY_PORTRAIT_KEY} from './settings.js';
 import {syncClock,trustedNow} from './clock.js';
@@ -8,24 +9,33 @@ import {revealPage,playLoading} from './loading.js';
 
 const portrait = document.querySelector('#lobby-portrait');
 const ticketBalance = document.querySelector('#lobby-ticket-balance');
-const workshopRate = document.querySelector('#lobby-workshop-rate');
 const operatorCount = document.querySelector('#lobby-operator-count');
 
 // 大厅立绘只使用已获得的干员，切换入口在设置的「主界面立绘」页。
 function lobbyOperator() {
   let preferred = '';
   try { preferred = localStorage.getItem(LOBBY_PORTRAIT_KEY) || ''; } catch {}
+  let awakened = false;
+  if (preferred.endsWith('|awakened')) { preferred = preferred.slice(0, -9); awakened = true; }
   const owned = roster.filter(item => state.collection[item.name]);
-  return owned.find(item => item.name === preferred) || owned[0] || null;
+  const operator = owned.find(item => item.name === preferred) || owned[0] || null;
+  if (!operator) return null;
+  if (!preferred) {
+    awakened = isAwakened(state,operator) && Boolean(operator.awakenedPortrait);
+    preferred = awakened ? `${operator.name}|awakened` : operator.name;
+    try { localStorage.setItem(LOBBY_PORTRAIT_KEY, preferred); } catch {}
+  }
+  return {operator, awakened:awakened && isAwakened(state,operator)};
 }
 function renderLobbyPortrait() {
-  const operator = lobbyOperator();
-  if (!operator) {
+  const selection = lobbyOperator();
+  if (!selection) {
     portrait.src = 'character.webp';
     portrait.alt = '暂无干员立绘';
     return;
   }
-  portrait.src = operatorPortrait(operator);
+  const {operator, awakened} = selection;
+  portrait.src = awakened ? operator.awakenedPortrait : operatorPortrait(operator);
   portrait.alt = `${operator.name}的立绘`;
 }
 
@@ -43,7 +53,7 @@ renderLobbyPortrait();
 const topbar = new GameTopbar({getState:()=>state});
 function update() {
   topbar.update();
-  for (const [node,value] of [[ticketBalance,state.tickets],[workshopRate,totalRate(state)],[operatorCount,Object.keys(state.collection).length]]) {
+  for (const [node,value] of [[ticketBalance,state.tickets],[operatorCount,Object.keys(state.collection).length]]) {
     const text = value.toLocaleString('zh-CN');
     if (node.textContent !== text) node.textContent = text;
   }
