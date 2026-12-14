@@ -1,3 +1,4 @@
+import {writeGameSave, resetGameSave} from './save-integrity.js';
 import {GameTopbar} from './topbar.js';
 import {playTone} from './audio.js';
 import { roster, initialState, sixRate, poolProgress, activePool, poolPity, poolFirstGuarantee, operatorPortrait, POOLS } from './gacha.js';
@@ -46,7 +47,7 @@ function save() {
   settleProduction(state);
   const stamp = trustedNow();
   if (stamp) state.lastLoginAt = stamp;
-  try { localStorage.setItem('gachamu-v1', JSON.stringify(state)); } catch { toast('浏览器存储不可用，本次进度仅在当前页面保留'); }
+  try { writeGameSave(state); } catch { toast('浏览器存储不可用，本次进度仅在当前页面保留'); }
 }
 function toast(message) {
   const dialog=document.querySelector('dialog[open]');
@@ -245,7 +246,7 @@ const offlineMs = Math.max(0, (trustedNow() ?? clockNow()) - lastSeen);
 save();
 update();
 cheatUI = installCheatPanel({ getState: () => state, save, update, onReset: () => {
-  try { localStorage.removeItem('gachamu-v1'); } catch {}
+  try { resetGameSave(); } catch {}
   state = initialState();
   pendingResults = null;
   save(); poolUI.render(); renderHistory(); update();

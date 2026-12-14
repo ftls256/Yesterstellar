@@ -1,3 +1,4 @@
+import {writeGameSave, resetGameSave} from './save-integrity.js';
 import {GameTopbar} from './topbar.js';
 import {playTone} from './audio.js';
 import {initialState} from './gacha.js';
@@ -31,7 +32,7 @@ function save() {
   settleProduction(state);
   const stamp = trustedNow();
   if (stamp) state.lastLoginAt = stamp;
-  try { localStorage.setItem(SAVE_KEY,JSON.stringify(state)); }
+  try { writeGameSave(state); }
   catch { toast('浏览器存储不可用，本次进度仅在当前页面保留'); }
 }
 function update() { topbar.update(); economyUI.updateBalances(); cheatUI?.refresh(); }
@@ -76,7 +77,7 @@ cheatUI = installCheatPanel({getState:()=>state, save, update, replaceState:payl
   if (busy) throw new Error('角色揭晓进行中，请稍后再导入存档');
   state = restoreState(payload.state, trustedNow() ?? 0);save();update();render();
 }, onReset:()=>{
-  try { localStorage.removeItem(SAVE_KEY); } catch {}
+  try { resetGameSave(); } catch {}
   state = initialState();
   save(); update(); render();
   document.querySelectorAll('dialog[open]').forEach(dialog=>{if(dialog.id!=='cheat-dialog')dialog.close();});

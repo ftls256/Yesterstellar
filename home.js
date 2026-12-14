@@ -1,3 +1,4 @@
+import {writeGameSave, resetGameSave} from './save-integrity.js';
 import {installCheatPanel} from './cheat.js';
 import {initialState,operatorPortrait,roster} from './gacha.js';
 import {restoreState,settleProduction} from './economy.js';
@@ -46,7 +47,7 @@ function load() {
 }
 function save() {
   settleProduction(state);const stamp=trustedNow();if(stamp)state.lastLoginAt=stamp;
-  try {localStorage.setItem('gachamu-v1',JSON.stringify(state));} catch {}
+  try {writeGameSave(state);} catch {}
 }
 load();
 renderLobbyPortrait();
@@ -60,7 +61,7 @@ function update() {
 }
 const cheat = installCheatPanel({getState:()=>state,save,update,
   onReset:()=>{
-    try { localStorage.removeItem('gachamu-v1'); localStorage.removeItem(LOBBY_PORTRAIT_KEY); } catch {}
+    try { resetGameSave(); localStorage.removeItem(LOBBY_PORTRAIT_KEY); } catch {}
     state = initialState();
     save(); update(); renderLobbyPortrait();
   },
