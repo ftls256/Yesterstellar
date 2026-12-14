@@ -26,7 +26,16 @@ export class ProgressionUI {
     this.listFade = document.createElement('div');
     this.listFade.className = 'screen-list-fade';
     document.body.append(this.listFade);
-    this.dialog.addEventListener('cancel', event=>{ event.preventDefault(); if (this.mode === 'detail') this.closeScreen(); });
+    this.dialog.addEventListener('cancel', event=>event.preventDefault());
+    // The character detail flow (detail, gallery, levels, breakthrough) must not
+    // be dismissed with Escape. Capture Escape before the browser's dialog
+    // cancellation so it stays locked on every nested screen.
+    document.addEventListener('keydown', event=>{
+      if (event.key === 'Escape' && this.dialog.open) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }, true);
     this.dialog.addEventListener('click', event => {
       const button = event.target.closest('button');
       if (!button) return;
@@ -517,9 +526,13 @@ export class ProgressionUI {
     const target = images[this.galleryIndex];
     if (!stage || !track || !target) return;
     const peek = Math.max(18, Math.min(64, stage.clientWidth * .045));
-    const gap = Math.max(16, stage.clientWidth / 2 - target.offsetWidth / 2 - peek);
-    track.style.columnGap = `${Math.round(gap)}px`;
-    const offset = stage.clientWidth / 2 - (target.offsetLeft + target.offsetWidth / 2);
+    const gap = Math.round(Math.max(16, stage.clientWidth / 2 - target.offsetWidth / 2 - peek));
+    track.style.columnGap = `${gap}px`;
+    // Compute from the final gap instead of offsetLeft, which still reports the
+    // pre-transition gap while the gap is animating.
+    let beforeWidth = 0;
+    for (let i = 0; i < images.indexOf(target); i++) beforeWidth += images[i].offsetWidth + gap;
+    const offset = stage.clientWidth / 2 - (beforeWidth + target.offsetWidth / 2);
     if (!animate) track.style.transition = 'none';
     track.style.transform = `translateX(${offset}px)`;
     if (!animate) requestAnimationFrame(()=>{ track.style.transition = ''; });

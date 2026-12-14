@@ -1018,7 +1018,7 @@ dialog.character-screen{width:100vw!important;height:100dvh!important;max-width:
 
 /* 立绘轮播：当前图左右滑动，相邻图保留一小部分在屏幕内 */
 .character-screen .gallery-stage{position:absolute;inset:0;overflow:hidden;padding:0;display:block}
-.character-screen .gallery-track{display:flex;align-items:center;height:100%;column-gap:clamp(18px,2.4vw,40px);will-change:transform;transition:transform .58s cubic-bezier(.77,0,.175,1)}
+.character-screen .gallery-track{display:flex;align-items:center;height:100%;column-gap:clamp(18px,2.4vw,40px);will-change:transform;transition:transform .58s cubic-bezier(.77,0,.175,1),column-gap .58s cubic-bezier(.77,0,.175,1)}
 .character-screen .gallery-slide{flex:0 0 clamp(320px,70vw,1000px);height:100%;padding:clamp(64px,9vh,100px) 0;display:flex;align-items:center;justify-content:center}
 .character-screen .gallery-slide img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 30px 70px rgba(0,0,0,.65));user-select:none;pointer-events:none}
 @media(max-width:800px){
@@ -1136,3 +1136,11 @@ dialog.character-screen{width:100vw!important;height:100dvh!important;max-width:
  .character-screen .level-picker-shell{right:14px;top:142px;bottom:170px;width:104px;border:1px solid rgba(113,134,119,.34);border-radius:14px;background:rgba(10,20,18,.38);backdrop-filter:blur(4px)}
  .character-screen .level-option{height:44px;font-size:18px}
 }
+
+/* 寻访结果、寻访数据契约与卡池名单：沿用卡面的裁切逻辑。 */
+#result-dialog .result-card img{object-fit:cover;object-position:center 18%;background:transparent}
+#result-dialog .single-result .result-portrait{overflow:hidden}
+#result-dialog .single-result .result-portrait img{width:100%;height:100%;max-height:100%;object-fit:cover;object-position:center 18%}
+.shop-catalog .contract-card .shop-ticket img{object-fit:cover;object-position:center 18%;transform:none;transform-origin:center}
+.purchase-art .purchase-portrait{object-fit:cover;object-position:center 18%;transform:none;transform-origin:center}
+#pool-dialog .pool-list .mini-portrait img{object-fit:cover;object-position:center 18%}
