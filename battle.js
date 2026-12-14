@@ -1,6 +1,7 @@
 import { GameTopbar } from './topbar.js';
 import { initialState } from './gacha.js';
 import { operatorPortrait, roster } from './gacha.js';
+import { romanBreakthrough } from './levels.js';
 import { revealPage } from './loading.js';
 import {buildDeck} from './battle-data.js';
 import {createBattle, playCard, swapCard, discardCards, endTurn, finishOverflow, HAND_LIMIT} from './battle-engine.js';
@@ -37,7 +38,15 @@ const previewArt = document.querySelector('#preview-art');
 const previewName = document.querySelector('#preview-name');
 const previewStars = document.querySelector('#preview-stars');
 const previewRole = document.querySelector('#preview-role');
-const previewQuote = document.querySelector('#preview-quote');
+const previewStats = document.querySelector('#preview-stats');
+const previewSkillText = document.querySelector('#preview-skill-text');
+const previewTalents = document.querySelector('#preview-talents');
+const previewHealthFill = document.querySelector('#preview-health-fill');
+const previewHealthText = document.querySelector('#preview-health-text');
+const previewTabs = [...document.querySelectorAll('[data-preview-tab]')];
+const previewPanels = [...document.querySelectorAll('[data-preview-panel]')];
+let previewHideTimer = 0;
+let previewTabName = 'data';
 const prepScreen = document.querySelector('#battle-prep');
 const prepGrid = document.querySelector('#prep-grid');
 const prepCount = document.querySelector('#prep-count');
@@ -57,7 +66,15 @@ function readCollection() {
   }
 }
 
-const deck = buildDeck(readCollection());
+const deck = buildDeck(readCollection(), readProgress());
+function readProgress() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    return {levels: saved?.levels || {}, breakthroughs: saved?.breakthroughs || {}};
+  } catch {
+    return {};
+  }
+}
 let battle = createBattle(deck);
 let selectedIndex = -1;
 let overflowSelection = new Set();
@@ -91,9 +108,10 @@ function measureHandSpace() {
 function alignBattleOverlays() {
   // 档案面板的位置完全交给 CSS，避免窗口尺寸变化后残留内联尺寸。
   if (!previewDialog.hidden) {
-    const info = previewDialog.querySelector('.preview-info');
+    const info = previewDialog.querySelector('.preview-body');
     const art = previewDialog.querySelector('.preview-art');
     for (const node of [info, art]) {
+      if (!node) continue;
       node.style.left = '';
       node.style.top = '';
       node.style.width = '';
@@ -112,7 +130,9 @@ function fitCardNames(container = hand) {
 }
 function animateHandFold(folded) {
   const cards = [...hand.querySelectorAll('.hand-slot:not(.drag-source)')];
-  const before = cards.map(el => el.querySelector('.hand-card').getBoundingClientRect());
+  const measure = el => { const r = el.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight; return {left:r.left+(r.width-w)/2, top:r.top+(r.height-h)/2, width:w, height:h}; };
+  const before = cards.map(measure);
+  const nameSizes = cards.map(el => getComputedStyle(el.querySelector('.hand-name')).fontSize);
   foldCopies.forEach(copy => copy.remove());
   foldCopies = [];
   document.body.classList.toggle('hand-folded', folded);
@@ -121,25 +141,29 @@ function animateHandFold(folded) {
     document.body.classList.remove('hand-transition');
     return;
   }
-  // Animate independent card copies so a rules update can safely redraw the hand.
+  // Resize the card box instead of scaling its fixed-size labels and badges.
   const generation = ++foldAnimation;
   document.body.classList.add('hand-transition');
   const animations = cards.map((el, i) => {
-    const from = before[i], to = el.querySelector('.hand-card').getBoundingClientRect();
-    const copy = el.querySelector('.hand-card').cloneNode(true);
-    copy.className = 'hand-card fold-card';
+    const from = before[i], to = measure(el);
+    const copy = el.cloneNode(true);
+    copy.classList.add('fold-card');
     copy.removeAttribute('data-index');
     copy.setAttribute('aria-hidden', 'true');
     copy.inert = true;
     Object.assign(copy.style, {left:from.left+'px', top:from.top+'px', width:from.width+'px', height:from.height+'px'});
     document.body.append(copy);
-    fitCardNames(copy);
     foldCopies.push(copy);
+    const timing = {duration:360,delay:i*12,easing:'cubic-bezier(.22,.75,.25,1)',fill:'forwards'};
+    const nameAnimation = copy.querySelector('.hand-name').animate([
+      {fontSize:nameSizes[i]},
+      {fontSize:getComputedStyle(el.querySelector('.hand-name')).fontSize}
+    ], timing);
     const animation = copy.animate([
-      {transform:'translate(0,0) scale(1) rotate(0deg)',opacity:1},
-      {transform:'translate('+(to.left-from.left)+'px,'+(to.top-from.top)+'px) scale('+(to.width/from.width)+','+(to.height/from.height)+')',opacity:1}
-    ], {duration:360,delay:i*12,easing:'cubic-bezier(.22,.75,.25,1)',fill:'forwards'});
-    return animation.finished.catch(()=>{});
+      {transform:'translate(0,0)',width:from.width+'px',height:from.height+'px',opacity:1},
+      {transform:'translate('+(to.left-from.left)+'px,'+(to.top-from.top)+'px)',width:to.width+'px',height:to.height+'px',opacity:1}
+    ], timing);
+    return Promise.all([animation.finished, nameAnimation.finished]).catch(()=>{});
   });
   Promise.all(animations).then(() => {
     if (generation !== foldAnimation) return;
@@ -167,7 +191,10 @@ function syncHandFold() {
     if (!folded) measureHandSpace();
   }
   document.querySelector('#hand-toggle').setAttribute('aria-expanded', String(!folded));
-  previewDialog.hidden = !inspectedCard || busy;
+  if (busy && !previewDialog.hidden) {
+    previewDialog.classList.remove('is-open');
+    previewDialog.hidden = true;
+  }
 }
 document.querySelector('#hand-toggle').addEventListener('click', () => {
   if(busy || handDragging) return;
@@ -197,7 +224,7 @@ function updateHint(message) {
   toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 2200);
 }
 function renderHand() {
-  hand.innerHTML = battle.hand.map((item,index) => '<button type="button" class="hand-slot'+(index===selectedIndex || overflowSelection.has(item.uid)?' is-selected':'')+'" data-index="'+index+'" style="--i:'+index+'" aria-label="选择'+escape(item.name)+'" aria-pressed="'+(index===selectedIndex || overflowSelection.has(item.uid))+'"><span class="hand-card"><span class="hand-art"><img src="'+escape(item.portrait)+'" alt="" draggable="false"></span><span class="deployment-cost" aria-label="部署费用 '+item.cost+'">'+item.cost+'</span><span class="hand-class">'+escape(item.cls)+'</span><span class="hand-name">'+escape(item.name)+'</span></span></button>').join('') || '<p class="hand-empty">暂无手牌 · 使用特种召回休整区角色</p>';
+  hand.innerHTML = battle.hand.map((item,index) => '<button type="button" class="hand-slot'+(index===selectedIndex || overflowSelection.has(item.uid)?' is-selected':'')+'" data-index="'+index+'" style="--i:'+index+'" aria-label="选择'+escape(item.name)+'" aria-pressed="'+(index===selectedIndex || overflowSelection.has(item.uid))+'"><span class="hand-card"><span class="hand-art"><img src="'+escape(item.portrait)+'" alt="" draggable="false"></span><span class="deployment-cost" aria-label="部署费用 '+item.cost+'">'+item.cost+'</span><span class="hand-class">'+escape(item.cls)+'</span><span class="hand-meta"><span class="hand-stars">'+'★'.repeat(item.stars)+'</span><span class="hand-name">'+escape(item.name)+'</span></span><span class="hand-breakthrough">'+romanBreakthrough(item.breakthrough)+'</span><span class="hand-level"><i>Lv.</i><b>'+Number(item.level||1)+'</b></span></span></button>').join('') || '<p class="hand-empty">暂无手牌 · 使用特种召回休整区角色</p>';
   hand.querySelectorAll('[data-index]').forEach(el=>el.addEventListener('click',()=>selectCard(Number(el.dataset.index))));
   fitCardNames();
   handNote.textContent = battle.hand.length+' / '+HAND_LIMIT+' · 出牌 '+Number(battle.actions.play)+' · 换牌 '+Number(battle.actions.swap);
@@ -328,26 +355,105 @@ document.querySelector('#prep-clear').addEventListener('click', () => {
 });
 prepStart.addEventListener('click', startFromPrep);
 document.querySelector('#prep-close').addEventListener('click', closePrep);
+function setPreviewTab(tab) {
+  previewTabName = tab;
+  previewTabs.forEach(button => {
+    const active = button.dataset.previewTab === tab;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-selected', String(active));
+  });
+  previewPanels.forEach(panel => panel.classList.toggle('is-active', panel.dataset.previewPanel === tab));
+}
+function renderPreviewData(item) {
+  const rows = [
+    ['费用', item.cost],
+    ['攻击', item.atk],
+    ['防御', item.def],
+    ['技力需求', item.spMax ? item.spMax : '—'],
+    ['再部署冷却', `${item.cooldown} 回合`],
+  ];
+  previewStats.innerHTML = '<tbody>' + rows.map(([label, value]) => `<tr><th>${label}</th><td>${value}</td></tr>`).join('') + '</tbody>';
+}
+function renderPreviewSkills(item) {
+  const skills = item.skills?.length ? item.skills : [item.skill];
+  const current = skills[0] || item.skill;
+  if (current) item.skill = current;
+  previewSkillText.textContent = current ? `${current.name}：${current.text}` : '';
+}
+function renderPreviewTalents(item) {
+  previewTalents.innerHTML = (item.talents || []).map(talent => `<article class="preview-talent"><h4>${escape(talent.name)}</h4><p>${escape(talent.desc)}</p></article>`).join('');
+}
+function updatePreviewHealth(item) {
+  const max = Number(item.maxHp) || 0;
+  const raw = Number(item.hp);
+  const hp = Number.isFinite(raw) ? Math.max(0, Math.min(max, raw)) : max;
+  previewHealthFill.style.height = `${max ? Math.round(hp / max * 100) : 0}%`;
+  previewHealthText.textContent = `${hp} / ${max}`;
+}
+function renderPreview(item) {
+  previewName.textContent = item.name;
+  previewStars.textContent = '★'.repeat(item.stars);
+  previewRole.textContent = item.cls + ' · ' + item.type;
+  renderPreviewData(item);
+  renderPreviewSkills(item);
+  renderPreviewTalents(item);
+  updatePreviewHealth(item);
+  setPreviewTab(previewTabName);
+}
 function openPreview(item) {
+  clearTimeout(previewHideTimer);
+  if (busy) item = null;
   inspectedCard = item || null;
-  previewDialog.hidden = !item || busy;
-  if(!item)return;
+  if (!item) {
+    previewDialog.classList.remove('is-open');
+    previewHideTimer = setTimeout(() => {
+      if (!inspectedCard) previewDialog.hidden = true;
+    }, 380);
+    return;
+  }
   const operator = roster.find(entry => entry.name === item.name) || item;
   previewArt.src = operatorPortrait(operator);
-  previewArt.alt=item.name+'立绘';
-  previewName.textContent=item.name;
-  previewStars.textContent='★'.repeat(item.stars);
-  previewRole.textContent=item.cls+' · '+item.type+' · 费用 '+item.cost+' · 攻击 '+item.atk+' · 生命 '+item.hp+'/'+item.maxHp;
-  previewQuote.textContent=item.skill.name+'：'+item.skill.text+'。天赋：'+item.talents.map(t=>t.name+'（'+t.desc+'）').join('、')+'。击倒冷却 '+item.cooldown+' 回合；当前冷却 '+item.cd+'。';
+  previewArt.alt = item.name + '立绘';
+  previewTabName = 'data';
+  previewDialog.hidden = false;
+  renderPreview(item);
+  requestAnimationFrame(() => {
+    if (inspectedCard === item) previewDialog.classList.add('is-open');
+  });
 }
-previewDialog.addEventListener('click',event=>{
-  if(event.target.closest('[data-preview-close]'))closePreview();
+previewDialog.addEventListener('click', event => {
+  if (event.target.closest('[data-preview-close]')) { closePreview(); return; }
+  const tab = event.target.closest('[data-preview-tab]');
+  if (tab) setPreviewTab(tab.dataset.previewTab);
 });
 function closePreview() {
   openPreview(null);selectedIndex=-1;renderHand();updateHud();updateHint();
 }
 document.addEventListener('keydown', event => { if(event.key === 'Escape' && !handDragging && !handReturning)closePreview(); });
-function renderBattle() {renderHand();renderReserve();updateHud();updateHint();renderMarkers();}
+function addScrollInertia(node) {
+  if (!node) return;
+  let velocity = 0, raf = 0, last = 0;
+  const step = now => {
+    const dt = Math.min(32, now - last);
+    last = now;
+    node.scrollTop += velocity * dt / 16;
+    velocity *= .92;
+    if (Math.abs(velocity) > .5) raf = requestAnimationFrame(step);
+    else raf = 0;
+  };
+  node.addEventListener('wheel', event => {
+    if (node.scrollHeight <= node.clientHeight) return;
+    event.preventDefault();
+    velocity += event.deltaY;
+    if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); }
+  }, {passive:false});
+}
+addScrollInertia(document.querySelector('[data-preview-panel="skills"]'));
+addScrollInertia(document.querySelector('[data-preview-panel="talents"]'));
+function renderBattle() {
+  renderHand(); renderReserve(); updateHud(); updateHint(); renderMarkers();
+  if (inspectedCard) updatePreviewHealth(inspectedCard);
+}
 async function settle(operation) {
   if(busy || !threeReady)return;
   busy=true;updateHud();updateHint();
@@ -1046,9 +1152,15 @@ window.addEventListener('blur', () => {
 });
 async function returnDraggedCard(drag) {
   handReturning = true;
-  const from = drag.ghost.querySelector('.hand-card').getBoundingClientRect();
-  const flying = drag.ghost.querySelector('.hand-card').cloneNode(true);
-  flying.className = 'hand-card returning-card';
+  const ghostRect = drag.ghost.getBoundingClientRect();
+  const width = drag.ghost.offsetWidth;
+  const height = drag.ghost.offsetHeight;
+  const from = {left:ghostRect.left + (ghostRect.width - width) / 2, top:ghostRect.top + (ghostRect.height - height) / 2, width, height};
+  const flying = drag.ghost.cloneNode(true);
+  flying.classList.remove('drag-card');
+  flying.classList.add('fold-card');
+  flying.removeAttribute('data-index');
+  flying.style.transform = '';
   flying.setAttribute('aria-hidden', 'true');
   flying.inert = true;
   Object.assign(flying.style, {left:from.left+'px', top:from.top+'px', width:from.width+'px', height:from.height+'px'});
@@ -1061,15 +1173,14 @@ async function returnDraggedCard(drag) {
   try {
     // The original remains hidden while the other cards unfold into their final slots.
     await new Promise(requestAnimationFrame);
-    const to = drag.el.querySelector('.hand-card').getBoundingClientRect();
+    const to = drag.el.getBoundingClientRect();
     const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 520;
     const dx = to.left - from.left;
     const dy = to.top - from.top;
-    const scale = Math.max(.2, to.width / Math.max(1, from.width));
     await flying.animate([
-      {transform:'translate(0,0) scale(1) rotate(0deg)',opacity:1,offset:0},
-      {transform:'translate('+(dx*.5)+'px,'+(dy*.5-36)+'px) scale('+(scale*1.04)+') rotate(-3deg)',opacity:1,offset:.6},
-      {transform:'translate('+dx+'px,'+dy+'px) scale('+scale+') rotate(0deg)',opacity:1,offset:1}
+      {transform:'translate(0,0) rotate(0deg)',width:from.width+'px',height:from.height+'px',opacity:1,offset:0},
+      {transform:'translate('+(dx*.5)+'px,'+(dy*.5-36)+'px) rotate(-3deg)',width:(from.width+to.width)/2+'px',height:(from.height+to.height)/2+'px',opacity:1,offset:.6},
+      {transform:'translate('+dx+'px,'+dy+'px) rotate(0deg)',width:to.width+'px',height:to.height+'px',opacity:1,offset:1}
     ], {duration,easing:'cubic-bezier(.22,.75,.25,1)',fill:'forwards'}).finished;
   } finally {
     // One paint swaps the flying card for its original, avoiding a duplicate or flash.
@@ -1108,6 +1219,11 @@ document.addEventListener('pointermove', event => {
     drag.ghost = drag.el.cloneNode(true);
     drag.ghost.classList.add('drag-card');
     drag.ghost.removeAttribute('data-index');
+    drag.ghost.style.position = 'fixed';
+    drag.ghost.style.left = '0';
+    drag.ghost.style.top = '0';
+    drag.ghost.style.width = drag.el.offsetWidth + 'px';
+    drag.ghost.style.height = drag.el.offsetHeight + 'px';
     document.body.append(drag.ghost);
     drag.el.classList.add('drag-source');
     openPreview(battle.hand[drag.index]);

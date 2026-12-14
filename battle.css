@@ -248,10 +248,10 @@ body.battle-page{
 /* 折叠状态 */
 .battle-page.hand-folded .hand-bar{right:auto;width:210px}
 .battle-page.hand-folded .hand-tools{display:none}
-.battle-page.hand-folded .hand-scroll{position:relative;height:46px;overflow:hidden;width:210px;padding:0;background:none;pointer-events:none;perspective:none}
+.battle-page.hand-folded .hand-scroll{position:relative;height:46px;overflow:visible;width:210px;padding:0;background:none;pointer-events:none;perspective:none}
 .battle-page.hand-folded .hand-slot{
   position:absolute;left:calc(var(--i) * 18px);top:12px;width:72px;height:104px;
-  transform:rotate(-10deg);transform-origin:bottom left;pointer-events:none;
+  pointer-events:none;
 }
 .battle-page.hand-folded .hand-card{transform:none;box-shadow:0 4px 12px #0009}
 .battle-page.hand-folded #hand-toggle>span{transform:rotate(180deg)}
@@ -267,13 +267,12 @@ body.battle-page{
   transform-origin:top left;min-width:0;padding:0;margin:0;box-sizing:border-box;
 }
 .hand-slot.drag-card{left:0;top:0;opacity:.95;will-change:transform;transition:transform .06s linear}
-.fold-card .hand-card{transform:none!important}
 .hand-transition #hand .hand-slot{visibility:hidden}
 
 /* ---------- 干员档案 ---------- */
 #operator-inspector{
   position:fixed;right:20px;top:calc(var(--battle-topbar-height,64px) + 16px);
-  bottom:calc(var(--hand-clearance,260px) + 42px);width:min(420px,34vw);z-index:11;
+  bottom:calc(var(--hand-clearance,260px) + 42px);width:min(390px,31vw);z-index:11;
   display:flex;border-radius:20px;overflow:hidden;pointer-events:auto;
   background:linear-gradient(180deg,rgba(20,42,40,.7),rgba(9,22,24,.88));
   border:1px solid var(--glass-stroke);
@@ -645,4 +644,78 @@ button.unit-label{cursor:pointer}
  .battle-page .hand-tools{order:3;gap:5px;min-width:0;overflow-x:auto;padding-bottom:2px}
  .battle-page .hand-tools button{flex:0 0 auto;min-height:32px;padding:0 10px}
  .battle-page #operator-inspector,.battle-page.hand-folded #operator-inspector{bottom:var(--battle-action-clearance,52px)}
+}
+
+/* 战斗手牌：沿用卡牌提升样式 */
+.hand-card{overflow:visible}
+.hand-art{overflow:hidden;border-radius:inherit}
+.hand-card::after{border-radius:inherit}
+.deployment-cost{right:-6px;top:-6px;z-index:4}
+.hand-meta{position:absolute;left:7px;bottom:6px;z-index:3;display:flex;flex-direction:column;align-items:flex-start;gap:1px;max-width:calc(100% - 44px);pointer-events:none}
+.hand-stars{display:block;text-align:left;font-size:8px;line-height:1;color:#e6c36a;letter-spacing:-.05em;text-shadow:0 1px 4px #000;white-space:nowrap}
+.hand-meta .hand-name{position:static;left:auto;right:auto;bottom:auto;max-width:100%;text-align:left;font-size:9px;line-height:1.25}
+.hand-level{position:absolute;right:6px;bottom:5px;z-index:3;display:flex;align-items:baseline;gap:2px;color:#dbf49c;line-height:1;pointer-events:none}
+.hand-level i{font-style:normal;font-size:7px;letter-spacing:.04em;color:#9fb3a6}
+.hand-level b{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.hand-breakthrough{position:absolute;left:7px;right:auto;bottom:30px;z-index:3;display:grid;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:7px;background:#263d36;color:#e5f5c2;font-size:10px;font-weight:800;line-height:1;pointer-events:none}
+
+/* 干员档案 */
+#operator-inspector{overflow:hidden;pointer-events:none;opacity:0;transform:translateX(110%);transition:transform .38s cubic-bezier(.32,0,.67,0),opacity .3s ease}
+#operator-inspector.is-open{opacity:1;transform:translateX(0);pointer-events:auto;transition:transform .44s cubic-bezier(.33,1,.68,1),opacity .25s ease}
+#operator-inspector .preview-shell{display:block;position:relative;width:100%;height:100%;min-height:0;overflow:hidden}
+#operator-inspector .preview-art{position:absolute;inset:0;flex:none;max-width:none;border:0;background:radial-gradient(ellipse at 50% 22%,rgba(74,112,102,.55),rgba(8,19,20,.30) 70%)}
+#operator-inspector .preview-art img{width:100%;height:100%;object-fit:cover;object-position:center center;filter:drop-shadow(0 18px 32px rgba(0,0,0,.5))}
+.preview-shade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(4,12,12,.18) 0%,rgba(4,12,12,0) 18%,rgba(4,12,12,.35) 48%,rgba(4,12,12,.86) 72%,rgba(4,12,12,.98) 100%)}
+#operator-inspector .preview-hero{position:absolute;left:16px;right:58px;top:14px;z-index:3;display:flex;flex-direction:column;gap:3px;pointer-events:none;text-shadow:0 2px 10px rgba(0,0,0,.85)}
+.preview-title-row{display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+#operator-inspector .preview-hero h2,#operator-inspector #preview-role{-webkit-text-stroke:1.5px rgba(0,0,0,.92);paint-order:stroke fill;text-shadow:0 2px 8px rgba(0,0,0,.98),0 0 18px rgba(0,0,0,.9)}
+#operator-inspector .preview-hero h2{margin:0;font-size:clamp(22px,2.6vw,34px);color:#f7f8ec}
+.preview-stars{font-size:20px;letter-spacing:2px;line-height:1;color:#e6c36a;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+#operator-inspector #preview-role{margin:0;color:#d7e4db;font-size:11px;line-height:1.5}
+.preview-health{position:absolute;right:3px;top:0;bottom:0;width:48px;z-index:4;display:flex;flex-direction:column;align-items:flex-end;gap:4px;padding:56px 0 8px;box-sizing:border-box;pointer-events:none}
+.preview-health-track{position:relative;flex:1 1 auto;width:8px;min-height:0;margin-right:4px;overflow:hidden;border:1px solid rgba(219,244,156,.4);border-radius:999px;background:rgba(10,24,24,.55)}
+#preview-health-fill{position:absolute;left:0;right:0;bottom:0;height:100%;background:linear-gradient(0deg,#dbf49c,#8fc46f);transition:height .22s ease}
+.preview-health small{width:100%;padding-right:2px;text-align:right;font-size:9px;line-height:1.2;color:#eef6e6;text-shadow:0 1px 5px #000;white-space:nowrap}
+#operator-inspector .preview-body{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;flex-direction:column;height:43%;min-height:0;padding:12px 28px 12px 10px;background:linear-gradient(180deg,rgba(4,12,12,0),rgba(4,12,12,.34))}
+.preview-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 8px;flex:0 0 auto}
+.preview-tabs button{min-height:30px;border:1px solid rgba(219,244,156,.28);border-radius:8px;background:rgba(10,26,24,.72);color:#b9c9bd;font:inherit;font-size:11px;cursor:pointer;transition:background .18s,border-color .18s,color .18s}
+.preview-tabs button.is-active{color:#162622;background:#dbf49c;border-color:#dbf49c;font-weight:700}
+.preview-panels{position:relative;flex:1 1 auto;min-height:0;overflow:hidden}
+.preview-panel{position:absolute;inset:0;display:none;overflow:hidden}
+.preview-panel.is-active{display:block}
+.preview-panel[data-preview-panel="skills"],.preview-panel[data-preview-panel="talents"]{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-right:0;scrollbar-width:none}
+.preview-panel[data-preview-panel="skills"]::-webkit-scrollbar,.preview-panel[data-preview-panel="talents"]::-webkit-scrollbar{display:none}
+.preview-stats{width:100%;border-collapse:collapse;font-size:11px;color:#dbe7dd}
+.preview-stats th,.preview-stats td{padding:5px 8px;border-bottom:1px solid rgba(219,244,156,.14);text-align:left}
+.preview-stats th{width:42%;color:#94a89c;font-weight:500}
+.preview-skill-options{display:flex;flex-direction:column;gap:5px;margin-bottom:8px}
+.preview-skill{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:7px 9px;border:1px solid rgba(219,244,156,.22);border-radius:8px;background:rgba(10,26,24,.62);color:#dfe9dd;font:inherit;font-size:11px;text-align:left;cursor:pointer}
+.preview-skill small{font-size:9px;color:#8ea094}
+.preview-skill.is-selected{border-color:#dbf49c;background:rgba(219,244,156,.14);color:#f0f7e6}
+.preview-skill:disabled{opacity:.42;cursor:not-allowed}
+.preview-skill-text{margin:0;padding:9px 0 9px 10px;border-left:2px solid rgba(219,244,156,.55);background:rgba(7,18,18,.45);color:#cfe0d4;font-size:11px;line-height:1.75}
+.preview-talent{padding:8px 0;border-bottom:1px solid rgba(219,244,156,.14)}
+.preview-talent h4{margin:0 0 3px;font-size:12px;color:#e8f2df}
+.preview-talent p{margin:0;font-size:11px;line-height:1.7;color:#b9cabe}
+#operator-inspector .preview-close{z-index:6}
+@media(max-width:760px){
+ .hand-meta{left:4px;bottom:4px;max-width:calc(100% - 32px)}
+ .hand-meta .hand-name{font-size:7px}
+ .hand-stars{font-size:6px}
+ .hand-level{right:4px;bottom:3px}
+ .hand-level b{font-size:12px}
+ .hand-level i{font-size:6px}
+ .hand-breakthrough{left:4px;right:auto;bottom:22px;width:18px;height:18px;border-radius:6px;font-size:8px}
+ .deployment-cost{right:-4px;top:-4px;min-width:20px;height:20px;font-size:11px}
+ .preview-body{height:47%;padding:10px 22px 10px 10px}
+ .preview-tabs button{min-height:28px;font-size:10px}
+ .preview-tabs{margin:0 0 8px}
+ .preview-health{right:2px;top:0;width:42px;padding:50px 0 6px}
+ .preview-health-track{width:6px}
+ #operator-inspector .preview-hero{left:12px;right:44px;top:10px}
+ #operator-inspector .preview-hero h2{font-size:22px}
+}
+
+@media(max-width:760px){
+ .battle-page #operator-inspector,.battle-page.hand-folded #operator-inspector,#operator-inspector{top:calc(var(--battle-topbar-height,64px) + 8px)!important;bottom:calc(var(--hand-clearance,220px) + 8px)!important;max-height:none!important;height:auto}
 }

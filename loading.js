@@ -1,3 +1,4 @@
+import './mobile.js';
 // 统一加载遮罩：等页面 DOM、字体、图片和首帧布局都稳定后再淡出。
 const LOADER_ID = 'page-loader';
 const MAX_WAIT = 12000;

@@ -12,7 +12,7 @@
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
 </script>
-<link rel="icon" type="image/x-icon" href="assets/favicon.ico"></head>
+<link rel="icon" type="image/x-icon" href="assets/favicon.ico"><link rel="stylesheet" href="mobile.css"></head>
 <body class="battle-page">
 <div id="page-loader" role="status" aria-label="正在加载战场"><progress max="1" value="0"></progress></div>
 
@@ -48,14 +48,29 @@
 <aside id="operator-inspector" aria-labelledby="preview-name" hidden>
   <div class="preview-shell">
     <button class="preview-close" type="button" data-preview-close aria-label="关闭预览">×</button>
-    <div class="preview-art"><img id="preview-art" src="character.webp" alt=""></div>
-    <div class="preview-info">
-      <span class="eyebrow">OPERATOR / 干员档案</span>
-      <h2 id="preview-name">—</h2>
-      <div class="preview-stars" id="preview-stars"></div>
-      <p id="preview-role"></p>
-      <p class="preview-quote" id="preview-quote"></p>
-      <button class="preview-back" type="button" data-preview-close>返回战场</button>
+    <div class="preview-art">
+      <img id="preview-art" src="character.webp" alt="">
+      <div class="preview-shade" aria-hidden="true"></div>
+      <div class="preview-hero">
+        <div class="preview-title-row"><div class="preview-stars" id="preview-stars"></div><h2 id="preview-name">—</h2></div>
+        <p id="preview-role"></p>
+      </div>
+      <div class="preview-health" aria-label="生命值">
+        <div class="preview-health-track"><span id="preview-health-fill"></span></div>
+        <small id="preview-health-text">— / —</small>
+      </div>
+    </div>
+    <div class="preview-body">
+      <div class="preview-tabs" role="tablist" aria-label="干员档案内容">
+        <button type="button" role="tab" data-preview-tab="data" aria-selected="true">数据</button>
+        <button type="button" role="tab" data-preview-tab="skills" aria-selected="false">技能</button>
+        <button type="button" role="tab" data-preview-tab="talents" aria-selected="false">天赋</button>
+      </div>
+      <div class="preview-panels">
+        <section class="preview-panel is-active" data-preview-panel="data"><table class="preview-stats" id="preview-stats"></table></section>
+        <section class="preview-panel" data-preview-panel="skills"><p class="preview-skill-text" id="preview-skill-text"></p></section>
+        <section class="preview-panel" data-preview-panel="talents"><div class="preview-talents" id="preview-talents"></div></section>
+      </div>
     </div>
   </div>
 </aside>

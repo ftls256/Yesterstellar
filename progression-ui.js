@@ -2,7 +2,7 @@ import {enablePanning} from './panning.js';
 import {roster, operatorPortrait} from './gacha.js';
 import {avatarMarkup} from './player.js';
 import {MAX_BREAKTHROUGHS, breakthroughCount, tokenCount, breakthrough, tokenExchangePlan, exchangeAllTokens} from './progression.js';
-import {maxLevelFor, levelFor, levelUpCost, isMaxLevel, isAwakened, displayPortrait, selectedSkin, setSelectedSkin} from './levels.js';
+import {maxLevelFor, levelFor, levelUpCost, isMaxLevel, isAwakened, displayPortrait, selectedSkin, setSelectedSkin, romanBreakthrough} from './levels.js';
 
 const STAR_PATH = 'M12 2.1l2.98 6.24 6.82.85-4.98 4.7 1.31 6.74L12 17.28l-6.13 3.35 1.31-6.74-4.98-4.7 6.82-.85z';
 const starsMarkup = count => `<div class="detail-stars" aria-label="${count} 星">${Array.from({length:count},()=>`<svg class="star-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="${STAR_PATH}"/></svg>`).join('')}</div>`;
@@ -86,7 +86,7 @@ export class ProgressionUI {
     this.grid.innerHTML = owned.length
       ? owned.map(item => {
         const canBreak = breakthroughCount(state,item.name) < MAX_BREAKTHROUGHS && tokenCount(state,item.name) > 0;
-        return `<button class="upgrade-card" data-character="${roster.indexOf(item)}">${canBreak?'<span class="upgrade-dot" aria-label="可突破"></span>':''}<img src="${displayPortrait(state,item)}" alt="${item.name}" draggable="false"><span class="character-stars">${'★'.repeat(item.stars)}</span><strong>${item.name}</strong><span class="card-level"><i>Lv.</i><b>${levelFor(state,item)}</b></span><span class="breakthrough-badge" aria-label="突破 ${breakthroughCount(state,item.name)} 次">${breakthroughCount(state,item.name)}</span></button>`;
+        return `<button class="upgrade-card" data-character="${roster.indexOf(item)}">${canBreak?'<span class="upgrade-dot" aria-label="可突破"></span>':''}<img src="${displayPortrait(state,item)}" alt="${item.name}" draggable="false"><span class="character-stars">${'★'.repeat(item.stars)}</span><strong>${item.name}</strong><span class="card-level"><i>Lv.</i><b>${levelFor(state,item)}</b></span><span class="breakthrough-badge" aria-label="突破 ${breakthroughCount(state,item.name)} 次">${romanBreakthrough(breakthroughCount(state,item.name))}</span></button>`;
       }).join('')
       : '<div class="upgrade-empty">尚未获得角色<p><a href="recruitment.html">前往寻访 ↗</a></p></div>';
     this.updateCentering();
@@ -154,7 +154,7 @@ export class ProgressionUI {
       <div class="character-layout">
         <div class="character-art"><img class="upgrade-detail-art" src="${displayPortrait(this.getState(),item)}" alt="${item.name}" draggable="false"></div>
         <div class="character-shade"></div>
-        <div class="character-info">${starsMarkup(item.stars)}<h2>${item.name}</h2><p class="english-name">${item.englishName || item.role}</p><div class="character-meta"><button class="meta-stat level-stat" data-action="levels" ${level >= max ? 'disabled aria-disabled="true"' : ''}><span>等级</span><strong>${level}</strong><i class="meta-plus${level >= max ? ' is-disabled' : ''}" aria-hidden="true">+</i></button><button class="meta-stat breakthrough-entry" data-action="breakthrough" ${count >= 5 ? 'disabled aria-disabled="true"' : ''}><span>突破</span><strong>${count}</strong><i class="meta-plus${count >= 5 ? ' is-disabled' : ''}" aria-hidden="true">+</i></button></div><h3>技能</h3><div class="skill-slots"><div aria-label="技能空位一"></div><div aria-label="技能空位二"></div><div aria-label="技能空位三"></div></div></div>
+        <div class="character-info">${starsMarkup(item.stars)}<h2>${item.name}</h2><p class="english-name">${item.englishName || item.role}</p><div class="character-meta"><button class="meta-stat level-stat" data-action="levels" ${level >= max ? 'disabled aria-disabled="true"' : ''}><span>等级</span><strong>${level}</strong><i class="meta-plus${level >= max ? ' is-disabled' : ''}" aria-hidden="true">+</i></button><button class="meta-stat breakthrough-entry" data-action="breakthrough" ${count >= 5 ? 'disabled aria-disabled="true"' : ''}><span>突破</span><strong>${romanBreakthrough(count)}</strong><i class="meta-plus${count >= 5 ? ' is-disabled' : ''}" aria-hidden="true">+</i></button></div><h3>技能</h3><div class="skill-slots"><div aria-label="技能空位一"></div><div aria-label="技能空位二"></div><div aria-label="技能空位三"></div></div></div>
         <button class="art-zoom" data-action="gallery" aria-label="预览角色立绘">${SHIRT_ICON}</button>
       </div>`;
   }
@@ -177,7 +177,7 @@ export class ProgressionUI {
         <div class="character-shade"></div>
         <div class="breakthrough-head">${starsMarkup(item.stars)}<h2>${item.name}</h2><p class="english-name">${item.englishName || item.role}</p></div>
         <div class="breakthrough-token"><span class="token-thumb">${avatarMarkup(item.name)}</span><div><strong>角色信物</strong><small>持有 ${tokens} 枚</small></div></div>
-        <div class="breakthrough-actions"><div class="breakthrough-steps" aria-label="已突破 ${count} 次">${Array.from({length:5},(_,i)=>`<span class="${i<count?'complete':''}${i===justCompleted?' just-completed':''}">${i+1}</span>`).join('')}</div><button class="solid-button" data-action="confirm" ${disabled?'disabled':''}>${label}</button></div>
+        <div class="breakthrough-actions"><div class="breakthrough-steps" aria-label="已突破 ${count} 次">${Array.from({length:5},(_,i)=>`<span class="${i<count?'complete':''}${i===justCompleted?' just-completed':''}">${romanBreakthrough(i+1)}</span>`).join('')}</div><button class="solid-button" data-action="confirm" ${disabled?'disabled':''}>${label}</button></div>
         ${count === 5 ? '<div class="breakthrough-flash" aria-hidden="true"></div><div class="breakthrough-max" aria-hidden="true">MAX</div><p class="breakthrough-max-note">角色「' + item.name + '」已到达满突破</p>' : ''}
       </div>`;
   }

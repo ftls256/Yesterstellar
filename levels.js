@@ -28,6 +28,11 @@ export function isMaxLevel(state, item) {
   return levelFor(state, item) >= maxLevelFor(item);
 }
 
+export function romanBreakthrough(value) {
+  const count = Math.max(0, Math.min(5, Number(value) || 0));
+  return ['∅', 'I', 'II', 'III', 'IV', 'V'][count];
+}
+
 export function isAwakened(state, item) {
   return Boolean(item?.awakenedPortrait) && isMaxLevel(state, item);
 }
