@@ -240,10 +240,6 @@ export class EconomyUI {
   operatorCard(item,index,mask=false) {
     const owned=Boolean(this.getState().collection[item.name]);
     const up=activePool(this.getState()).upNames.includes(item.name);
-    // 图鉴里未获得的干员只显示问号剪影，不暴露名字、职业与立绘。
-    if (mask && !owned) {
-      return `<div class="operator-preview is-locked"><div class="mini-portrait portrait-${index%4} is-locked" aria-hidden="true"><span>？</span></div><div class="operator-info"><span>${'★'.repeat(item.stars)}</span><h3>？？？</h3><p>尚未获得</p></div></div>`;
-    }
     return `<div class="operator-preview"><div class="mini-portrait portrait-${index%4}"><img src="${operatorPortrait(item)}" alt=""></div><div class="operator-info"><span>${'★'.repeat(item.stars)}</span><h3>${item.name}</h3><p>${up?'本期 UP · 概率提升':item.role} · ${owned?'已获得':'未获得'}</p></div></div>`;
   }
   openPool(filter=0) { this.poolFilter=filter;this.renderPool();$('#pool-dialog').showModal(); }

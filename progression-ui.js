@@ -425,6 +425,36 @@ export class ProgressionUI {
     this.rollLevelBalance(before, state.stardust);
     this.update();
   }
+  finishLevelFlash(flash, art, portrait) {
+    if (!flash) return;
+    const preload = portrait ? new Promise(resolve=>{
+      const img = new Image();
+      const done = ()=>{ img.onload = img.onerror = null; resolve(); };
+      img.onload = done;
+      img.onerror = done;
+      img.src = portrait;
+      if (img.complete) done();
+    }) : Promise.resolve();
+    flash.classList.remove('is-active', 'is-fading');
+    void flash.offsetWidth;
+    flash.classList.add('is-active');
+    const covered = new Promise(resolve=>flash.addEventListener('animationend', resolve, {once:true}));
+    Promise.all([covered, preload]).then(async()=>{
+      if (this.mode !== 'level' || !this.dialog.open) return;
+      if (art && portrait) {
+        art.src = portrait;
+        await new Promise(resolve=>{
+          if (art.complete && art.naturalWidth) { resolve(); return; }
+          art.addEventListener('load', resolve, {once:true});
+          art.addEventListener('error', resolve, {once:true});
+        });
+        try { if (typeof art.decode === 'function') await art.decode(); } catch {}
+      }
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      if (this.mode !== 'level' || !this.dialog.open) return;
+      flash.classList.add('is-fading');
+    });
+  }
   playLevelMax() {
     if (!this.dialog.open || this.mode !== 'level') return;
     const layout = this.dialog.querySelector('.level-layout');
@@ -439,13 +469,7 @@ export class ProgressionUI {
       this.renderCards();
     }
     if (flash) {
-      flash.classList.remove('is-active', 'is-fading');
-      void flash.offsetWidth;
-      flash.classList.add('is-active');
-      flash.addEventListener('animationend', ()=>{
-        if (art && this.selected.awakenedPortrait) art.src = this.selected.awakenedPortrait;
-        flash.classList.add('is-fading');
-      }, {once:true});
+      this.finishLevelFlash(flash, art, this.selected.awakenedPortrait);
     } else if (art && this.selected.awakenedPortrait) {
       art.src = this.selected.awakenedPortrait;
     }

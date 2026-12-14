@@ -357,11 +357,6 @@ body{
     #52616a;
   background-attachment: fixed;
 }
-/* 图鉴：未获得的干员只显示问号剪影。 */
-.mini-portrait.is-locked{display:grid;place-items:center;background:radial-gradient(circle at 50% 36%,#314c4a,#132525 72%);color:#8fa9a0}
-.mini-portrait.is-locked>span{font-size:clamp(18px,3.4vw,34px);font-weight:700;letter-spacing:3px;opacity:.8;line-height:1}
-.operator-preview.is-locked .operator-info h3{color:#9fb3a6;letter-spacing:2px}
-.operator-preview.is-locked .operator-info p{color:#7e938a}
 /* 卡池切换箭头：加深底色与描边，让左右箭头在任何背景上都清晰可见。 */
 .pool-arrow{
   width:44px;height:62px;font-size:32px;
@@ -953,7 +948,7 @@ dialog.character-screen{width:100vw!important;height:100dvh!important;max-width:
 .character-screen .breakthrough-flash{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;background:radial-gradient(circle at 72% 44%,rgba(196,132,255,.95),rgba(128,62,220,.5) 26%,rgba(72,30,130,.18) 48%,transparent 68%);mix-blend-mode:screen}
 .character-screen .breakthrough-flash.is-active{animation:breakthrough-flash .95s ease-out both}
 @keyframes breakthrough-flash{0%{opacity:0}16%{opacity:1}44%{opacity:.62}100%{opacity:0}}
-.character-screen .breakthrough-max{position:absolute;right:clamp(40px,9vw,130px);top:50%;z-index:3;font-size:clamp(96px,16vw,230px);font-weight:900;letter-spacing:.05em;line-height:.9;color:#eadbff;text-shadow:0 0 18px rgba(190,120,255,.95),0 0 70px rgba(150,80,240,.75),0 0 140px rgba(110,50,200,.5);opacity:0;transform:translate(120%,-50%);transition:transform 1.05s cubic-bezier(.77,0,.175,1),opacity .32s ease;pointer-events:none;white-space:nowrap}
+.character-screen .breakthrough-max{position:absolute;right:clamp(40px,9vw,130px);top:50%;z-index:3;font-size:clamp(96px,16vw,230px);font-weight:900;letter-spacing:.05em;margin-right:-.05em;line-height:.9;color:#eadbff;text-shadow:0 0 18px rgba(190,120,255,.95),0 0 70px rgba(150,80,240,.75),0 0 140px rgba(110,50,200,.5);opacity:0;transform:translate(120%,-50%);transition:transform 1.05s cubic-bezier(.77,0,.175,1),opacity .32s ease;pointer-events:none;white-space:nowrap}
 .character-screen .breakthrough-max.is-entered{opacity:1;transform:translate(0,-50%)}
 .character-screen .breakthrough-max-note{position:absolute;right:clamp(20px,4vw,56px);bottom:clamp(18px,4vh,38px);z-index:3;margin:0;color:#e9f3e1;font-size:clamp(13px,1.2vw,17px);letter-spacing:.04em;opacity:0;transition:opacity .55s ease;pointer-events:none}
 .character-screen .breakthrough-max-note.is-visible{opacity:1}
@@ -985,7 +980,7 @@ dialog.character-screen{width:100vw!important;height:100dvh!important;max-width:
 }
 
 /* 只让最后一个 X 的约 1/4 留在屏幕外 */
-.character-screen .breakthrough-max.is-entered{transform:translate(7%,-50%)}
+.character-screen .breakthrough-max.is-entered{transform:translate(0,-50%)}
 
 /* 卡牌不足一屏时保持左对齐 */
 .upgrade-screen .upgrade-grid.is-centered{justify-content:flex-start!important}
