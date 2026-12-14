@@ -1,4 +1,3 @@
-import {writeGameSave} from './save-integrity.js';
 import {GameTopbar} from './topbar.js';
 import {initialState} from './gacha.js';
 import {restoreState, settleProduction} from './economy.js';
@@ -24,7 +23,7 @@ function save() {
   settleProduction(state);
   const stamp = trustedNow();
   if (stamp) state.lastLoginAt = stamp;
-  try { writeGameSave(state); } catch {}
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch {}
 }
 const topbar = new GameTopbar({getState:()=>state});
 const back = topbar.element.querySelector('.return-home');

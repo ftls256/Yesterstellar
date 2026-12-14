@@ -1,5 +1,4 @@
 import {avatarMarkup} from './player.js';
-import {checkSaveIntegrity, checkStateIntegrity, subscribeIntegrity} from './save-integrity.js';
 export class GameTopbar {
   constructor({getState}) {
     this.getState = getState;
@@ -25,15 +24,10 @@ export class GameTopbar {
       this.identity.className = 'player-identity';
       this.element.prepend(this.identity);
     }
-    subscribeIntegrity(flagged => {
-      if (flagged) this.getState().cheated = true;
-      this.element.classList.toggle('is-cheated',flagged);
-    });
     this.update();
   }
   update() {
     const state = this.getState();
-    if (checkSaveIntegrity() || checkStateIntegrity(state)) state.cheated = true;
     this.element.classList.toggle('is-cheated', state.cheated === true);
     for (const [id,value] of [['ticket-balance',state.tickets],['jade-balance',state.jade],['stardust-balance',state.stardust],['top-ordinary',state.ordinary],['top-advanced',state.advanced],['top-contracts',state.contracts]]) {
       const node = this.element.querySelector(`#${id}`);

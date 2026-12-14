@@ -1,4 +1,3 @@
-import {writeGameSave} from './save-integrity.js';
 import {GameTopbar} from './topbar.js';
 import {initialState} from './gacha.js';
 import {syncClock, trustedNow, isSynced} from './clock.js';
@@ -27,7 +26,7 @@ function save() {
   settleProduction(state);
   const stamp = trustedNow();
   if (stamp) state.lastLoginAt = stamp;
-  try { writeGameSave(state); }
+  try { localStorage.setItem(SAVE_KEY,JSON.stringify(state)); }
   catch { toast('浏览器存储不可用，本次进度仅在当前页面保留'); }
 }
 load();
