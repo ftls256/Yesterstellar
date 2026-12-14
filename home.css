@@ -14,4 +14,3 @@ html[data-screen=menu] #opening{display:none}
 #menu{display:none}
 html[data-screen=menu] #menu{display:block}
 
-html.is-entering #opening h1{visibility:hidden}

@@ -1,0 +1,93 @@
+.landscape-gate:not([open]){display:none}
+.landscape-gate[open]{position:fixed;inset:0;box-sizing:border-box;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:32px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;border:0;border-radius:0;text-align:center;background:radial-gradient(ellipse at 50% 35%,#29483e,#081715 75%);color:#edf5e4;font-family:Inter,"Microsoft YaHei",sans-serif}
+.landscape-gate::backdrop{background:#081715}
+.landscape-symbol{font-size:44px;letter-spacing:8px;color:#dbf49c}
+.landscape-gate h2{font-size:22px;margin:0}
+.landscape-gate p{font-size:14px;line-height:1.8;margin:0;max-width:28em}
+.landscape-gate button{min-height:46px;padding:10px 26px;border:1px solid #eaffb2;border-radius:12px;background:#dbf49c;color:#14261c;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.landscape-gate small{font-size:12px;line-height:1.8;color:#a8bfb2;max-width:26em}
+
+/* Short landscape screens use two columns and compact HUDs throughout. */
+@media(orientation:landscape) and (max-height:600px) and (max-width:1200px){
+ body{min-height:0!important}
+ .game-topbar.topbar,body>.game-topbar.topbar,.battle-page .game-topbar{box-sizing:border-box;min-height:44px;height:44px;padding:4px max(12px,env(safe-area-inset-right)) 4px max(12px,env(safe-area-inset-left));gap:8px;flex-wrap:nowrap}
+ .game-topbar .top-actions{display:flex;width:auto;margin-left:auto;gap:5px;flex-wrap:nowrap}
+ .game-topbar .resource{padding:4px 7px;min-width:0;gap:4px;border-radius:8px}
+ .game-topbar .resource .resource-name{display:none}
+ .game-topbar .resource b{font-size:11px;max-width:7ch}
+ .game-topbar .resource .resource-plus{font-size:13px;padding-left:4px}
+ .game-topbar .return-home{font-size:10px;padding:6px 8px;white-space:nowrap}
+ .game-topbar .user-avatar{width:28px;height:28px}
+ .game-topbar .player-name{font-size:11px;max-width:12ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #menu.lobby-view{overflow:hidden;padding-bottom:12px}
+ .lobby-view .lobby-layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);height:100%;min-height:0;gap:12px;padding:40px 24px 8px;overflow:hidden;align-content:stretch}
+ .lobby-view .lobby-assistant{height:100%;min-height:0}
+ .lobby-view .lobby-stage{height:100%;min-height:0;flex:1;margin:0}
+ .lobby-view .lobby-destinations{justify-content:center;min-height:0}
+ .lobby-view .lobby-menu{gap:7px;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .lobby-view .lobby-tile{min-height:48px;padding:8px 12px;gap:3px;border-radius:10px}
+ .lobby-view .lobby-tile strong{font-size:15px}
+ .lobby-view .lobby-tile small{font-size:9px}
+ .lobby-view .lobby-tile-primary{min-height:64px}
+ .lobby-view .lobby-tile-primary strong{font-size:23px}
+ .lobby-tools{top:8px;left:12px}
+ .lobby-tools button{width:28px;height:28px}
+ #opening h1 strong{font-size:clamp(32px,7vw,64px)}
+ .upgrade-screen .upgrade-grid{--card-w:clamp(100px,17vw,160px)!important;gap:8px;padding:6px}
+ .upgrade-screen .upgrade-card{padding-bottom:5px;border-radius:8px}
+ .upgrade-screen .upgrade-card strong{font-size:10px;margin:3px 40px 0 6px}
+ .upgrade-screen .upgrade-card .card-level{right:6px;bottom:6px;gap:1px}
+ .upgrade-screen .upgrade-card .card-level b{font-size:18px}
+ .upgrade-screen .upgrade-card .breakthrough-badge{bottom:32px;left:6px;width:18px;height:18px;font-size:9px}
+ .upgrade-screen .character-stars{font-size:8px;margin:3px 6px 0}
+ .character-screen .character-layout{display:block;position:relative;height:100dvh;min-height:0;overflow:hidden}
+ .character-screen .character-art,.character-screen .breakthrough-layout .character-art{position:absolute;inset:0;height:100%;width:58%;margin:0}
+ .character-screen .character-art.is-narrow{width:58%}
+ .character-screen .character-info{position:absolute;right:0;top:0;width:44%;height:100%;box-sizing:border-box;padding:48px 18px 14px;gap:6px;justify-content:flex-start;overflow-y:auto;background:linear-gradient(90deg,transparent,#0b1715bb 20%)}
+ .character-screen .character-info h2{font-size:24px;margin:0}
+ .character-screen .character-info h3{margin:6px 0;font-size:12px}
+ .character-screen .level-head{top:16px;left:auto;right:20px;text-align:right;align-items:flex-end}
+ .character-screen .level-picker-shell{top:86px;bottom:78px;right:36px;width:96px}
+ .character-screen .level-option{height:36px;font-size:16px}
+ .character-screen .level-wallet{bottom:12px;left:16px}
+ .character-screen .level-actions{bottom:12px;right:16px}
+ .resources-page .resources-main{--resources-gap:12px;padding:12px 20px}
+ .resources-title{font-size:26px}
+ .resource-list{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px;align-content:center;overflow:hidden}
+ .resource-row{box-sizing:border-box;min-width:0;min-height:100px;padding:18px;border:1px solid #7e9c8b61;border-radius:14px;background:#0c1815bf;gap:12px}
+ .resource-row-copy strong{font-size:17px}
+ .resource-row-copy small{font-size:10px}
+ .shop-page .shop-layout{grid-template-columns:116px minmax(0,1fr);gap:10px;padding:10px 14px}
+ .shop-sidebar button{padding:10px 8px;font-size:11px;border-radius:8px}
+ .shop-catalog .department-heading{padding-bottom:6px;margin-bottom:8px}
+ .shop-catalog .department-heading h2{font-size:18px}
+ .shop-catalog .department-heading p{font-size:10px;margin:4px 0}
+ .shop-catalog .department-balance>b{font-size:24px}
+ .shop-bottom{padding:5px 14px;gap:8px}
+ .shop-bottom button{min-height:32px;padding:5px 10px;font-size:10px}
+ .stardust-hud{right:12px;top:10px;font-size:11px;padding:6px 10px}
+ .stardust-shard{width:64px;height:64px;line-height:64px}
+ body.battle-page .battle-frame{width:100%;height:100%;flex:1 1 auto;border:0;border-radius:0;box-shadow:none}
+ .battle-page .battle-frame::after{display:none}
+ .battle-page .hand-scroll{height:118px;padding:18px 6px 4px;gap:8px}
+ .battle-page .hand-slot{width:64px;height:90px}
+ .battle-page.hand-folded .hand-scroll{height:46px;overflow:visible}
+ .battle-page.hand-folded .hand-slot{width:64px;height:90px}
+ .battle-page .hand-bar{right:110px;bottom:max(6px,env(safe-area-inset-bottom))}
+ .battle-page .hand-paging{display:none}
+ .battle-page .reserve-panel,.battle-page.hand-folded .reserve-panel{width:132px;height:max(90px,calc(100% - 60px - var(--hand-clearance,170px) + 24px));max-height:none}
+ .battle-page .reserve-panel.is-collapsed,.battle-page.hand-folded .reserve-panel.is-collapsed{width:112px;height:47px}
+ .battle-page #reserve-toggle{box-sizing:border-box;white-space:nowrap;gap:5px}
+ .battle-page #battle-command,.battle-page.hand-folded #battle-command{top:8px;right:10px;bottom:auto}
+ .battle-page #end-turn{min-height:34px;padding:0 14px;font-size:10px}
+ .battle-page .battle-cost-panel,.battle-page.hand-folded .battle-cost-panel{right:10px;bottom:8px;width:64px;padding:6px}
+ .battle-page #operator-inspector,.battle-page.hand-folded #operator-inspector{left:auto;right:10px;top:calc(var(--battle-topbar-height,44px) + 8px)!important;bottom:var(--battle-action-clearance,48px)!important;width:32%;max-height:none!important}
+ .battle-page .preview-body{height:45%;padding:8px 24px 8px 8px}
+ .battle-page .preview-tabs{gap:4px;margin-bottom:5px}
+ .battle-page .preview-tabs button{font-size:9px;min-height:25px}
+ .battle-page .preview-stats{font-size:9px}
+ .battle-page .preview-stats th,.battle-page .preview-stats td{padding:3px 5px}
+ .battle-page .battlefield-status>span{padding:5px 7px;font-size:9px}
+ .battle-page .battlefield-status b{font-size:10px}
+ dialog:not(.result-fullscreen):not(.landscape-gate):not(.character-screen){max-height:calc(100dvh - 16px);max-width:calc(100vw - 24px)}
+}
