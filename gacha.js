@@ -6,6 +6,13 @@ export const CURRENT_POOL = POOLS.find(pool => pool.limited) || POOLS[0];
 export const STANDARD_POOL = POOLS.find(pool => !pool.limited) || POOLS[0];
 export const activePool = state => POOLS.find(x=>x.id===state.activePoolId)||CURRENT_POOL;
 export const operatorPortrait = item => item.portrait || (item.theme==='programming'?'java-character.webp':'character.webp');
+// Pool banners may override the artwork shown in their featured operator
+// preview strip. This does not affect the full pool roster dialog, which keeps
+// using each operator's default portrait.
+export function poolPreviewPortrait(item, pool = CURRENT_POOL) {
+  const choice = pool.previewPortraits?.[item.name];
+  return choice === 'awakened' && item.awakenedPortrait ? item.awakenedPortrait : operatorPortrait(item);
+}
 export const poolOperators = (pool = CURRENT_POOL) => roster.filter(x=>pool.operatorNames.includes(x.name));
 export const emptyPoolProgress = () => ({ pulls: 0, withoutUp: 0, withoutUpExact: true, exchanges: 0, pity:0, firstGuarantee:false });
 export function poolProgress(state, pool = CURRENT_POOL) {

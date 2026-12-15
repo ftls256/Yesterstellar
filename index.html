@@ -14,6 +14,15 @@
 <div id="page-loader" role="status" aria-label="正在加载页面"><progress max="1" value="0"></progress></div>
 <main inert>
 <section id="menu" class="lobby-view" aria-label="大厅">
+  <div class="lobby-parallax" aria-hidden="true">
+    <img src="assets/main-menu-background/back.webp" data-depth="0.12" alt="" draggable="false">
+    <div class="lobby-street" data-depth="0.45">
+      <img src="assets/main-menu-background/mid3.webp" alt="" draggable="false">
+      <img src="assets/main-menu-background/mid1.webp" alt="" draggable="false">
+      <img src="assets/main-menu-background/mid2.webp" data-street-poles alt="" draggable="false">
+      <img src="assets/main-menu-background/fore.webp" data-street-road alt="" draggable="false">
+    </div>
+  </div>
   <div class="lobby-tools" role="group" aria-label="快捷工具">
     <button class="settings-button" type="button" aria-label="设置"><span aria-hidden="true">⚙</span></button>
     <button type="button" disabled aria-label="公告"><span aria-hidden="true">◉</span></button>
@@ -21,6 +30,7 @@
     <button type="button" disabled aria-label="签到"><span aria-hidden="true">▦</span></button>
     <button type="button" disabled aria-label="好友"><span aria-hidden="true">♙</span></button>
     <button type="button" disabled aria-label="档案"><span aria-hidden="true">▧</span></button>
+    <button class="lobby-tilt" type="button" aria-label="开启倾斜视差" title="开启倾斜视差" hidden><span aria-hidden="true">↔</span></button>
   </div>
 
   <div class="lobby-layout">

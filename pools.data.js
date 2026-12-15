@@ -9,10 +9,10 @@ export const DEFAULT_OPERATOR = '雷奇&雷迪';
 export const rosterData = [
   // ===== 六星（5）=====
   { name: '复律', englishName: 'Second Composition', stars: 6, portrait: 'assets/characters/second-compose.webp', avatar: 'assets/avatars/second-compose.webp', awakenedPortrait: 'assets/characters/second-compose_awakened.webp', role: '复调 / 作曲家', quote: 'G Bb C G —— 让世界跟着这一拍重新编译。' },
-  { name: '烬桢', englishName: 'Ember Matriarch', stars: 6, portrait: 'assets/characters/fireshadow.webp', avatar: 'assets/avatars/fireshadow.webp', role: '余烬 / 近卫', quote: '火光散尽之前，我仍在这里。' },
+  { name: '烬桢', englishName: 'Ember Matriarch', stars: 6, portrait: 'assets/characters/fireshadow.webp', avatar: 'assets/avatars/fireshadow.webp', awakenedPortrait: 'assets/characters/fireshadow_awakened.webp', role: '余烬 / 近卫', quote: '火光散尽之前，我仍在这里。' },
   { name: '闲凌', englishName: 'Xianling', stars: 6, theme: 'programming', portrait: 'assets/characters/yuan-minglong.webp', avatar: 'assets/avatars/yuan-minglong.webp', awakenedPortrait: 'assets/characters/yuan-minglong_awakened.webp', role: '虚拟机 / 术师', quote: '在编译之前，世界只是一段无人命名的源码。' },
-  { name: '蔓迪', englishName: 'Mandi', stars: 6, portrait: 'assets/characters/xu-xinyuan.webp', avatar: 'assets/avatars/xu-xinyuan.webp', role: '乐理 / 术师', quote: '乐理不是束缚，是让世界与你共振的语法。' },
-  { name: '云蛛', englishName: 'Cloud Spider', stars: 6, portrait: 'assets/characters/yunzhu.webp', avatar: 'assets/avatars/yunzhu.webp', role: '织网 / 狙击', quote: '网线尽头，我替你扣下这一发。' },
+  { name: '蔓迪', englishName: 'Mandi', stars: 6, portrait: 'assets/characters/xu-xinyuan.webp', avatar: 'assets/avatars/xu-xinyuan.webp', awakenedPortrait: 'assets/characters/xu-xinyuan_awakened.webp', role: '乐理 / 术师', quote: '乐理不是束缚，是让世界与你共振的语法。' },
+  { name: '云蛛', englishName: 'Cloud Spider', stars: 6, portrait: 'assets/characters/yunzhu.webp', avatar: 'assets/avatars/yunzhu.webp', awakenedPortrait: 'assets/characters/yunzhu_awakened.webp', role: '织网 / 狙击', quote: '网线尽头，我替你扣下这一发。' },
 
   // ===== 五星（9）=====
   { name: DEFAULT_OPERATOR, englishName: 'Leiqi & Leidi', stars: 5, portrait: 'assets/characters/leiqileidi.webp', avatar: 'assets/avatars/leiqileidi.webp', awakenedPortrait: 'assets/characters/leiqileidi_awakened.webp', role: '双子 / 近卫', quote: '两道影子并肩时，荒野也会让路。' },
@@ -72,6 +72,14 @@ export const poolData = [
     contracts: true,
     theme: 'resonance',
     upNames: [],
+    // 大图预览的角色立绘选择；仅影响卡池大图，不影响卡池名单弹窗。
+    previewPortraits: {
+      '复律': 'awakened',
+      '烬桢': 'awakened',
+      '闲凌': 'awakened',
+      '蔓迪': 'awakened',
+      '云蛛': 'awakened',
+    },
     operatorNames: [
     '复律',
     '烬桢',

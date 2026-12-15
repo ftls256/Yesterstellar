@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {roster,initialState,CURRENT_POOL,STANDARD_POOL,POOLS,poolOperators,poolProgress,poolPity,pull} from './gacha.js';
+import {roster,initialState,CURRENT_POOL,STANDARD_POOL,POOLS,poolOperators,poolProgress,poolPity,pull,operatorPortrait,poolPreviewPortrait} from './gacha.js';
 import {paidDraw,exchangeSixStar,restoreState} from './economy.js';
 test('the single mega pool contains only whitelisted four-to-six-star operators',()=>{
   assert.equal(POOLS.length,1);assert.equal(CURRENT_POOL,STANDARD_POOL);
@@ -38,6 +38,17 @@ test('the mega pool issues one contract per draw and redeems any of the five six
   const result=exchangeSixStar(state,six[4].name);
   assert.equal(result.name,'云蛛');assert.equal(state.contracts,0);
   assert.throws(()=>exchangeSixStar(state,roster.find(x=>x.stars===5).name),/本卡池/);
+});
+test('pool banner previews can use configured awakened art without changing default portraits',()=>{
+  const six=poolOperators(CURRENT_POOL).filter(x=>x.stars===6);
+  for(const item of six)assert.ok(item.awakenedPortrait);
+  const configured=six.filter(x=>CURRENT_POOL.previewPortraits?.[x.name]==='awakened');
+  assert.deepEqual(configured.map(x=>x.name).sort(),['复律','烬桢','闲凌','蔓迪','云蛛'].sort());
+  for(const item of configured)assert.equal(poolPreviewPortrait(item,CURRENT_POOL),item.awakenedPortrait);
+  const plain={name:'无觉醒测试',portrait:'assets/characters/test.webp'};
+  assert.equal(poolPreviewPortrait(plain,{previewPortraits:{[plain.name]:'awakened'}}),operatorPortrait(plain));
+  const withArt=six.find(x=>x.awakenedPortrait);
+  assert.equal(poolPreviewPortrait(withArt,{previewPortraits:{[withArt.name]:'default'}}),operatorPortrait(withArt));
 });
 test('old two-pool saves collapse into the mega pool without leaking pity',()=>{
   const old=initialState();old.total=83;old.pity=47;old.firstGuarantee=true;

@@ -1,5 +1,5 @@
 import {roster} from './gacha.js';
-import {maxLevelFor} from './levels.js';
+import {maxLevelFor, displayPortrait} from './levels.js';
 
 // 卡牌战斗：职业、角色档案与敌人配置。
 export const CLASSES = ['先锋','突击','重装','辅助','特种'];
@@ -109,7 +109,7 @@ export function buildProfile(item, index, progress = {}) {
     name: item.name,
     stars: item.stars,
     role: item.role,
-    portrait: item.portrait || (item.theme === 'programming' ? 'java-character.webp' : 'character.webp'),
+    portrait: displayPortrait(progress, item),
     limited: !!item.limited,
     cls,
     type: info.type,

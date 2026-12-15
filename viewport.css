@@ -1144,3 +1144,6 @@ dialog.character-screen{width:100vw!important;height:100dvh!important;max-width:
 .shop-catalog .contract-card .shop-ticket img{object-fit:cover;object-position:center 18%;transform:none;transform-origin:center}
 .purchase-art .purchase-portrait{object-fit:cover;object-position:center 18%;transform:none;transform-origin:center}
 #pool-dialog .pool-list .mini-portrait img{object-fit:cover;object-position:center 18%}
+
+/* 主界面角色立绘区域不再显示黄色氛围雾。 */
+.lobby-stage::before{display:none}
