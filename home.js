@@ -6,6 +6,9 @@ import {GameTopbar} from './topbar.js';
 import {SettingsUI,LOBBY_PORTRAIT_KEY} from './settings.js';
 import {syncClock,trustedNow} from './clock.js';
 import {revealPage,playLoading} from './loading.js';
+import {installLobbyParallax} from './lobby-parallax.js';
+
+installLobbyParallax(document.querySelector('#menu'));
 
 const portrait = document.querySelector('#lobby-portrait');
 const ticketBalance = document.querySelector('#lobby-ticket-balance');

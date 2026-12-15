@@ -1,6 +1,6 @@
 import { GameTopbar } from './topbar.js';
 import { initialState } from './gacha.js';
-import { operatorPortrait, roster } from './gacha.js';
+import { operatorPortrait } from './gacha.js';
 import { romanBreakthrough } from './levels.js';
 import { revealPage } from './loading.js';
 import {buildDeck, ENEMY_TYPES, LEVELS} from './battle-data.js';
@@ -904,8 +904,7 @@ function openPreview(item) {
     }, 380);
     return;
   }
-  const operator = roster.find(entry => entry.name === item.name) || item;
-  previewArt.src = operatorPortrait(operator);
+  previewArt.src = operatorPortrait(item);
   previewArt.alt = item.name + '立绘';
   previewDialog.hidden = false;
   renderPreview(item);

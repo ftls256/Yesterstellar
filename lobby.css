@@ -9,7 +9,7 @@
   padding: 0 0 48px;
   overflow-y: auto;
   background: linear-gradient(180deg, #17262e42, #17262e1f 40%, #17262e73),
-    url('assets/main-menu-background.webp') center / cover no-repeat #52616a;
+    url('assets/main-menu-background/main-menu-background.webp') center / cover no-repeat #52616a;
   color: var(--lobby-ink);
 }
 
@@ -356,3 +356,15 @@ html[data-screen=menu] #menu.lobby-view{display:flex;flex-direction:column}
 
 .version-label{position:fixed;right:clamp(12px,2vw,26px);bottom:clamp(8px,1.6vh,16px);z-index:4;color:rgba(237,241,223,.78);font:11px/1 Inter,"Microsoft YaHei",sans-serif;letter-spacing:.06em;font-variant-numeric:tabular-nums;pointer-events:none;text-shadow:0 1px 4px rgba(0,0,0,.65)}
 @media(max-width:740px){.version-label{right:12px;bottom:8px;font-size:10px}}
+/* Shared overscan keeps all cutouts aligned and hides exposed edges during motion. */
+#menu.lobby-view{isolation:isolate;position:relative}
+.lobby-parallax{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:#52616a;opacity:0}
+#menu.has-parallax .lobby-parallax{opacity:1}
+#menu.has-parallax{background:#52616a}
+.lobby-parallax>img,.lobby-street{position:absolute;left:-32px;top:-32px;width:calc(100% + 64px);height:calc(100% + 64px);will-change:transform}
+.lobby-parallax img,.lobby-road{max-width:none;object-fit:cover;object-position:center;user-select:none}
+/* Buildings share the pavement anchor; the road bends away from its pinned edge. */
+.lobby-street img,.lobby-road{position:absolute;inset:0;width:100%;height:100%}
+.lobby-parallax::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#17262e42,#17262e1f 40%,#17262e73);pointer-events:none}
+.has-parallax .lobby-stage,.has-parallax .lobby-tile{will-change:translate}
+@media(prefers-reduced-motion:reduce){.lobby-parallax>img,.lobby-street,.has-parallax .lobby-stage,.has-parallax .lobby-tile{will-change:auto}}

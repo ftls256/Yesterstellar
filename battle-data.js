@@ -1,5 +1,5 @@
 import {roster} from './gacha.js';
-import {maxLevelFor} from './levels.js';
+import {maxLevelFor, displayPortrait} from './levels.js';
 
 // ============================================================================
 // 卡牌战斗数据源：职业、分支、天赋、技能、连携技与敌人配置。
@@ -610,7 +610,7 @@ export function buildProfile(item, index, progress = {}) {
     name: item.name,
     stars: item.stars,
     role: item.role,
-    portrait: item.portrait || (item.theme === 'programming' ? 'java-character.webp' : 'character.webp'),
+    portrait: displayPortrait(progress, item),
     limited: !!item.limited,
     cls,
     branch: branchName,

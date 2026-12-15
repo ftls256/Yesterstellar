@@ -1,4 +1,4 @@
-import {POOLS,activePool,poolOperators,operatorPortrait} from './gacha.js';
+import {POOLS,activePool,poolOperators,operatorPortrait,poolPreviewPortrait} from './gacha.js';
 const $=selector=>document.querySelector(selector);
 const escape=value=>String(value).replace(/[&<>"]/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[char]));
 export class PoolUI {
@@ -65,7 +65,7 @@ export class PoolUI {
     const ups=pool.upNames.map(name=>six.find(x=>x.name===name)).filter(Boolean);
     const art=[...ups,...six.filter(x=>!pool.upNames.includes(x.name))];
     const cards=art.map((item,index)=>{
-      const portrait=operatorPortrait(item);
+      const portrait=poolPreviewPortrait(item,pool);
       const generic=portrait.endsWith('character.webp')?' data-art="generic"':'';
       const badge=pool.upNames.includes(item.name)?'UP':'';
       const badgeMarkup=badge?`<span class="pair-badge">${badge}</span>`:'';
