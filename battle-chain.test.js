@@ -53,6 +53,13 @@ const mandyProfile = (skillIndex = 1) => {
   return {...profile, skill: profile.skills[skillIndex], carried: skillIndex};
 };
 
+test('连携候选没有两张上限：满足条件的七张瞬发手牌全部可选', () => {
+  const chain={name:'候选连携',cost:{fee:1},conditions:[],effect:null};
+  const cards=Array.from({length:7},(_,i)=>instantCard({name:'瞬发'+i,chain}));
+  const state=createBattle(cards,{enemies:[enemy()],startCost:10});
+  assert.equal(chainCandidates(state).hand.length,7);
+});
+
 // ---------------------------------------------------------------------------
 // 连携技（新规则）
 // ---------------------------------------------------------------------------

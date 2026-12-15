@@ -81,7 +81,7 @@
  .battle-page #battle-command,.battle-page.hand-folded #battle-command{top:8px;right:10px;bottom:auto}
  .battle-page #end-turn{min-height:34px;padding:0 14px;font-size:10px}
  .battle-page .battle-cost-panel,.battle-page.hand-folded .battle-cost-panel{right:10px;bottom:8px;width:64px;padding:6px}
- .battle-page #operator-inspector,.battle-page.hand-folded #operator-inspector{left:auto;right:10px;top:calc(var(--battle-topbar-height,44px) + 8px)!important;bottom:var(--battle-action-clearance,48px)!important;width:32%;max-height:none!important}
+ .battle-page #operator-inspector,.battle-page.hand-folded #operator-inspector{left:auto;right:10px;top:var(--inspector-top,94px)!important;bottom:var(--inspector-bottom,90px)!important;width:var(--inspector-width,32%)!important;max-height:none!important}
  .battle-page .preview-body{height:45%;padding:8px 24px 8px 8px}
  .battle-page .preview-tabs{gap:4px;margin-bottom:5px}
  .battle-page .preview-tabs button{font-size:9px;min-height:25px}

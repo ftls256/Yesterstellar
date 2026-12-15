@@ -266,7 +266,7 @@ body.battle-page{
   position:fixed;z-index:100;pointer-events:none!important;animation:none;
   transform-origin:top left;min-width:0;padding:0;margin:0;box-sizing:border-box;
 }
-.hand-slot.drag-card{left:0;top:0;opacity:.95;will-change:transform;transition:transform .06s linear}
+.hand-slot.drag-card{left:0;top:0;opacity:.95;will-change:transform;transition:none}
 .hand-transition #hand .hand-slot{visibility:hidden}
 
 /* ---------- 干员档案 ---------- */
@@ -1299,3 +1299,65 @@ body.chain-mode #unit-labels{z-index:9}
   .roster-body small{font-size:7px}
   .prep-owned-count{display:none}
 }
+
+/* Dossier keeps its reading height; width reserves at most seven hand cards. */
+.battle-page #operator-inspector,.battle-page.hand-folded #operator-inspector{width:var(--inspector-width,min(410px,33vw))!important;top:var(--inspector-top,136px)!important;bottom:var(--inspector-bottom,120px)!important;max-height:none!important}
+#operator-inspector .preview-top{flex:0 1 auto;min-height:0;max-height:52%;overflow-y:auto}
+#operator-inspector .preview-art{flex:0 0 27%;max-width:104px;height:140px}
+#operator-inspector .preview-body{flex:1 1 auto;min-height:0}
+#operator-inspector.is-compact .preview-top{padding:10px 34px 9px 10px;gap:8px;max-height:52%}
+#operator-inspector.is-compact .preview-art{height:100px;flex-basis:25%}
+#operator-inspector.is-compact .preview-summary h2{font-size:19px}
+#operator-inspector.is-compact .preview-stats th,#operator-inspector.is-compact .preview-stats td{padding:1px 3px;font-size:9px}
+#operator-inspector.is-compact .preview-body{padding:9px 10px;gap:10px}
+.hand-class{left:-6px;top:-6px;z-index:4;max-width:calc(100% - 22px);font-size:8px;white-space:nowrap;line-height:1.1;padding:4px 5px}
+.hand-skill-type{left:auto;right:6px;top:auto;bottom:29px;font-size:8px;padding:3px 5px}
+.unit-label.deployed-label{display:flex;flex-direction:column;gap:6px;width:108px;min-height:0;padding:5px 2px 2px;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;animation:none}
+.unit-meter{position:relative;display:block;width:100%;height:6px;box-sizing:border-box;border:1px solid #12261e;background:#06110de8;box-shadow:0 1px 3px #0008;pointer-events:none}
+.unit-meter>span:first-child{position:absolute;inset:0 auto 0 0;display:block;max-width:100%;background:#85d679;transition:width .2s ease}
+.unit-sp{height:5px;border-color:#6e5b27}
+.unit-sp>span:first-child{background:#ebcb60}
+.unit-sp.is-active>span:first-child{background:#f16655}
+.unit-sp.is-empty{opacity:.38}
+.unit-sp-ticks{position:absolute;inset:-4px 0 auto;height:4px}
+.unit-sp-ticks i{position:absolute;width:1px;height:4px;background:#f5d777;box-shadow:0 0 2px #000}
+.unit-sp.is-active .unit-sp-ticks i{background:#ffb2a0}
+@media(max-width:760px){
+ .hand-class{left:-4px;top:-4px;font-size:6px;padding:3px 4px}
+ .hand-skill-type{right:4px;bottom:22px;font-size:6px;padding:2px 3px}
+ .unit-label.deployed-label{width:82px;gap:5px}
+}
+
+/* Chain selection: one card size, staggered motion and a half-hidden drag dock. */
+body.chain-mode #unit-labels{z-index:2}
+body.chain-hand-focus .hand-scroll{gap:clamp(20px,2.2vw,32px);overflow:visible;transform:translateY(0);transition:transform .42s cubic-bezier(.22,.75,.25,1)}
+.hand-slot:is(.is-chain-pick,.chain-decline) .hand-card{box-sizing:border-box}
+body.chain-mode .hand-slot:is(.is-chain-pick,.chain-decline) .hand-card,
+body.chain-mode .hand-slot:is(.is-chain-pick,.chain-decline):hover .hand-card{transform:none}
+body.chain-mode .chain-decline .hand-card{outline:2px solid rgba(255,159,133,.85);outline-offset:3px}
+body.chain-dragging #hand{transform:translateY(var(--chain-peek-offset,120px))}
+body.chain-dragging #hand .hand-slot{pointer-events:none}
+body.chain-exiting #hand .hand-slot{opacity:0;pointer-events:none}
+body.chain-entering #hand .hand-slot{opacity:0;pointer-events:none}
+.ordinary-exit-copy{position:fixed;z-index:95;pointer-events:none!important;margin:0;padding:0;border:0;transform:none!important}
+.chain-exit-copy{z-index:95;pointer-events:none!important;margin:0;padding:0;border:0;transform:none!important}
+.chain-exit-copy .hand-card{transform:none!important}
+@media(prefers-reduced-motion:reduce){body.chain-hand-focus .hand-scroll{transition:none}}
+
+/* Availability changes tint a card without changing its scale or adding gold frames. */
+.hand-slot.is-unplayable .hand-card{transform:rotateX(3deg) rotateY(-4deg)}
+.hand-slot.is-unplayable:hover .hand-card{transform:rotateX(1deg) rotateY(0) translateY(-12px) scale(1.05)}
+.hand-slot.is-unplayable.is-selected .hand-card{transform:rotateX(0) rotateY(0) translateY(-20px) scale(1.08)}
+.hand-slot.is-special-playable .hand-card{transform:rotateX(3deg) rotateY(-4deg);outline:none;border-color:rgba(219,244,156,.42);box-shadow:0 14px 30px -14px rgba(0,0,0,.72)}
+.hand-slot.is-special-playable:hover .hand-card{transform:rotateX(1deg) rotateY(0) translateY(-12px) scale(1.05);border-color:rgba(219,244,156,.75)}
+.deployment-cost.is-modified{background:rgba(219,244,156,.94);color:var(--accent-ink);box-shadow:0 6px 14px -7px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.85)}
+.hand-change-flash{position:absolute;inset:0;z-index:8;border-radius:inherit;background:#fff;pointer-events:none;opacity:0}
+@media(max-width:760px){.hand-slot.is-unplayable.is-selected .hand-card{transform:rotateX(0) rotateY(0) translateY(-14px) scale(1.05)}}
+
+.hand-slot.is-special-playable.is-selected .hand-card{transform:rotateX(0) rotateY(0) translateY(-20px) scale(1.08)}
+
+/* Availability fades in both directions without resizing the card. */
+.hand-card{filter:grayscale(0) brightness(1);transition:transform .26s cubic-bezier(.2,.8,.2,1),filter .3s ease,border-color .3s ease,box-shadow .3s ease}
+.hand-slot .hand-card::before{content:"";position:absolute;inset:-12%;z-index:6;pointer-events:none;border-radius:12px;background:linear-gradient(135deg,transparent 46.8%,rgba(255,92,72,.88) 47.2%,rgba(255,132,106,.92) 50%,rgba(255,92,72,.88) 52.8%,transparent 53.2%);mix-blend-mode:screen;opacity:0;transition:opacity .3s ease}
+.hand-slot.is-unplayable .hand-card::before{opacity:1}
+@media(prefers-reduced-motion:reduce){.hand-card,.hand-slot .hand-card::before{transition:none!important}}
