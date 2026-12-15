@@ -1,12 +1,17 @@
 import { GameTopbar } from './topbar.js';
 import { initialState } from './gacha.js';
-import { operatorPortrait } from './gacha.js';
+import { operatorPortrait, roster } from './gacha.js';
 import { romanBreakthrough } from './levels.js';
 import { revealPage } from './loading.js';
-import {buildDeck} from './battle-data.js';
-import {createBattle, playCard, swapCard, discardCards, endTurn, finishOverflow, HAND_LIMIT} from './battle-engine.js';
+import {buildDeck, buildProfile, ENEMY_TYPES, LEVELS} from './battle-data.js';
+import {createBattle, playCard, swapCard, discardCards, endTurn, finishOverflow, HAND_LIMIT,
+  chainReady, chainCandidates, triggerChain, swapCandidates, activateSkill, specialDeployReady, skillReady, retreatCard,
+  debugAddPlay, debugAddSwap, debugAddCost, debugRecallRest, debugRecallField, debugSetSkill,
+  entityStatuses, effectiveAtk, effectiveDef, effectiveRes, effectiveCost, playCost,
+  MARK_NAMES, CHAIN_POINT_CAP} from './battle-engine.js';
 
 const STORAGE_KEY = 'gachamu-v1';
+const DECK_STORAGE_KEY = 'yesterstellar-battle-deck-v1';
 
 const resourceState = initialState();
 try {
@@ -30,6 +35,19 @@ const reserveList = document.querySelector('#reserve-list');
 const reserveCount = document.querySelector('#reserve-count');
 const deployCount = document.querySelector('#deploy-count');
 const enemyCount = document.querySelector('#enemy-count');
+const chainHud = document.querySelector('#chain-hud');
+const stageBadge = document.querySelector('#stage-badge');
+const openPrepButton = document.querySelector('#open-prep');
+const debugToggle = document.querySelector('#debug-toggle');
+const debugPanel = document.querySelector('#debug-panel');
+const debugClose = document.querySelector('#debug-close');
+const debugRestList = document.querySelector('#debug-rest-list');
+const debugFieldList = document.querySelector('#debug-field-list');
+const debugSkillList = document.querySelector('#debug-skill-list');
+const debugCostText = document.querySelector('#debug-cost');
+const debugPlayCount = document.querySelector('#debug-play-count');
+const debugSwapCount = document.querySelector('#debug-swap-count');
+const debugCostAmount = document.querySelector('#debug-cost-amount');
 const resetButton = document.querySelector('#reset-battle');
 const releaseButton = document.querySelector('#release-card');
 const swapButton = document.querySelector('#swap-card');
@@ -39,20 +57,29 @@ const previewName = document.querySelector('#preview-name');
 const previewStars = document.querySelector('#preview-stars');
 const previewRole = document.querySelector('#preview-role');
 const previewStats = document.querySelector('#preview-stats');
+const previewSkillName = document.querySelector('#preview-skill-name');
+const previewSkillMeta = document.querySelector('#preview-skill-meta');
 const previewSkillText = document.querySelector('#preview-skill-text');
+const previewSkillActions = document.querySelector('#preview-skill-actions');
+const previewChain = document.querySelector('#preview-chain');
 const previewTalents = document.querySelector('#preview-talents');
 const previewHealthFill = document.querySelector('#preview-health-fill');
 const previewHealthText = document.querySelector('#preview-health-text');
-const previewTabs = [...document.querySelectorAll('[data-preview-tab]')];
-const previewPanels = [...document.querySelectorAll('[data-preview-panel]')];
 let previewHideTimer = 0;
-let previewTabName = 'data';
 const prepScreen = document.querySelector('#battle-prep');
 const prepGrid = document.querySelector('#prep-grid');
 const prepCount = document.querySelector('#prep-count');
-const prepRest = document.querySelector('#prep-rest');
-const prepNote = document.querySelector('#prep-note');
+const prepDeckCount = document.querySelector('#prep-deck-count');
+const prepOwned = document.querySelector('#prep-owned');
 const prepStart = document.querySelector('#prep-start');
+const prepLevels = document.querySelector('#prep-levels');
+const prepDeckButton = document.querySelector('#prep-deck');
+const prepRoster = document.querySelector('#prep-roster');
+const prepRosterGrid = document.querySelector('#prep-roster-grid');
+const prepRosterCount = document.querySelector('#prep-roster-count');
+const prepRosterInfo = document.querySelector('#prep-roster-info');
+const prepRosterClose = document.querySelector('#prep-roster-close');
+const prepRosterMessage = document.querySelector('#prep-roster-message');
 
 // ---------------------------------------------------------------------------
 // 卡组：优先使用存档中已获得的干员，没有档案时退回演示卡组。
@@ -66,7 +93,6 @@ function readCollection() {
   }
 }
 
-const deck = buildDeck(readCollection(), readProgress());
 function readProgress() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
@@ -75,7 +101,41 @@ function readProgress() {
     return {};
   }
 }
-let battle = createBattle(deck);
+function loadSavedDeckNames() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(DECK_STORAGE_KEY) || 'null');
+    if (!Array.isArray(saved)) return null;
+    const names = [];
+    for (const name of saved) {
+      if (typeof name !== 'string' || names.includes(name)) continue;
+      if (roster.some(item => item.name === name)) names.push(name);
+    }
+    return names.length === 14 ? names : null;
+  } catch {
+    return null;
+  }
+}
+function saveDeckSelection(names) {
+  try { localStorage.setItem(DECK_STORAGE_KEY, JSON.stringify(names)); } catch {}
+}
+let collection = readCollection();
+let progress = readProgress();
+let rosterProfiles = roster.map((item, index) => buildProfile(item, index, progress));
+const savedDeckNames = loadSavedDeckNames();
+let selectedDeckNames = savedDeckNames || buildDeck(collection, progress).map(item => item.name);
+let deck = buildDeck(collection, progress, selectedDeckNames);
+function enemiesForLevel(levelId) {
+  const level = LEVELS.find(item => item.id === levelId) || LEVELS[0];
+  return level.enemies.map(name => ENEMY_TYPES[name]).filter(Boolean);
+}
+// 官方战斗配置：开局费用 4、保护目标 6000。
+const BATTLE_CONFIG = {startCost: 4, protectionHp: 6000};
+let currentLevelId = LEVELS[0].id;
+let prepLevelId = currentLevelId;
+let battle = createBattle(deck, {...BATTLE_CONFIG, enemies: enemiesForLevel(currentLevelId)});
+let prepSkills = new Map(rosterProfiles.map(item => [item.name, Number.isInteger(item.carried) ? item.carried : 0]));
+let debugOpen = false;
+let chainMode = null;
 let selectedIndex = -1;
 let overflowSelection = new Set();
 let busy = false;
@@ -83,9 +143,10 @@ let battleGeneration = 0;
 let suppressClickUntil = 0;
 let handFolded = false;
 let handDragging = false;
+let unitDrag = null;
 let reserveBeforeDrag = null;
 let prepOpen = false;
-let openingSelection = new Set([0, 1, 2, 3, 4, 5, 6]);
+let openingSelection = new Set(deck.slice(0, HAND_LIMIT).map(item => item.name));
 let cameraShift = 0;
 let cameraLift = 0;
 let renderedWidth = 0;
@@ -184,7 +245,7 @@ function syncHandFold() {
     reserveBeforeDrag = null;
   }
   syncDragReserve();
-  const folded = busy || handDragging || handFolded;
+  const folded = (handDragging && !chainMode) || handFolded;
   if (document.body.classList.contains('hand-folded') !== folded) {
     measureHandSpace();
     animateHandFold(folded);
@@ -207,6 +268,186 @@ document.querySelector('#reserve-toggle').addEventListener('click', event => {
 });
 const escape = value => String(value ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+// ---------------------------------------------------------------------------
+// 战斗特效层：技能横幅、闪光、冲击波、协同攻击射线、UI 脉冲
+// ---------------------------------------------------------------------------
+const fxLayer = document.createElement('div');
+fxLayer.className = 'fx-layer';
+fxLayer.setAttribute('aria-hidden', 'true');
+stage.append(fxLayer);
+const fxReduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function fxBanner(text, subtitle = '', tone = 'skill', hold = 950) {
+  if (fxReduced()) { updateHint(text); return; }
+  const node = document.createElement('div');
+  node.className = 'fx-banner is-' + tone;
+  node.innerHTML = '<small>' + escape(subtitle) + '</small><strong>' + escape(text) + '</strong>';
+  fxLayer.append(node);
+  requestAnimationFrame(() => node.classList.add('is-in'));
+  setTimeout(() => node.classList.add('is-out'), hold);
+  setTimeout(() => node.remove(), hold + 420);
+}
+function fxFlash(tone = 'skill') {
+  if (fxReduced()) return;
+  const node = document.createElement('div');
+  node.className = 'fx-flash is-' + tone;
+  fxLayer.append(node);
+  setTimeout(() => node.remove(), 720);
+}
+function fxShake() {
+  if (fxReduced()) return;
+  battleFrame.classList.remove('fx-shake');
+  void battleFrame.offsetWidth;
+  battleFrame.classList.add('fx-shake');
+  setTimeout(() => battleFrame.classList.remove('fx-shake'), 380);
+}
+function fxPulse(selector) {
+  document.querySelectorAll(selector).forEach(node => {
+    node.classList.remove('fx-pulse');
+    void node.offsetWidth;
+    node.classList.add('fx-pulse');
+    setTimeout(() => node.classList.remove('fx-pulse'), 920);
+  });
+}
+function fxHandWave(tone = 'skill') {
+  if (fxReduced()) return;
+  const bar = document.querySelector('.hand-bar');
+  if (!bar) return;
+  const rect = bar.getBoundingClientRect();
+  const node = document.createElement('div');
+  node.className = 'fx-hand-wave is-' + tone;
+  Object.assign(node.style, {left: rect.left + 'px', top: rect.top + 'px', width: rect.width + 'px', height: rect.height + 'px'});
+  document.body.append(node);
+  setTimeout(() => node.remove(), 980);
+}
+function fxRipple(x, y, tone = 'hit') {
+  if (fxReduced()) return;
+  const node = document.createElement('span');
+  node.className = 'fx-ripple is-' + tone;
+  node.style.left = x + 'px';
+  node.style.top = y + 'px';
+  fxLayer.append(node);
+  setTimeout(() => node.remove(), 640);
+}
+function fxBeam(from, to, tone = 'skill') {
+  if (fxReduced() || !from || !to) return;
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const length = Math.max(1, Math.hypot(dx, dy));
+  const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+  const node = document.createElement('span');
+  node.className = 'fx-beam is-' + tone;
+  Object.assign(node.style, {left: from.x + 'px', top: from.y + 'px', width: length + 'px', transform: 'rotate(' + angle + 'deg)'});
+  node.innerHTML = '<i></i>';
+  fxLayer.append(node);
+  setTimeout(() => node.remove(), 440);
+}
+function fxProjected(point, height = 1.5) {
+  if (!point || !camera || !THREE) return null;
+  const v = new THREE.Vector3(point.x, height, point.z).project(camera);
+  return {x: (v.x * .5 + .5) * stage.clientWidth, y: (-v.y * .5 + .5) * stage.clientHeight};
+}
+function fxEnemyPoint(uid) {
+  const index = battle.enemies.findIndex(enemy => enemy.uid === uid);
+  return index >= 0 ? fxProjected(enemies[index]?.position, 1.35) : null;
+}
+function fxUnitPoint(uid) {
+  const index = battle.battle.findIndex(unit => unit?.uid === uid);
+  if (index < 0) return null;
+  return fxProjected(unitPositions[index] || fallbackSpots[index], 1.45);
+}
+function fxHandSource(uid) {
+  const unit = fxUnitPoint(uid);
+  if (unit) return unit;
+  const rect = document.querySelector('.hand-bar').getBoundingClientRect();
+  const stageRect = stage.getBoundingClientRect();
+  return {x: stageRect.width / 2, y: Math.max(30, rect.top - stageRect.top - 12)};
+}
+function fxEnemyShake(uid) {
+  const mesh = enemies[battle.enemies.findIndex(enemy => enemy.uid === uid)];
+  if (mesh?.userData) mesh.userData.shake = .32;
+}
+function fxFloatText(text, rect, tone = 'cost') {
+  if (!rect || fxReduced()) return;
+  const node = document.createElement('div');
+  node.className = 'fx-float is-' + tone;
+  node.textContent = text;
+  node.style.left = (rect.left + rect.width / 2) + 'px';
+  node.style.top = (rect.top + Math.min(20, rect.height / 2)) + 'px';
+  document.body.append(node);
+  setTimeout(() => node.remove(), 1100);
+}
+function fxValuePop(selector) {
+  document.querySelectorAll(selector).forEach(node => {
+    node.classList.remove('fx-value-pop');
+    void node.offsetWidth;
+    node.classList.add('fx-value-pop');
+    setTimeout(() => node.classList.remove('fx-value-pop'), 850);
+  });
+}
+function fxCostDelta(amount) {
+  const panel = document.querySelector('.battle-cost-panel');
+  if (!panel) return;
+  fxPulse('.battle-cost-panel');
+  fxValuePop('#battle-cost');
+  fxFloatText((amount > 0 ? '+' : '') + amount + ' 费用', panel.getBoundingClientRect(), amount >= 0 ? 'cost' : 'cost-minus');
+}
+function fxChainDelta(text) {
+  const node = document.querySelector('#chain-hud');
+  const rect = node && !node.hidden ? node.getBoundingClientRect() : null;
+  if (rect) fxFloatText(text, rect, 'chain');
+  fxPulse('#chain-hud');
+}
+function fxUnitLabel(uid) {
+  return document.querySelector('#unit-labels [data-uid="' + uid + '"]');
+}
+function fxUnitDelta(uid, text, tone = 'sp') {
+  const label = fxUnitLabel(uid);
+  if (!label) return;
+  fxFloatText(text, label.getBoundingClientRect(), tone);
+  fxPulse('#unit-labels [data-uid="' + uid + '"]');
+}
+function fxCardElement(uid, zone) {
+  return zone === 'reserve'
+    ? document.querySelector('#reserve-list [data-rest="' + uid + '"]')
+    : document.querySelector('#hand [data-uid="' + uid + '"]');
+}
+// 从源位置飞入目标区域；用于后备区→手牌、手牌→后备区、场上→后备区。
+function fxFlyCard(uid, fromRect, zone = 'hand') {
+  if (fxReduced()) return Promise.resolve();
+  const dest = fxCardElement(uid, zone);
+  if (!dest) return Promise.resolve();
+  let toRect = dest.getBoundingClientRect();
+  if (!toRect.width || !toRect.height) {
+    const panel = document.querySelector(zone === 'reserve' ? '.reserve-panel' : '.hand-bar');
+    if (panel) toRect = panel.getBoundingClientRect();
+  }
+  if (!fromRect || !fromRect.width) fromRect = toRect;
+  const clone = dest.cloneNode(true);
+  clone.querySelectorAll('[data-index],[data-uid],[data-rest]').forEach(el => {
+    el.removeAttribute('data-index');
+    el.removeAttribute('data-uid');
+    el.removeAttribute('data-rest');
+    el.setAttribute('aria-hidden', 'true');
+  });
+  clone.classList.add('fx-fly-card');
+  Object.assign(clone.style, {
+    position: 'fixed', left: fromRect.left + 'px', top: fromRect.top + 'px',
+    width: fromRect.width + 'px', height: fromRect.height + 'px',
+    margin: '0', transform: 'none', zIndex: '120', pointerEvents: 'none', opacity: '1', visibility: 'visible',
+  });
+  document.body.append(clone);
+  const visibility = dest.style.visibility;
+  dest.style.visibility = 'hidden';
+  const animation = clone.animate([
+    {left: fromRect.left + 'px', top: fromRect.top + 'px', width: fromRect.width + 'px', height: fromRect.height + 'px', opacity: .9},
+    {left: toRect.left + 'px', top: toRect.top + 'px', width: toRect.width + 'px', height: toRect.height + 'px', opacity: 1},
+  ], {duration: 440, easing: 'cubic-bezier(.22,.75,.25,1)', fill: 'forwards'});
+  return Promise.race([animation.finished.catch(() => {}), wait(540)]).then(() => {
+    clone.remove();
+    dest.style.visibility = visibility;
+  });
+}
 const endButton = document.querySelector('#end-turn');
 let toastEl, toastTimer;
 // 旧的常驻提示大框已删除，只在出错/事件时短暂浮现一条小提示。
@@ -223,11 +464,43 @@ function updateHint(message) {
   toastEl.classList.add('is-visible');
   toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 2200);
 }
+function playableMode(card) {
+  if (!card || battle.phase !== 'player' || chainMode) return null;
+  if (battle.cost < playCost(card)) return null;
+  if (card.skill?.kind === 'resident' && !battle.battle.some(unit => !unit)) return null;
+  if (specialDeployReady(battle, card)) return 'special';
+  return (battle.actions.play || 0) > 0 ? 'normal' : null;
+}
 function renderHand() {
-  hand.innerHTML = battle.hand.map((item,index) => '<button type="button" class="hand-slot'+(index===selectedIndex || overflowSelection.has(item.uid)?' is-selected':'')+'" data-index="'+index+'" style="--i:'+index+'" aria-label="选择'+escape(item.name)+'" aria-pressed="'+(index===selectedIndex || overflowSelection.has(item.uid))+'"><span class="hand-card"><span class="hand-art"><img src="'+escape(item.portrait)+'" alt="" draggable="false"></span><span class="deployment-cost" aria-label="部署费用 '+item.cost+'">'+item.cost+'</span><span class="hand-class">'+escape(item.cls)+'</span><span class="hand-meta"><span class="hand-stars">'+'★'.repeat(item.stars)+'</span><span class="hand-name">'+escape(item.name)+'</span></span><span class="hand-breakthrough">'+romanBreakthrough(item.breakthrough)+'</span><span class="hand-level"><i>Lv.</i><b>'+Number(item.level||1)+'</b></span></span></button>').join('') || '<p class="hand-empty">暂无手牌 · 使用特种召回休整区角色</p>';
+  const handFocus = !!chainMode && (chainMode.hand?.length || 0) > 0;
+  const cards = battle.hand.map((item,index) => {
+    const instantChain = item.skill?.kind === 'instant' && item.chain ? chainReady(battle, item).ready : false;
+    const mode = playableMode(item);
+    const chainPick = !!chainMode && chainMode.hand.includes(item.uid);
+    const chainRetreat = handFocus && !chainPick;
+    const locked = !chainPick && !mode;
+    const classes = [
+      'hand-slot',
+      (index===selectedIndex || overflowSelection.has(item.uid)) ? 'is-selected' : '',
+      chainRetreat ? 'is-chain-retreat' : '',
+      locked ? 'is-unplayable' : '',
+      mode === 'special' ? 'is-special-playable' : '',
+      instantChain ? 'is-chain-ready' : '',
+      chainPick ? 'is-chain-pick' : '',
+    ].filter(Boolean).join(' ');
+    const price = effectiveCost(item);
+    const priceBadge = '<span class="deployment-cost' + (price !== item.cost ? ' is-modified' : '') + '" aria-label="部署费用 '+price+'">'+price+'</span>';
+    const kind = item.skill?.kind === 'resident' ? 'resident' : 'instant';
+    const kindBadge = '<span class="hand-skill-type is-' + kind + '">' + (kind === 'resident' ? '驻场' : '瞬发') + ((item.skillCd || 0) > 0 ? ' CD' + item.skillCd : '') + '</span>';
+    return '<button type="button" class="'+classes+'" data-index="'+index+'" data-uid="'+escape(item.uid)+'" style="--i:'+index+'" aria-label="选择'+escape(item.name)+'" aria-pressed="'+(index===selectedIndex || overflowSelection.has(item.uid))+'"><span class="hand-card"><span class="hand-art"><img src="'+escape(item.portrait)+'" alt="" draggable="false"></span>'+priceBadge+'<span class="hand-class">'+escape(item.cls)+' · '+escape(item.branch)+'</span>'+kindBadge+'<span class="hand-meta"><span class="hand-stars">'+'★'.repeat(item.stars)+'</span><span class="hand-name">'+escape(item.name)+'</span></span><span class="hand-breakthrough">'+romanBreakthrough(item.breakthrough)+'</span><span class="hand-level"><i>Lv.</i><b>'+Number(item.level||1)+'</b></span></span></button>';
+  }).join('');
+  const decline = chainMode
+    ? '<button type="button" class="hand-slot chain-decline" data-chain-decline aria-label="不出连携技"><span class="hand-card"><span class="chain-decline-inner"><b>不出</b></span></span></button>'
+    : '';
+  hand.innerHTML = (decline + cards) || '<p class="hand-empty">暂无手牌</p>';
   hand.querySelectorAll('[data-index]').forEach(el=>el.addEventListener('click',()=>selectCard(Number(el.dataset.index))));
   fitCardNames();
-  handNote.textContent = battle.hand.length+' / '+HAND_LIMIT+' · 出牌 '+Number(battle.actions.play)+' · 换牌 '+Number(battle.actions.swap);
+  handNote.textContent = battle.hand.length+' / '+HAND_LIMIT+' · 出牌 '+Number(battle.actions.play||0)+' · 换牌 '+Number(battle.actions.swap||0);
 }
 function toggleOverflow(uid) {
   if (!uid) return;
@@ -259,70 +532,255 @@ function updateHud() {
   document.querySelector('#battle-cost').textContent=battle.cost;
   document.querySelector('#protection-hp').textContent=battle.protection.hp+' / '+battle.protection.maxHp;
   reserveCount.textContent=String(battle.rest.length);
+  const chainPoints=document.querySelector('#chain-points');
+  const chainCount=document.querySelector('#chain-count');
+  const chainMarks=document.querySelector('#chain-marks');
+  if (chainPoints) chainPoints.textContent=String(battle.chainPoints);
+  if (chainCount) chainCount.textContent=String(battle.chainCount);
+  if (chainMarks) {
+    const marks = MARK_NAMES.filter(mark => (battle.marks[mark]||0) > 0);
+    chainMarks.innerHTML = marks.map(mark =>
+      '<span class="mark-chip is-on" data-mark="'+mark+'">'+escape(mark)+' '+battle.marks[mark]+'</span>').join('');
+  }
+  if (chainHud) chainHud.hidden = !(battle.chainPoints > 0 || battle.chainCount > 0 || MARK_NAMES.some(mark => (battle.marks[mark]||0) > 0));
   const over=['won','lost'].includes(battle.phase);
-  endButton.disabled=!threeReady||busy||over||battle.phase!=='player';
-  resetButton.disabled=busy;
+  endButton.disabled=busy||over||battle.phase!=='player'||!!chainMode;
+  resetButton.disabled=busy||!!chainMode;
+  if (openPrepButton) openPrepButton.disabled=busy||!!chainMode;
+  if (debugToggle) debugToggle.disabled=busy||!!chainMode;
   const selected=battle.hand[selectedIndex];
-  releaseButton.disabled=busy||over||!selected||!battle.actions.play||!threeReady;
-  swapButton.disabled=busy||over||!selected||!battle.actions.swap;
-  releaseButton.textContent=selected?.type==='瞬发'?'释放':'部署';
+  const selectedMode=selected ? playableMode(selected) : null;
+  const selectedKind=selected?.skill?.kind === 'resident' ? 'resident' : 'instant';
+  const specialReady=!!selected && specialDeployReady(battle, selected);
+  releaseButton.disabled=busy||over||!selected||!selectedMode;
+  swapButton.disabled=busy||over||!selected||(battle.actions.swap||0)<=0||!!chainMode||swapCandidates(battle,selected).length===0;
+  releaseButton.textContent=selected?(specialReady?'特殊部署':(selectedKind==='resident'?'部署':'打出')):'部署';
+  if (stageBadge) {
+    const level=LEVELS.find(item=>item.id===currentLevelId);
+    if (level) stageBadge.textContent=level.kind+' · '+level.name;
+  }
+  if (debugOpen) updateDebugHeader();
 }
 function renderReserve() {
-  reserveList.innerHTML=battle.rest.map(item=>'<button type="button" class="reserve-card" data-rest="'+item.uid+'"><span class="reserve-thumb"><img src="'+escape(item.portrait)+'" alt="" draggable="false"></span><span class="reserve-meta"><b>'+escape(item.name)+'</b></span></button>').join('') || '<p class="reserve-empty">暂无休整角色</p>';
+  reserveList.innerHTML=battle.rest.map(item=>{
+    const cdBadge = item.cd > 0 ? '<span class="reserve-cd">冷却 '+item.cd+'</span>' : '';
+    return '<button type="button" class="reserve-card'+(item.cd > 0 ? ' is-cooling' : '')+'" data-rest="'+item.uid+'"><span class="reserve-thumb"><img src="'+escape(item.portrait)+'" alt="" draggable="false"></span><span class="reserve-meta"><b>'+escape(item.name)+'</b><small>'+escape(item.cls)+' · '+escape(item.branch)+'</small>'+cdBadge+'</span></button>';
+  }).join('') || '<p class="reserve-empty">暂无</p>';
   reserveList.querySelectorAll('[data-rest]').forEach(el=>el.addEventListener('click',()=>openPreview(battle.rest.find(c=>c.uid===el.dataset.rest))));
 }
 // ---------------------------------------------------------------------------
+// 连携选择流程：打出牌后自动弹出；瞬发角色在手中拖出，驻场角色在场上点角色。
+// ---------------------------------------------------------------------------
+function syncChainFocus() {
+  for (const card of deployedCards) {
+    card.chainFocus = !!chainMode && chainMode.field.includes(card.item.uid);
+  }
+}
+function closeChainMode() {
+  if (!chainMode) return;
+  chainMode = null;
+  document.body.classList.remove('chain-mode', 'chain-hand-focus');
+  syncChainFocus();
+  renderHand();
+  renderMarkers();
+  updateHud();
+}
+function openChainWindow() {
+  if (busy || prepOpen || battle.phase !== 'player') return false;
+  const candidates = chainCandidates(battle);
+  if (!candidates.hand.length && !candidates.field.length) {
+    closeChainMode();
+    return false;
+  }
+  selectedIndex = -1;
+  overflowSelection.clear();
+  chainMode = {hand: candidates.hand.map(card => card.uid), field: candidates.field.map(card => card.uid)};
+  handFolded = false;
+  hand.scrollLeft = 0;
+  document.body.classList.add('chain-mode');
+  document.body.classList.toggle('chain-hand-focus', chainMode.hand.length > 0);
+  closeDebug();
+  syncChainFocus();
+  renderHand();
+  renderMarkers();
+  updateHud();
+  return true;
+}
+function skipChainMode() {
+  if (!chainMode) return;
+  closeChainMode();
+}
+function activateChain(uid) {
+  if (!chainMode) return;
+  const fromField = chainMode.field.includes(uid);
+  if (!chainMode.hand.includes(uid) && !fromField) return;
+  closeChainMode();
+  if (fromField) {
+    const card = battle.battle.find(unit => unit?.uid === uid);
+    if (card) openPreview(card);
+  }
+  settle(() => triggerChain(battle, uid), {keepPreview: fromField});
+}
+
+// ---------------------------------------------------------------------------
 // 战前整备：从 14 名随行干员中选出 7 名进入首发手牌。
 // ---------------------------------------------------------------------------
+function ownedCharacterCount() {
+  return rosterProfiles.filter(item => (collection[item.name] || 0) > 0).length;
+}
+function refreshPrepData() {
+  collection = readCollection();
+  progress = readProgress();
+  rosterProfiles = roster.map((item, index) => buildProfile(item, index, progress));
+  for (const item of rosterProfiles) {
+    if (!prepSkills.has(item.name)) prepSkills.set(item.name, Number.isInteger(item.carried) ? item.carried : 0);
+  }
+  selectedDeckNames = selectedDeckNames.filter(name => roster.some(item => item.name === name));
+  deck = buildDeck(collection, progress, selectedDeckNames);
+  const valid = new Set(deck.map(item => item.name));
+  for (const name of [...openingSelection]) {
+    if (!valid.has(name)) openingSelection.delete(name);
+  }
+  applyPrepSetupToDeck();
+}
 function recommendedOpening() {
   const picks = [];
   for (const cls of ['重装', '突击', '先锋', '辅助', '特种']) {
-    const index = deck.findIndex((item, i) => item.cls === cls && !picks.includes(i));
-    if (index >= 0) picks.push(index);
+    const item = deck.find(entry => entry.cls === cls && !picks.includes(entry.name));
+    if (item) picks.push(item.name);
   }
-  for (let i = 0; i < deck.length && picks.length < HAND_LIMIT; i += 1) {
-    if (!picks.includes(i)) picks.push(i);
+  for (const item of deck) {
+    if (picks.length >= HAND_LIMIT) break;
+    if (!picks.includes(item.name)) picks.push(item.name);
   }
   return picks.slice(0, HAND_LIMIT);
 }
+function syncDeckSelection() {
+  deck = buildDeck(collection, progress, selectedDeckNames);
+  selectedDeckNames = deck.map(item => item.name);
+  const valid = new Set(selectedDeckNames);
+  for (const name of [...openingSelection]) {
+    if (!valid.has(name)) openingSelection.delete(name);
+  }
+}
+function renderPrepRoster() {
+  const selected = new Set(selectedDeckNames);
+  const order = new Map(roster.map((item, index) => [item.name, index]));
+  const list = [...rosterProfiles].sort((a, b) => {
+    const ao = (collection[a.name] || 0) > 0 ? 0 : 1;
+    const bo = (collection[b.name] || 0) > 0 ? 0 : 1;
+    return ao - bo || order.get(a.name) - order.get(b.name);
+  });
+  prepRosterCount.textContent = selectedDeckNames.length + ' / 14';
+  prepRosterInfo.textContent = '已获得 ' + ownedCharacterCount() + ' 名';
+  prepRosterGrid.innerHTML = list.map(item => {
+    const owned = collection[item.name] || 0;
+    const on = selected.has(item.name);
+    const classes = 'roster-card' + (on ? ' is-selected' : '') + (owned > 0 ? ' is-owned' : ' is-unowned');
+    return '<button type="button" class="' + classes + '" data-roster="' + escape(item.name) + '" aria-pressed="' + on + '">'
+      + '<span class="roster-art"><img src="' + escape(item.portrait) + '" alt="" draggable="false"></span>'
+      + '<span class="roster-body"><b>' + escape(item.name) + '</b><small>' + escape(item.cls) + ' · ' + escape(item.branch) + ' · ' + item.cost + ' 费</small><span class="roster-stars">' + '★'.repeat(item.stars) + '</span></span>'
+      + '<span class="roster-owned">' + (owned > 0 ? '×' + owned : '未获得') + '</span>'
+      + '<span class="roster-check" aria-hidden="true">' + (on ? '✓' : '') + '</span></button>';
+  }).join('');
+}
+function openRoster() {
+  refreshPrepData();
+  prepRoster.hidden = false;
+  prepDeckButton.setAttribute('aria-expanded', 'true');
+  prepRosterMessage.textContent = '';
+  renderPrep();
+  renderPrepRoster();
+}
+function closeRoster() {
+  prepRoster.hidden = true;
+  prepDeckButton.setAttribute('aria-expanded', 'false');
+  prepRosterMessage.textContent = '';
+  if (selectedDeckNames.length === 14) saveDeckSelection(selectedDeckNames);
+  renderPrep();
+}
 function renderPrep() {
   prepCount.textContent = String(openingSelection.size);
-  prepRest.textContent = String(deck.length - openingSelection.size);
-  prepStart.disabled = openingSelection.size !== HAND_LIMIT;
-  prepStart.textContent = openingSelection.size === HAND_LIMIT
-    ? '进入战场'
-    : '还需选择 ' + (HAND_LIMIT - openingSelection.size) + ' 名';
+  prepDeckCount.textContent = String(deck.length);
+  prepOwned.textContent = String(ownedCharacterCount());
+  const missingDeck = 14 - deck.length;
+  const missingOpening = HAND_LIMIT - openingSelection.size;
+  prepStart.disabled = missingDeck > 0 || missingOpening > 0;
+  prepStart.textContent = missingDeck > 0
+    ? '还需选择 ' + missingDeck + ' 名干员'
+    : missingOpening > 0
+      ? '还需选择 ' + missingOpening + ' 名首发'
+      : '进入战场';
+  if (prepLevels) {
+    prepLevels.innerHTML = LEVELS.map(level => {
+      const totalHp = level.enemies.reduce((sum, name) => sum + (ENEMY_TYPES[name]?.maxHp || 0), 0);
+      const names = level.enemies.map(name => ENEMY_TYPES[name]?.name || name).join(' / ');
+      const selected = level.id === prepLevelId;
+      return '<button type="button" class="prep-level' + (selected ? ' is-on' : '') + '" data-level="' + escape(level.id) + '" aria-pressed="' + selected + '">'
+        + '<span class="prep-level-kind">' + escape(level.kind) + '</span><b>' + escape(level.name) + '</b><small>' + escape(names) + '</small><em>敌方总生命 ' + totalHp + '</em></button>';
+    }).join('');
+  }
   prepGrid.innerHTML = deck.map((item, index) => {
-    const on = openingSelection.has(index);
-    return '<button type="button" class="prep-card' + (on ? ' is-on' : '') + '" data-prep="' + index + '" aria-pressed="' + on + '">'
+    const on = openingSelection.has(item.name);
+    const skills = item.skills?.length ? item.skills : [item.skill].filter(Boolean);
+    let chosen = Number.isInteger(prepSkills.get(item.name)) ? prepSkills.get(item.name) : (item.carried || 0);
+    if (!skills[chosen]) chosen = 0;
+    prepSkills.set(item.name, chosen);
+    const options = skills.map((skill, skillIndex) => {
+      const kind = skill.kind === 'resident' ? '驻场' : '瞬发';
+      return '<option value="' + skillIndex + '"' + (skillIndex === chosen ? ' selected' : '') + '>' + escape(skill.name + '（' + kind + '）') + '</option>';
+    }).join('');
+    return '<div class="prep-card' + (on ? ' is-on' : '') + '">'
+      + '<button type="button" class="prep-pick" data-prep="' + escape(item.name) + '" aria-pressed="' + on + '">'
       + '<span class="prep-art"><img src="' + escape(item.portrait) + '" alt="" draggable="false"></span>'
-      + '<span class="prep-info"><b>' + escape(item.name) + '</b><small>' + item.cls + ' · ' + item.type + ' · ' + item.cost + ' 费</small><span class="prep-stars">' + '★'.repeat(item.stars) + '</span></span>'
-      + '<span class="prep-check" aria-hidden="true">' + (on ? '✓' : '') + '</span></button>';
+      + '<span class="prep-info"><b>' + escape(item.name) + '</b><small>' + escape(item.cls) + ' · ' + escape(item.branch) + ' · ' + item.cost + ' 费</small><span class="prep-stars">' + '★'.repeat(item.stars) + '</span></span>'
+      + '<span class="prep-check" aria-hidden="true">' + (on ? '✓' : '') + '</span></button>'
+      + '<label class="prep-skill-row"><span>技能</span><select class="prep-skill-select" data-prep-skill="' + escape(item.name) + '">' + options + '</select></label>'
+      + '</div>';
   }).join('');
 }
 function openPrep() {
   if (busy) return;
   handDragging = false;
-  // 牌组顺序固定为「首发 7 人 + 休整 7 人」，直接沿用当前编组。
-  openingSelection = new Set(deck.slice(0, HAND_LIMIT).map((item, index) => index));
+  if (chainMode) closeChainMode();
+  closeDebug();
+  refreshPrepData();
   prepOpen = true;
+  prepRoster.hidden = true;
+  prepDeckButton.setAttribute('aria-expanded', 'false');
   prepScreen.hidden = false;
   document.body.classList.add('prep-open');
-  prepNote.textContent = '职业搭配建议：重装承伤、突击输出、先锋回费、辅助治疗、特种调度。整备会重新开始本场战斗。';
   renderPrep();
 }
 function closePrep() {
   prepOpen = false;
+  prepRoster.hidden = true;
+  prepDeckButton.setAttribute('aria-expanded', 'false');
   prepScreen.hidden = true;
   document.body.classList.remove('prep-open');
 }
+function applyPrepSetupToDeck() {
+  for (const item of deck) {
+    const chosen = prepSkills.get(item.name);
+    const skills = item.skills?.length ? item.skills : [item.skill].filter(Boolean);
+    if (Number.isInteger(chosen) && skills[chosen]) {
+      item.skill = skills[chosen];
+      item.carried = chosen;
+    }
+  }
+}
 function startFromPrep() {
-  if (openingSelection.size !== HAND_LIMIT) return;
-  const front = [...openingSelection].sort((a, b) => a - b).map(index => deck[index]);
-  const back = deck.filter((item, index) => !openingSelection.has(index));
+  if (deck.length !== 14 || openingSelection.size !== HAND_LIMIT) return;
+  applyPrepSetupToDeck();
+  const front = deck.filter(item => openingSelection.has(item.name));
+  const back = deck.filter(item => !openingSelection.has(item.name));
   deck.splice(0, deck.length, ...front, ...back);
+  selectedDeckNames = deck.map(item => item.name);
+  openingSelection = new Set(deck.slice(0, HAND_LIMIT).map(item => item.name));
+  saveDeckSelection(selectedDeckNames);
   clearDeployedUnits();
-  battle = createBattle(deck);
+  currentLevelId = prepLevelId;
+  battle = createBattle(deck, {...BATTLE_CONFIG, enemies: enemiesForLevel(currentLevelId)});
   selectedIndex = -1;
   overflowSelection.clear();
   openPreview(null);
@@ -330,20 +788,63 @@ function startFromPrep() {
   handDragging = false;
   closePrep();
   renderBattle();
+  if (threeReady) {
+    syncEnemies();
+    updateHud();
+  }
+  if (debugOpen) renderDebugPanel();
 }
 prepGrid.addEventListener('click', event => {
   const button = event.target.closest('[data-prep]');
   if (!button) return;
-  const index = Number(button.dataset.prep);
-  if (openingSelection.has(index)) {
-    openingSelection.delete(index);
+  const name = button.dataset.prep;
+  if (openingSelection.has(name)) {
+    openingSelection.delete(name);
   } else if (openingSelection.size >= HAND_LIMIT) {
-    prepNote.textContent = '首发已满 7 名，先取消一名再选择其他干员。';
     return;
   } else {
-    openingSelection.add(index);
+    openingSelection.add(name);
   }
   renderPrep();
+});
+prepGrid.addEventListener('change', event => {
+  const select = event.target.closest('[data-prep-skill]');
+  if (!select) return;
+  prepSkills.set(select.dataset.prepSkill, Number(select.value));
+  renderPrep();
+});
+if (prepLevels) {
+  prepLevels.addEventListener('click', event => {
+    const button = event.target.closest('[data-level]');
+    if (!button) return;
+    prepLevelId = button.dataset.level;
+    renderPrep();
+  });
+}
+prepDeckButton.addEventListener('click', openRoster);
+prepRosterClose.addEventListener('click', closeRoster);
+prepRosterGrid.addEventListener('click', event => {
+  const card = event.target.closest('[data-roster]');
+  if (!card) return;
+  const name = card.dataset.roster;
+  if (selectedDeckNames.includes(name)) {
+    selectedDeckNames = selectedDeckNames.filter(entry => entry !== name);
+    openingSelection.delete(name);
+    prepRosterMessage.textContent = '';
+    syncDeckSelection();
+    if (selectedDeckNames.length === 14) saveDeckSelection(selectedDeckNames);
+  } else {
+    if (selectedDeckNames.length >= 14) {
+      prepRosterMessage.textContent = '卡组已满 14 人，请先移出一名';
+      return;
+    }
+    selectedDeckNames.push(name);
+    prepRosterMessage.textContent = '';
+    syncDeckSelection();
+    if (selectedDeckNames.length === 14) saveDeckSelection(selectedDeckNames);
+  }
+  renderPrep();
+  renderPrepRoster();
 });
 document.querySelector('#prep-auto').addEventListener('click', () => {
   openingSelection = new Set(recommendedOpening());
@@ -355,30 +856,152 @@ document.querySelector('#prep-clear').addEventListener('click', () => {
 });
 prepStart.addEventListener('click', startFromPrep);
 document.querySelector('#prep-close').addEventListener('click', closePrep);
-function setPreviewTab(tab) {
-  previewTabName = tab;
-  previewTabs.forEach(button => {
-    const active = button.dataset.previewTab === tab;
-    button.classList.toggle('is-active', active);
-    button.setAttribute('aria-selected', String(active));
+// ---------------------------------------------------------------------------
+// 调试功能菜单（战斗演武场测试用）
+// ---------------------------------------------------------------------------
+function updateDebugHeader() {
+  if (debugCostText) debugCostText.textContent = String(battle.cost);
+  if (debugPlayCount) debugPlayCount.textContent = String(battle.actions.play || 0);
+  if (debugSwapCount) debugSwapCount.textContent = String(battle.actions.swap || 0);
+}
+function skillKindText(skill) {
+  return skill?.kind === 'resident' ? '驻场' : '瞬发';
+}
+function renderDebugPanel() {
+  if (!debugPanel || !debugOpen) return;
+  updateDebugHeader();
+  if (debugRestList) {
+    debugRestList.innerHTML = battle.rest.length ? battle.rest.map(card =>
+      '<div class="debug-row"><span><b>' + escape(card.name) + '</b><small>' + escape(card.cls + ' · ' + card.branch) + ' · 冷却 ' + (card.cd || 0) + ' · ' + skillKindText(card.skill) + '</small></span>'
+      + '<button type="button" data-debug-recall-rest="' + escape(card.uid) + '">召回</button></div>').join('') : '<p class="debug-empty">后备区没有角色</p>';
+  }
+  if (debugFieldList) {
+    const field = battle.battle.filter(Boolean);
+    debugFieldList.innerHTML = field.length ? field.map(card =>
+      '<div class="debug-row"><span><b>' + escape(card.name) + '</b><small>技力 ' + (card.sp || 0) + '/' + (card.spMax || 0) + ' · ' + skillKindText(card.skill) + '</small></span>'
+      + '<button type="button" data-debug-recall-field="' + escape(card.uid) + '">召回</button></div>').join('') : '<p class="debug-empty">场上没有角色</p>';
+  }
+  if (debugSkillList) {
+    const cards = [...battle.hand, ...battle.rest, ...battle.battle.filter(Boolean)];
+    debugSkillList.innerHTML = cards.map(card => {
+      const zone = battle.battle.includes(card) ? '场上' : battle.rest.includes(card) ? '后备区' : '手牌区';
+      const skills = card.skills?.length ? card.skills : [card.skill].filter(Boolean);
+      const carried = Number.isInteger(card.carried) ? card.carried : 0;
+      const options = skills.map((skill, index) =>
+        '<option value="' + index + '"' + (index === carried ? ' selected' : '') + '>' + escape(skill.name + '（' + skillKindText(skill) + '）') + '</option>').join('');
+      return '<div class="debug-skill-row"><span><b>' + escape(card.name) + '</b><small>' + zone + ' · 当前' + skillKindText(card.skill) + '</small></span><select data-debug-skill="' + escape(card.uid) + '" aria-label="切换' + escape(card.name) + '的技能">' + options + '</select></div>';
+    }).join('');
+  }
+}
+function closeDebug() {
+  debugOpen = false;
+  if (debugPanel) debugPanel.hidden = true;
+  if (debugToggle) debugToggle.setAttribute('aria-expanded', 'false');
+}
+function openDebug() {
+  if (busy || chainMode) return;
+  debugOpen = true;
+  if (!previewDialog.hidden) openPreview(null);
+  if (debugPanel) debugPanel.hidden = false;
+  if (debugToggle) debugToggle.setAttribute('aria-expanded', 'true');
+  renderDebugPanel();
+}
+if (debugToggle) {
+  debugToggle.addEventListener('click', () => {
+    if (debugOpen) closeDebug(); else openDebug();
   });
-  previewPanels.forEach(panel => panel.classList.toggle('is-active', panel.dataset.previewPanel === tab));
+}
+if (debugClose) debugClose.addEventListener('click', closeDebug);
+if (debugRestList) {
+  debugRestList.addEventListener('click', event => {
+    const button = event.target.closest('[data-debug-recall-rest]');
+    if (!button) return;
+    settle(() => debugRecallRest(battle, button.dataset.debugRecallRest));
+  });
+}
+if (debugFieldList) {
+  debugFieldList.addEventListener('click', event => {
+    const button = event.target.closest('[data-debug-recall-field]');
+    if (!button) return;
+    settle(() => debugRecallField(battle, button.dataset.debugRecallField));
+  });
+}
+if (debugSkillList) {
+  debugSkillList.addEventListener('change', event => {
+    const select = event.target.closest('[data-debug-skill]');
+    if (!select) return;
+    settle(() => debugSetSkill(battle, select.dataset.debugSkill, Number(select.value)));
+  });
+}
+document.querySelector('#debug-add-play')?.addEventListener('click', () => settle(() => debugAddPlay(battle, 1)));
+document.querySelector('#debug-add-play-5')?.addEventListener('click', () => settle(() => debugAddPlay(battle, 5)));
+document.querySelector('#debug-add-swap')?.addEventListener('click', () => settle(() => debugAddSwap(battle, 1)));
+document.querySelector('#debug-add-cost')?.addEventListener('click', () => {
+  const amount = Number(debugCostAmount?.value || 0);
+  if (!Number.isFinite(amount) || amount === 0) { updateHint('请输入有效的费用数量'); return; }
+  settle(() => debugAddCost(battle, amount));
+});
+if (openPrepButton) openPrepButton.addEventListener('click', () => { closeDebug(); openPrep(); });
+const resultPrepButton = document.querySelector('#result-prep');
+if (resultPrepButton) {
+  resultPrepButton.addEventListener('click', () => {
+    document.querySelector('#result-dialog').close();
+    closeDebug();
+    openPrep();
+  });
+}
+
+function statusSummary(entity) {
+  const parts = [];
+  for (const status of entityStatuses(entity)) {
+    const label = status.name + (status.turns != null ? `（${status.turns} 回合）` : '');
+    if (status.flag === 'reflect') parts.push('反弹伤害');
+    else parts.push(label);
+  }
+  return parts.join(' · ');
 }
 function renderPreviewData(item) {
   const rows = [
-    ['费用', item.cost],
-    ['攻击', item.atk],
-    ['防御', item.def],
-    ['技力需求', item.spMax ? item.spMax : '—'],
-    ['再部署冷却', `${item.cooldown} 回合`],
+    ['费用', effectiveCost(item)],
+    ['攻击', Math.round(effectiveAtk(item))],
+    ['防御', Math.round(effectiveDef(item))],
+    ['法抗', Math.round(effectiveRes(item))],
+    ['再部署', `${item.cooldown} 回合`],
   ];
   previewStats.innerHTML = '<tbody>' + rows.map(([label, value]) => `<tr><th>${label}</th><td>${value}</td></tr>`).join('') + '</tbody>';
 }
+function skillKindLabel(skill) {
+  return skill?.kind === 'resident' ? '驻场' : '瞬发';
+}
 function renderPreviewSkills(item) {
-  const skills = item.skills?.length ? item.skills : [item.skill];
-  const current = skills[0] || item.skill;
-  if (current) item.skill = current;
-  previewSkillText.textContent = current ? `${current.name}：${current.text}` : '';
+  const current = item.skill;
+  const deployed = battle.battle.includes(item);
+  previewSkillName.textContent = current?.name || '—';
+  const meta = [];
+  if (current) meta.push(skillKindLabel(current));
+  if (current?.kind === 'resident') {
+    if (deployed) meta.push(`技力 ${item.sp || 0}/${item.spMax || 0}`);
+    if (current.spMode === 'hit') meta.push('受击回复');
+  }
+  if ((item.skillCd || 0) > 0) meta.push(`冷却 ${item.skillCd}`);
+  previewSkillMeta.textContent = meta.join(' · ');
+  previewSkillText.textContent = current?.text || '';
+  let actionsHtml = '';
+  if (current?.kind === 'resident' && deployed) {
+    const ready = skillReady(battle, item);
+    actionsHtml += '<button type="button" class="preview-activate" data-skill-activate ' + (ready.ready ? '' : 'disabled') + '>' + escape(ready.ready ? `开启 ${current.name}` : (ready.reasons[0] || '技能未就绪')) + '</button>';
+  }
+  if (deployed) actionsHtml += '<button type="button" class="preview-retreat" data-retreat>撤退</button>';
+  if (previewSkillActions) previewSkillActions.innerHTML = actionsHtml;
+}
+function renderPreviewChain(item) {
+  const chain = item.chain;
+  if (!chain) { previewChain.innerHTML = ''; return; }
+  const ready = chainReady(battle, item);
+  previewChain.innerHTML = '<article class="chain-card' + (ready.ready ? ' is-ready' : '') + '">'
+    + '<h4>' + escape(chain.name) + '</h4>'
+    + '<p class="chain-text">' + escape(chain.text) + '</p>'
+    + '</article>';
 }
 function renderPreviewTalents(item) {
   previewTalents.innerHTML = (item.talents || []).map(talent => `<article class="preview-talent"><h4>${escape(talent.name)}</h4><p>${escape(talent.desc)}</p></article>`).join('');
@@ -387,18 +1010,18 @@ function updatePreviewHealth(item) {
   const max = Number(item.maxHp) || 0;
   const raw = Number(item.hp);
   const hp = Number.isFinite(raw) ? Math.max(0, Math.min(max, raw)) : max;
-  previewHealthFill.style.height = `${max ? Math.round(hp / max * 100) : 0}%`;
+  previewHealthFill.style.width = `${max ? Math.round(hp / max * 100) : 0}%`;
   previewHealthText.textContent = `${hp} / ${max}`;
 }
 function renderPreview(item) {
   previewName.textContent = item.name;
   previewStars.textContent = '★'.repeat(item.stars);
-  previewRole.textContent = item.cls + ' · ' + item.type;
+  previewRole.textContent = item.cls + ' · ' + item.branch;
   renderPreviewData(item);
   renderPreviewSkills(item);
   renderPreviewTalents(item);
+  renderPreviewChain(item);
   updatePreviewHealth(item);
-  setPreviewTab(previewTabName);
 }
 function openPreview(item) {
   clearTimeout(previewHideTimer);
@@ -413,7 +1036,6 @@ function openPreview(item) {
   }
   previewArt.src = operatorPortrait(item);
   previewArt.alt = item.name + '立绘';
-  previewTabName = 'data';
   previewDialog.hidden = false;
   renderPreview(item);
   requestAnimationFrame(() => {
@@ -422,13 +1044,24 @@ function openPreview(item) {
 }
 previewDialog.addEventListener('click', event => {
   if (event.target.closest('[data-preview-close]')) { closePreview(); return; }
-  const tab = event.target.closest('[data-preview-tab]');
-  if (tab) setPreviewTab(tab.dataset.previewTab);
+  const activate = event.target.closest('[data-skill-activate]');
+  if (activate && inspectedCard) {
+    settle(() => activateSkill(battle, inspectedCard.uid), {keepPreview: true});
+    return;
+  }
+  const retreat = event.target.closest('[data-retreat]');
+  if (retreat && inspectedCard) {
+    settle(() => retreatCard(battle, inspectedCard.uid), {keepPreview: true});
+  }
 });
 function closePreview() {
   openPreview(null);selectedIndex=-1;renderHand();updateHud();updateHint();
 }
-document.addEventListener('keydown', event => { if(event.key === 'Escape' && !handDragging && !handReturning)closePreview(); });
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || handDragging || handReturning) return;
+  if (!previewDialog.hidden) { closePreview(); return; }
+  if (chainMode) skipChainMode();
+});
 function addScrollInertia(node) {
   if (!node) return;
   let velocity = 0, raf = 0, last = 0;
@@ -447,23 +1080,41 @@ function addScrollInertia(node) {
     if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); }
   }, {passive:false});
 }
-addScrollInertia(document.querySelector('[data-preview-panel="skills"]'));
-addScrollInertia(document.querySelector('[data-preview-panel="talents"]'));
+addScrollInertia(document.querySelector('.preview-body'));
+function snapshotCardRects() {
+  const map = new Map();
+  document.querySelectorAll('#hand [data-uid]').forEach(el => map.set(el.dataset.uid, el.getBoundingClientRect()));
+  document.querySelectorAll('#reserve-list [data-rest]').forEach(el => map.set(el.dataset.rest, el.getBoundingClientRect()));
+  document.querySelectorAll('#unit-labels [data-uid]').forEach(el => map.set(el.dataset.uid, el.getBoundingClientRect()));
+  return map;
+}
 function renderBattle() {
   renderHand(); renderReserve(); updateHud(); updateHint(); renderMarkers();
-  if (inspectedCard) updatePreviewHealth(inspectedCard);
+  if (inspectedCard) { updatePreviewHealth(inspectedCard); renderPreview(inspectedCard); }
 }
-async function settle(operation) {
-  if(busy || !threeReady)return;
-  busy=true;updateHud();updateHint();
+async function settle(operation, {keepPreview = false} = {}) {
+  if(busy)return;
+  const rects = snapshotCardRects();
+  busy=true;
+  const keepInspected = keepPreview ? inspectedCard : null;
+  let offerChain = false;
   try {
+    updateHud();updateHint();
     const result=operation();
-    if(!result.ok){updateHint(result.error);return;}
+    if(!result?.ok){updateHint(result?.error||'当前无法执行该操作');return;}
     selectedIndex=-1;overflowSelection.clear();
-    openPreview(null);
+    if (!keepPreview) openPreview(null);
     renderHand();renderReserve();
-    await syncUnits();
-    await animateEvents(battle.events.splice(0));
+    if (threeReady) syncEnemies();
+    renderMarkers();
+    updateHud();
+    const pending = battle.events.splice(0);
+    offerChain = battle.phase === 'player' && pending.some(event => (event.type === 'play' && !event.special) || event.type === 'chain');
+    if (threeReady) {
+      // 动画只负责表现，绝不能让三维资源的等待阻塞整个战斗流程。
+      await Promise.race([syncUnits(), wait(2400)]);
+      await Promise.race([animateEvents(pending, {rects}), wait(7000)]);
+    }
     renderBattle();
     if(battle.phase==='overflow')updateHint('手牌超限，点击或拖到后备区选择弃置');
     if(['won','lost'].includes(battle.phase)) {
@@ -473,19 +1124,28 @@ async function settle(operation) {
     }
   } catch(error) {
     console.error(error);
-    renderBattle();
+    try { renderBattle(); } catch {}
     updateHint('战场显示更新失败，请重置战场后重试');
-  } finally {busy=false;updateHud();}
+  } finally {
+    busy=false;
+    handDragging=false;
+    try { updateHud(); } catch {}
+    if (debugOpen) { try { renderDebugPanel(); } catch {} }
+    if (offerChain) {
+      try { openChainWindow(); } catch {}
+    }
+    if (keepInspected) openPreview(keepInspected);
+  }
 }
-endButton.addEventListener('click',()=>settle(()=>endTurn(battle)));
+endButton.addEventListener('click',()=>{ if(chainMode)return; settle(()=>endTurn(battle)); });
 releaseButton.addEventListener('click',()=>{
+  if(chainMode)return;
   const card=battle.hand[selectedIndex];
   if(!card)return;
-  const result=deployHandCard(card,null);
-  if(!result.ok){updateHint(result.error);return;}
-  settle(()=>result);
+  settle(()=>deployHandCard(card,null));
 });
 swapButton.addEventListener('click',()=>{
+  if(chainMode)return;
   const card=battle.hand[selectedIndex];
   if(!card)return;
   settle(()=>swapCard(battle,card.uid));
@@ -505,6 +1165,11 @@ const pointer = { x: 0, y: 0 };
 let groundPlane = null;
 let threeReady = false;
 let enemies = [];
+let enemiesSignature = '';
+const ENEMY_SPOTS = [
+  {x:-3.4,z:-3.2},{x:3.4,z:-3.2},{x:-2.1,z:-4.5},{x:2.1,z:-4.5},
+  {x:-4.2,z:-4.4},{x:4.2,z:-4.4},{x:-1.1,z:-5.6},{x:1.1,z:-5.6},
+];
 let deployedCards = [];
 let tweens = [];
 // 自由部署：角色落在玩家拖放的位置，仍沿用引擎的 4 个战斗位做上限控制。
@@ -517,8 +1182,16 @@ let lastFrame = 0;
 function loadImage(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error(`立绘加载失败：${src}`));
+    let settled = false;
+    const finish = (error) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (error) reject(error); else resolve(img);
+    };
+    const timer = setTimeout(() => finish(new Error(`立绘加载超时：${src}`)), 1800);
+    img.onload = () => finish(null);
+    img.onerror = () => finish(new Error(`立绘加载失败：${src}`));
     img.src = src;
   });
 }
@@ -692,9 +1365,48 @@ function makeEnemy(x, z, scale, phase) {
 
   group.position.set(x, 0, z);
   group.scale.setScalar(scale);
-  group.userData = { phase, body, eye, halo };
+  group.userData = { phase, body, eye, halo, baseX: x, baseZ: z, shake: 0 };
   scene.add(group);
   return group;
+}
+
+function clearEnemyMeshes() {
+  for (const mesh of enemies) {
+    scene?.remove(mesh);
+    disposeGroup(mesh);
+  }
+  enemies = [];
+  enemiesSignature = '';
+}
+
+// 根据当前战斗的敌人列表同步 3D 敌人模型（支持增援/召唤与新关卡）。
+function syncEnemies() {
+  if (!scene) return;
+  const signature = battle.enemies.map(enemy => enemy.uid + ':' + enemy.name).join('|');
+  if (signature !== enemiesSignature) {
+    clearEnemyMeshes();
+    enemiesSignature = signature;
+    let nonBoss = 0;
+    battle.enemies.forEach((enemy, index) => {
+      let spot;
+      if (enemy.kind === '领袖') {
+        spot = {x: 0, z: -5.5, scale: 1.45};
+      } else {
+        const base = ENEMY_SPOTS[nonBoss % ENEMY_SPOTS.length];
+        nonBoss += 1;
+        spot = {x: base.x, z: base.z, scale: enemy.kind === '精英' ? 1.15 : 0.95};
+      }
+      const mesh = makeEnemy(spot.x, spot.z, spot.scale, index * 1.7);
+      mesh.userData.uid = enemy.uid;
+      mesh.userData.enemyName = enemy.name;
+      enemies.push(mesh);
+    });
+  }
+  enemies.forEach((mesh, index) => {
+    const enemy = battle.enemies[index];
+    if (enemy) mesh.visible = enemy.hp > 0;
+  });
+  renderMarkers();
 }
 
 function initScene() {
@@ -787,14 +1499,8 @@ function initScene() {
     depthWrite: false
   })));
 
-  enemies = [
-    makeEnemy(-3.6, -3.4, 1.15, 0),
-    makeEnemy(3.4, -4.4, 0.9, 1.7),
-    makeEnemy(0.4, -6.5, 1.32, 3.2)
-  ];
-  enemyCount.textContent = battle.enemies.filter(e=>e.hp>0).length + ' / ' + battle.enemies.length;
-
   createBattleObjects();
+  syncEnemies();
   renderMarkers();
   resizeRenderer();
 
@@ -826,6 +1532,17 @@ async function deployCard(item, index, point) {
   if (generation !== battleGeneration) return;
 
   const group = buildCardGroup(texture);
+  const skillGlow = group.children[2];
+  const chainGlow = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.84, 2.44),
+    new THREE.MeshBasicMaterial({
+      color: 0x8fe3ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
+      depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
+    })
+  );
+  chainGlow.position.z = -0.08;
+  chainGlow.visible = false;
+  group.add(chainGlow);
   const baseYaw = Math.atan2(camera.position.x - point.x, camera.position.z - point.z);
   group.position.set(point.x, 2.9, point.z);
   group.scale.setScalar(0.3);
@@ -880,6 +1597,11 @@ async function deployCard(item, index, point) {
     item,
     index,
     baseYaw,
+    baseZ: point.z,
+    skillGlow,
+    chainGlow,
+    chainFocus: false,
+    chainLift: 0,
     landed: false,
     phase: Math.random() * Math.PI * 2
   };
@@ -915,11 +1637,19 @@ function clearDeployedUnits() {
 }
 function resetBattle() {
   if(busy)return;
+  if (chainMode) closeChainMode();
   clearDeployedUnits();
-  battle=createBattle(deck);selectedIndex=-1;overflowSelection.clear();
+  battle = createBattle(deck, {...BATTLE_CONFIG, enemies: enemiesForLevel(currentLevelId)});
+  selectedIndex = -1;
+  overflowSelection.clear();
   openPreview(null);
-  handFolded=false;handDragging=false;
+  handFolded = false;
+  handDragging = false;
   renderBattle();
+  if (threeReady) {
+    syncEnemies();
+    updateHud();
+  }
 }
 function animate(now) {
   requestAnimationFrame(animate);
@@ -950,6 +1680,12 @@ function animate(now) {
     body.rotation.y += delta * 0.35;
     eye.scale.setScalar(1 + Math.sin(elapsed * 2.2 + phase) * 0.18);
     halo.material.opacity = 0.16 + Math.abs(Math.sin(elapsed * 1.4 + phase)) * 0.1;
+    if (child.userData.shake > 0) {
+      child.userData.shake = Math.max(0, child.userData.shake - delta);
+      child.position.x = (child.userData.baseX ?? child.position.x) + Math.sin(elapsed * 64) * 0.16 * (child.userData.shake / .32);
+    } else if (child.userData.baseX != null) {
+      child.position.x = child.userData.baseX;
+    }
   });
 
   for (let i = tweens.length - 1; i >= 0; i -= 1) {
@@ -978,11 +1714,31 @@ function animate(now) {
 
   for (const card of deployedCards) {
     if (!card.landed) continue;
-    const targetYaw = card.baseYaw + pointer.x * 0.62;
-    const targetPitch = pointer.y * 0.2;
+    const targetLift = card.chainFocus ? 1 : 0;
+    card.chainLift += (targetLift - (card.chainLift || 0)) * Math.min(1, delta * 6);
+    const lift = card.chainLift || 0;
+    card.dragLift = (card.dragLift || 0) + ((card.dragging ? 1 : 0) - (card.dragLift || 0)) * Math.min(1, delta * 8);
+    const dragLift = card.dragLift || 0;
+    const normalYaw = card.baseYaw + pointer.x * 0.62;
+    const targetYaw = normalYaw + (card.baseYaw - normalYaw) * lift;
+    const targetPitch = pointer.y * 0.2 * (1 - lift);
     card.group.rotation.y += (targetYaw - card.group.rotation.y) * Math.min(1, delta * 6.5);
     card.group.rotation.x += (targetPitch - card.group.rotation.x) * Math.min(1, delta * 6.5);
-    card.group.position.y = 1.06 + Math.sin(elapsed * 1.15 + card.phase) * 0.035;
+    card.group.position.y = 1.06 + Math.sin(elapsed * 1.15 + card.phase) * 0.035 * (1 - lift) + lift * 1.38 + dragLift * 0.32;
+    card.group.position.z = card.baseZ + lift * 0.82;
+    card.group.scale.setScalar(1 + lift * 0.18 + dragLift * 0.04);
+    const readyNow = card.item.skill?.kind === 'resident' && skillReady(battle, card.item).ready;
+    const chainNow = card.item.skill?.kind === 'resident' && card.item.chain && chainReady(battle, card.item).ready;
+    if (card.skillGlow?.material) {
+      card.skillGlow.material.color.setHex(readyNow ? 0xffd66e : 0xdbf49c);
+      card.skillGlow.material.opacity = readyNow ? 0.28 + Math.abs(Math.sin(elapsed * 2.8 + card.phase)) * 0.2 : 0.12;
+    }
+    if (card.chainGlow?.material) {
+      card.chainGlow.visible = !!(chainNow || card.chainFocus);
+      if (card.chainGlow.visible) {
+        card.chainGlow.material.opacity = (chainNow ? 0.22 : 0.1) + (card.chainFocus ? 0.18 : 0) + Math.abs(Math.sin(elapsed * 2.2 + card.phase)) * 0.12;
+      }
+    }
   }
 
   projectMarkers();
@@ -992,21 +1748,20 @@ function animate(now) {
 }
 
 function deployHandCard(card, point) {
-  if (card.type === '瞬发') return playCard(battle, card.uid);
+  const options = specialDeployReady(battle, card) ? {special:true} : {};
+  if (card.skill?.kind !== 'resident') return playCard(battle, card.uid, 0, options);
   const slot = battle.battle.findIndex(unit => !unit);
   if (slot < 0) return {ok:false, error:'场上最多同时部署 4 名角色'};
   if (point) unitPositions[slot] = {x:point.x, z:point.z};
-  const result = playCard(battle, card.uid, slot);
+  const result = playCard(battle, card.uid, slot, options);
   if (!result.ok) unitPositions[slot] = null;
   return result;
 }
 function deployAt(point) {
-  if(busy||battle.phase!=='player')return;
+  if(busy||chainMode||battle.phase!=='player')return;
   const card=battle.hand[selectedIndex];
   if(!card){updateHint('先从下方选择一张手牌');return;}
-  const result=deployHandCard(card, point);
-  if(!result.ok){updateHint(result.error);return;}
-  settle(()=>result);
+  settle(()=>deployHandCard(card, point));
 }
 canvas.addEventListener('pointermove', event => {
   const rect = canvas.getBoundingClientRect();
@@ -1017,12 +1772,78 @@ canvas.addEventListener('pointerleave', () => {
   pointer.x = 0;
   pointer.y = 0;
 });
+function beginUnitDrag(card, event) {
+  if (!card?.group || event.button !== 0) return;
+  unitDrag = {
+    id: event.pointerId,
+    card,
+    startX: event.clientX,
+    startY: event.clientY,
+    moved: false,
+  };
+  try { canvas.setPointerCapture(event.pointerId); } catch {}
+  event.preventDefault();
+}
+function moveUnitDrag(event) {
+  if (!unitDrag || unitDrag.id !== event.pointerId) return;
+  const drag = unitDrag;
+  if (!drag.moved) {
+    if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 7) return;
+    drag.moved = true;
+    drag.card.dragging = true;
+    canvas.classList.add('is-dragging-unit');
+  }
+  const point = battlefieldPointAt(event.clientX, event.clientY);
+  if (!point) return;
+  const { card } = drag;
+  card.group.position.x = point.x;
+  card.group.position.z = point.z;
+  card.baseZ = point.z;
+  card.baseYaw = Math.atan2(camera.position.x - point.x, camera.position.z - point.z);
+  if (card.mark) { card.mark.position.x = point.x; card.mark.position.z = point.z; }
+  unitPositions[card.index] = {x: point.x, z: point.z};
+}
+function endUnitDrag(event, cancelled = false) {
+  if (!unitDrag || unitDrag.id !== event.pointerId) return;
+  const drag = unitDrag;
+  unitDrag = null;
+  drag.card.dragging = false;
+  canvas.classList.remove('is-dragging-unit');
+  try { if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId); } catch {}
+  if (!drag.moved && !cancelled) openPreview(drag.card.item);
+}
+window.addEventListener('pointermove', moveUnitDrag);
+window.addEventListener('pointerup', event => endUnitDrag(event));
+window.addEventListener('pointercancel', event => endUnitDrag(event, true));
+
 canvas.addEventListener('pointerdown', event => {
-  if (!threeReady || prepOpen) return;
+  if (!threeReady || prepOpen || busy) return;
   const rect = canvas.getBoundingClientRect();
   pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
   pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
+  // 直接点击场上的角色模型也可以打开角色详情（开启技能 / 撤退）。
+  const hits = deployedCards.length ? raycaster.intersectObjects(deployedCards.map(card => card.group), true) : [];
+  if (hits.length) {
+    const card = deployedCards.find(entry => {
+      let node = hits[0].object;
+      while (node) {
+        if (node === entry.group) return true;
+        node = node.parent;
+      }
+      return false;
+    });
+    if (card) {
+      if (chainMode) {
+        if (chainMode.field.includes(card.item.uid)) activateChain(card.item.uid);
+        else openPreview(card.item);
+      } else {
+        beginUnitDrag(card, event);
+      }
+      return;
+    }
+  }
+  if (chainMode) return;
   const point = new THREE.Vector3();
   if (!raycaster.ray.intersectPlane(groundPlane, point)) return;
   if (Math.hypot(point.x, point.z) > 7 || point.z > 4.8) {
@@ -1046,14 +1867,34 @@ function renderMarkers(){
   if(!labels)return;
   labels.innerHTML=battle.battle.map((unit,i)=>{
     if(!unit)return '';
-    return '<button class="unit-label deployed-label" data-marker="unit-'+i+'" data-unit="'+i+'">'+escape(unit.name)+'<br>生命 '+unit.hp+'/'+unit.maxHp+' · 技力 '+unit.sp+'/'+unit.spMax+'</button>';
+    const statuses = statusSummary(unit);
+    const chainNow = unit.skill?.kind === 'resident' && unit.chain ? chainReady(battle, unit).ready : false;
+    const ready = unit.skill?.kind === 'resident' ? skillReady(battle, unit).ready : false;
+    const chainPick = !!chainMode && chainMode.field.includes(unit.uid);
+    const classes = ['unit-label','deployed-label', ready?'is-skill-ready':'', chainNow?'is-chain-ready':'', chainPick?'is-chain-pick':''].filter(Boolean).join(' ');
+    const sp = unit.spMax > 0 ? ' · 技力 '+unit.sp+'/'+unit.spMax : '';
+    const cooldown = (unit.skillCd || 0) > 0 ? ' · CD '+unit.skillCd : '';
+    return '<button class="'+classes+'" data-marker="unit-'+i+'" data-unit="'+i+'" data-uid="'+escape(unit.uid)+'" title="查看角色">'+escape(unit.name)
+      +'<br>生命 '+unit.hp+'/'+unit.maxHp+sp+cooldown
+      +(statuses?'<br><span class="label-status">'+escape(statuses)+'</span>':'')
+      +'</button>';
   }).join('')
-    +battle.enemies.map((e,i)=>'<span class="unit-label enemy-label" data-marker="enemy-'+i+'" '+(e.hp<=0?'hidden':'')+'>'+escape(e.name)+'<br>'+e.hp+'/'+e.maxHp+'</span>').join('')
+    +battle.enemies.map((e,i)=>{
+      const debuffs = statusSummary(e);
+      return '<span class="unit-label enemy-label" data-marker="enemy-'+i+'" '+(e.hp<=0?'hidden':'')+'>'+escape(e.name)+'<br>'+e.hp+'/'+e.maxHp
+        +(debuffs?'<br><span class="label-status">'+escape(debuffs)+'</span>':'')
+        +'</span>';
+    }).join('')
     +'<span class="unit-label protection-label" data-marker="protection">保护目标<br>'+battle.protection.hp+'/'+battle.protection.maxHp+'</span>';
   labels.querySelectorAll('[data-unit]').forEach(el=>el.addEventListener('click',()=>{
     if(busy)return;
     const unit=battle.battle[Number(el.dataset.unit)];
-    if(unit)openPreview(unit);
+    if(!unit)return;
+    if(chainMode && chainMode.field.includes(unit.uid)) {
+      activateChain(unit.uid);
+      return;
+    }
+    openPreview(unit);
   }));
   projectMarkers();
 }
@@ -1075,6 +1916,7 @@ function projectMarkers(){
 }
 async function syncUnits(){
   if(!threeReady)return;
+  syncEnemies();
   for(const c of [...deployedCards])if(!battle.battle.some(u=>u?.uid===c.item.uid)){
     for(const tween of [...tweens]) if(tween.card === c) {
       scene.remove(tween.ring,tween.beam);disposeGroup(tween.ring);disposeGroup(tween.beam);tweens.splice(tweens.indexOf(tween),1);
@@ -1100,22 +1942,228 @@ function eventPosition(target){
     return i>=0 ? (unitPositions[i]||fallbackSpots[i]) : null;
   }
 }
-async function animateEvents(events){
-  for(const e of events){
-    if(e.type==='hit'||e.type==='heal'){
-      const point=eventPosition(e.target);
-      if(point&&camera){
-        const v=new THREE.Vector3(point.x,2,point.z).project(camera);
-        const n=document.createElement('span');n.className='combat-number '+(e.type==='heal'?'heal':'');
-        n.textContent=(e.type==='heal'?'+':'−')+e.amount;n.style.left=(v.x*.5+.5)*stage.clientWidth+'px';n.style.top=(-v.y*.5+.5)*stage.clientHeight+'px';
-        stage.append(n);setTimeout(()=>n.remove(),850);
-      }
-      await wait(170);
-    }else if(e.type==='phase'){updateHint('敌方行动');await wait(350);}
-    else if(e.type==='auto'||e.type==='skill'){updateHint(e.name);await wait(240);}
-    else if(e.type==='enemyDown'){const mesh=enemies[battle.enemies.findIndex(x=>x.uid===e.enemy)];if(mesh)mesh.visible=false;}
+function fxEnemyPointByUid(uid) {
+  const mesh = enemies[battle.enemies.findIndex(enemy => enemy.uid === uid)];
+  if (!mesh || !camera) return null;
+  const v = new THREE.Vector3(mesh.position.x, 1.45, mesh.position.z).project(camera);
+  return {x: (v.x * .5 + .5) * stage.clientWidth, y: (-v.y * .5 + .5) * stage.clientHeight};
+}
+function fxTargetScreen(target, rects) {
+  const point = eventPosition(target);
+  if (point && camera) {
+    const v = new THREE.Vector3(point.x, 1.25, point.z).project(camera);
+    return {x: (v.x * .5 + .5) * stage.clientWidth, y: (-v.y * .5 + .5) * stage.clientHeight};
   }
-  battle.enemies.forEach((e,i)=>{if(enemies[i])enemies[i].visible=e.hp>0;});
+  // 目标被本次攻击击倒时，三维引用已被移除；用回合开始时的标签位置兜底。
+  if (target?.unit && rects) {
+    const rect = rects.get(target.unit);
+    if (rect && rect.width) return {x: rect.left + rect.width / 2, y: rect.top + rect.height / 2};
+  }
+  return null;
+}
+function cardNameByUid(uid) {
+  return [...battle.hand, ...battle.rest, ...battle.battle.filter(Boolean)].find(card => card.uid === uid)?.name || '角色';
+}
+async function animateEvents(events, {rects = new Map()} = {}) {
+  for (const e of events) {
+    if (e.type === 'hit' || e.type === 'heal') {
+      const point = eventPosition(e.target);
+      if (point && camera) {
+        const v = new THREE.Vector3(point.x, 2, point.z).project(camera);
+        const x = (v.x * .5 + .5) * stage.clientWidth;
+        const y = (-v.y * .5 + .5) * stage.clientHeight;
+        const n = document.createElement('span');
+        n.className = 'combat-number ' + (e.type === 'heal' ? 'heal' : '');
+        n.textContent = (e.type === 'heal' ? '+' : '−') + e.amount;
+        n.style.left = x + 'px';
+        n.style.top = y + 'px';
+        stage.append(n);
+        setTimeout(() => n.remove(), 850);
+        if (e.type === 'hit') fxRipple(x, y, e.target?.protection ? 'guard' : 'hit');
+      }
+      await wait(e.type === 'hit' ? 150 : 120);
+    } else if (e.type === 'phase') {
+      updateHint('敌方行动');
+      fxShake();
+      await wait(300);
+    } else if (e.type === 'skill') {
+      const subtitle = e.kind === 'resident' ? '驻场技能开启' : '瞬发技能发动';
+      fxBanner(e.name, subtitle, 'skill', 1000);
+      fxFlash('skill');
+      fxHandWave('skill');
+      fxPulse('.hand-bar');
+      updateHint(subtitle + ' · ' + e.name);
+      await wait(470);
+    } else if (e.type === 'auto') {
+      fxBanner(e.name, '技力技能', 'skill', 850);
+      fxFlash('skill');
+      fxHandWave('skill');
+      fxPulse('.chain-hud');
+      updateHint(e.name);
+      await wait(390);
+    } else if (e.type === 'chain') {
+      fxBanner(e.name, '连携技', 'chain', 1000);
+      fxFlash('chain');
+      fxHandWave('chain');
+      fxPulse('.chain-hud');
+      updateHint('连携技 · ' + e.name);
+      await wait(450);
+    } else if (e.type === 'special') {
+      fxBanner('乐理直觉', '技能触发特殊效果', 'special', 800);
+      fxPulse('.hand-bar');
+      fxPulse('.battle-cost-panel');
+      updateHint('乐理直觉：触发一次性部署回费效果');
+      await wait(280);
+    } else if (e.type === 'coStrike') {
+      const from = fxHandSource(e.unit);
+      const to = fxEnemyPoint(e.target);
+      fxBeam(from, to, 'attack');
+      if (to) fxRipple(to.x, to.y, 'attack');
+      fxEnemyShake(e.target);
+      fxShake();
+      updateHint('协同攻击 ' + e.hit + '/' + e.total);
+      await wait(190);
+    } else if (e.type === 'statusCopy') {
+      fxBanner('异常效果扩散', '平行五度', 'status', 780);
+      const to = fxEnemyPoint(e.target);
+      if (to) fxRipple(to.x, to.y, 'status');
+      await wait(270);
+    } else if (e.type === 'enemySkill') {
+      fxBanner(e.name, '敌方技能', 'enemy', 900);
+      fxFlash('enemy');
+      fxShake();
+      if (e.enemy) fxEnemyShake(e.enemy);
+      updateHint('敌方技能 · ' + e.name);
+      await wait(360);
+    } else if (e.type === 'enemyAttack') {
+      // 敌方每次单体 / 群体 / 溅射攻击都从敌人模型射向目标，目标处产生受击涟漪。
+      const from = fxEnemyPointByUid(e.enemy);
+      const targets = e.targets?.length ? e.targets : [{protection: true}];
+      for (const target of targets) {
+        const to = fxTargetScreen(target, rects);
+        if (from && to) {
+          fxBeam(from, to, 'enemy');
+          fxRipple(to.x, to.y, 'enemy');
+        }
+      }
+      fxFlash('enemy');
+      fxShake();
+      if (e.enemy) fxEnemyShake(e.enemy);
+      await wait(150);
+    } else if (e.type === 'basic') {
+      const from = fxUnitPoint(e.unit);
+      const to = fxEnemyPoint(e.target);
+      fxBeam(from, to, 'basic');
+      if (to) fxRipple(to.x, to.y, 'basic');
+      fxEnemyShake(e.target);
+      await wait(150);
+    } else if (e.type === 'summon') {
+      fxBanner('增援', e.name, 'enemy', 850);
+      fxFlash('enemy');
+      fxPulse('.battlefield-status');
+      await wait(260);
+    } else if (e.type === 'recall') {
+      const fallback = document.querySelector('.reserve-panel')?.getBoundingClientRect() || null;
+      let source = rects.get(e.unit) || fallback;
+      if (source && !source.width && fallback) source = fallback;
+      fxHandWave('chain');
+      await fxFlyCard(e.unit, source, 'hand');
+      updateHint((e.source === 'debug' ? '调试召回：' : '召回：') + (e.name || cardNameByUid(e.unit)) + ' 进入手牌区');
+      fxPulse('#hand');
+      await wait(110);
+    } else if (e.type === 'toRest') {
+      const source = rects.get(e.unit) || null;
+      await fxFlyCard(e.unit, source, 'reserve');
+      updateHint(e.name + ' 进入后备区');
+      fxPulse('.hand-bar');
+      await wait(110);
+    } else if (e.type === 'retreat') {
+      const source = rects.get(e.unit) || null;
+      fxBanner('撤退', e.name, 'chain', 700);
+      await fxFlyCard(e.unit, source, 'reserve');
+      await wait(150);
+    } else if (e.type === 'defeat') {
+      const source = rects.get(e.unit) || null;
+      fxBanner('倒下', cardNameByUid(e.unit), 'enemy', 700);
+      await fxFlyCard(e.unit, source, 'reserve');
+      await wait(150);
+    } else if (e.type === 'bounce') {
+      fxBanner('回到手牌', e.name, 'chain', 800);
+      fxHandWave('chain');
+      fxPulse('#hand');
+      await wait(220);
+    } else if (e.type === 'deployEffect') {
+      fxBanner('部署回费 +' + (e.amount || 0), e.kind === 'talent1Gain' ? '乐理直觉' : '声部法则', 'cost', 780);
+      fxCostDelta(e.amount || 0);
+      await wait(220);
+    } else if (e.type === 'cost') {
+      fxCostDelta(e.amount || 0);
+      if (e.debug) updateHint('调试：费用 ' + (e.amount > 0 ? '+' : '') + e.amount);
+      await wait(140);
+    } else if (e.type === 'costSet') {
+      fxPulse('.battle-cost-panel');
+      fxValuePop('#battle-cost');
+      updateHint('部署费用变为 ' + e.amount);
+      await wait(120);
+    } else if (e.type === 'costMod') {
+      const cardEl = document.querySelector('#hand [data-uid="' + e.unit + '"]');
+      if (cardEl) {
+        fxPulse('#hand [data-uid="' + e.unit + '"]');
+        const name = cardNameByUid(e.unit);
+        fxFloatText('手牌费用 ' + (e.amount > 0 ? '+' : '') + e.amount + ' · ' + name, cardEl.getBoundingClientRect(), 'cost');
+      }
+      updateHint('手牌部署费用 ' + (e.amount > 0 ? '+' : '') + e.amount + '。');
+      await wait(130);
+    } else if (e.type === 'points') {
+      fxChainDelta('连携点 +' + e.amount);
+      updateHint('连携点 +' + e.amount);
+      await wait(140);
+    } else if (e.type === 'mark') {
+      fxChainDelta('「' + e.mark + '」+ ' + e.amount);
+      updateHint('获得「' + e.mark + '」标记 +' + e.amount);
+      await wait(150);
+    } else if (e.type === 'sp') {
+      const uid = e.target?.unit;
+      if (uid) {
+        fxUnitDelta(uid, '技力 +' + (e.amount || 1), 'sp');
+        updateHint('技力 +' + (e.amount || 1));
+      }
+      await wait(100);
+    } else if (e.type === 'handBuff') {
+      (e.targets || []).forEach(uid => fxPulse('#hand [data-uid="' + uid + '"]'));
+      const handBar = document.querySelector('.hand-bar');
+      if (handBar) fxFloatText(e.label || '手牌强化', handBar.getBoundingClientRect(), 'skill');
+      await wait(180);
+    } else if (e.type === 'enemyDown') {
+      const mesh = enemies[battle.enemies.findIndex(x => x.uid === e.enemy)];
+      if (mesh) mesh.visible = false;
+      const dead = battle.enemies.find(x => x.uid === e.enemy);
+      fxBanner('击破', dead?.name || '', 'kill', 650);
+      fxFlash('kill');
+      fxShake();
+      await wait(180);
+    } else if (e.type === 'action') {
+      updateHint((e.play ? '获得 ' + e.play + ' 次额外出牌机会' : '获得额外换牌机会'));
+      await wait(110);
+    } else if (e.type === 'play') {
+      if (e.kind === 'instant') fxHandWave('skill');
+      fxPulse('.hand-bar');
+      await wait(70);
+    } else if (e.type === 'buff' || e.type === 'debuff') {
+      if (e.target?.unit) fxUnitDelta(e.target.unit, e.name || '状态变化', 'status');
+      else fxPulse('.hand-bar');
+      if (e.name) updateHint(e.name);
+      await wait(80);
+    } else if (e.type === 'carry') {
+      fxBanner(e.name, '技能切换', 'special', 800);
+      fxPulse('.hand-bar');
+      await wait(240);
+    } else if (e.type === 'debug') {
+      updateDebugHeader();
+      await wait(40);
+    }
+  }
+  battle.enemies.forEach((e, i) => { if (enemies[i]) enemies[i].visible = e.hp > 0; });
 }
 
 async function boot3D() {
@@ -1124,6 +2172,7 @@ async function boot3D() {
     initScene();
     threeReady = true;
     updateHud();
+    syncUnits();
     stageLoading.classList.add('is-done');
   } catch (error) {
     console.error(error);
@@ -1151,53 +2200,71 @@ window.addEventListener('blur', () => {
 });
 async function returnDraggedCard(drag) {
   handReturning = true;
-  const ghostRect = drag.ghost.getBoundingClientRect();
-  const width = drag.ghost.offsetWidth;
-  const height = drag.ghost.offsetHeight;
-  const from = {left:ghostRect.left + (ghostRect.width - width) / 2, top:ghostRect.top + (ghostRect.height - height) / 2, width, height};
-  const flying = drag.ghost.cloneNode(true);
-  flying.classList.remove('drag-card');
-  flying.classList.add('fold-card');
-  flying.removeAttribute('data-index');
-  flying.style.transform = '';
-  flying.setAttribute('aria-hidden', 'true');
-  flying.inert = true;
-  Object.assign(flying.style, {left:from.left+'px', top:from.top+'px', width:from.width+'px', height:from.height+'px'});
-  document.body.append(flying);
-  fitCardNames(flying);
-  drag.ghost.remove();
-  document.querySelector('.hand-bar').inert = true;
-  endButton.disabled = true;
-  syncHandFold();
+  let flying = null;
   try {
-    // The original remains hidden while the other cards unfold into their final slots.
-    await new Promise(requestAnimationFrame);
+    if (!drag.ghost) return;
+    const ghostRect = drag.ghost.getBoundingClientRect();
+    const width = drag.ghost.offsetWidth;
+    const height = drag.ghost.offsetHeight;
+    const from = {left:ghostRect.left + (ghostRect.width - width) / 2, top:ghostRect.top + (ghostRect.height - height) / 2, width, height};
+    flying = drag.ghost.cloneNode(true);
+    flying.classList.remove('drag-card');
+    flying.classList.add('fold-card');
+    flying.removeAttribute('data-index');
+    flying.style.transform = '';
+    flying.setAttribute('aria-hidden', 'true');
+    flying.inert = true;
+    Object.assign(flying.style, {left:from.left+'px', top:from.top+'px', width:from.width+'px', height:from.height+'px'});
+    document.body.append(flying);
+    fitCardNames(flying);
+    drag.ghost.remove();
+    drag.ghost = null;
+    endButton.disabled = true;
+    syncHandFold();
+    // 动画等待必须有超时：标签页失焦/后台时 rAF 可能不触发，不能让手牌区永久锁死。
+    await Promise.race([new Promise(requestAnimationFrame), wait(100)]);
     const to = drag.el.getBoundingClientRect();
     const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 520;
     const dx = to.left - from.left;
     const dy = to.top - from.top;
-    await flying.animate([
-      {transform:'translate(0,0) rotate(0deg)',width:from.width+'px',height:from.height+'px',opacity:1,offset:0},
-      {transform:'translate('+(dx*.5)+'px,'+(dy*.5-36)+'px) rotate(-3deg)',width:(from.width+to.width)/2+'px',height:(from.height+to.height)/2+'px',opacity:1,offset:.6},
-      {transform:'translate('+dx+'px,'+dy+'px) rotate(0deg)',width:to.width+'px',height:to.height+'px',opacity:1,offset:1}
-    ], {duration,easing:'cubic-bezier(.22,.75,.25,1)',fill:'forwards'}).finished;
+    if (duration > 0) {
+      const animation = flying.animate([
+        {transform:'translate(0,0) rotate(0deg)',width:from.width+'px',height:from.height+'px',opacity:1,offset:0},
+        {transform:'translate('+(dx*.5)+'px,'+(dy*.5-36)+'px) rotate(-3deg)',width:(from.width+to.width)/2+'px',height:(from.height+to.height)/2+'px',opacity:1,offset:.6},
+        {transform:'translate('+dx+'px,'+dy+'px) rotate(0deg)',width:to.width+'px',height:to.height+'px',opacity:1,offset:1}
+      ], {duration,easing:'cubic-bezier(.22,.75,.25,1)',fill:'forwards'});
+      await Promise.race([animation.finished.catch(() => {}), wait(duration + 160)]);
+    }
+  } catch (error) {
+    console.warn('手牌返回动画已跳过', error);
   } finally {
-    // One paint swaps the flying card for its original, avoiding a duplicate or flash.
-    drag.el.classList.remove('drag-source');
-    flying.remove();
+    drag.el?.classList.remove('drag-source');
+    flying?.remove();
     handReturning = false;
-    document.querySelector('.hand-bar').inert = false;
-    updateHud();
+    try { updateHud(); } catch {}
   }
 }
+hand.addEventListener('click', event => {
+  if (event.target.closest('[data-chain-decline]')) skipChainMode();
+});
 hand.addEventListener('pointerdown', event => {
   const el = event.target.closest('[data-index]');
-  if (!el || event.button !== 0 || busy || prepOpen || handReturning || !['player','overflow'].includes(battle.phase)) return;
-  pointerDrag = {id:event.pointerId, index:Number(el.dataset.index), x:event.clientX, y:event.clientY, startX:event.clientX, startY:event.clientY, startScroll:hand.scrollLeft, scrolling:false, el, ghost:null};
+  if (!el || event.button !== 0 || busy || prepOpen || handReturning || pointerDrag || !['player','overflow'].includes(battle.phase)) return;
+  const index = Number(el.dataset.index);
+  if (chainMode) {
+    const card = battle.hand[index];
+    if (!card || !chainMode.hand.includes(card.uid)) return;
+  }
+  pointerDrag = {id:event.pointerId, index, x:event.clientX, y:event.clientY, startX:event.clientX, startY:event.clientY, startScroll:hand.scrollLeft, scrolling:false, el, ghost:null};
 });
 document.addEventListener('pointermove', event => {
   if (!pointerDrag || pointerDrag.id !== event.pointerId) return;
   const drag = pointerDrag;
+  // 指针抬起事件丢失时（例如在窗口外松开鼠标），下一次移动自动结束拖拽。
+  if (drag.ghost && event.buttons === 0) {
+    finishDrag({pointerId:event.pointerId, clientX:event.clientX, clientY:event.clientY}, true);
+    return;
+  }
   if (!drag.ghost) {
     const dx = event.clientX - drag.startX;
     const dy = event.clientY - drag.startY;
@@ -1217,6 +2284,7 @@ document.addEventListener('pointermove', event => {
   if (!drag.ghost) {
     drag.ghost = drag.el.cloneNode(true);
     drag.ghost.classList.add('drag-card');
+    if (!chainMode && battle.hand[drag.index]?.skill?.kind === 'instant' && playableMode(battle.hand[drag.index])) drag.ghost.classList.add('instant-drag');
     drag.ghost.removeAttribute('data-index');
     drag.ghost.style.position = 'fixed';
     drag.ghost.style.left = '0';
@@ -1225,10 +2293,17 @@ document.addEventListener('pointermove', event => {
     drag.ghost.style.height = drag.el.offsetHeight + 'px';
     document.body.append(drag.ghost);
     drag.el.classList.add('drag-source');
-    openPreview(battle.hand[drag.index]);
+    if (!chainMode) openPreview(battle.hand[drag.index]);
     handDragging = true;
     syncHandFold();
-    drag.el.setPointerCapture(event.pointerId);
+    try {
+      drag.el.setPointerCapture(event.pointerId);
+      drag.el.addEventListener('lostpointercapture', () => {
+        if (pointerDrag && pointerDrag.id === drag.id) {
+          finishDrag({pointerId:drag.id, clientX:drag.x, clientY:drag.y}, true);
+        }
+      }, {once:true});
+    } catch {}
   }
   drag.x = event.clientX; drag.y = event.clientY;
   // 用 transform 跟随指针，走 GPU 合成，比逐帧改 left/top 顺滑。
@@ -1249,26 +2324,34 @@ function dropZoneAt(x, y) {
   return {
     reserve: !!target?.closest('.reserve-panel'),
     cost: !!target?.closest('.battle-cost-panel'),
-    blockedUi: !!target?.closest('#operator-inspector,.hand-bar,.battlefield-status,#battle-command,.battle-toast')
+    blockedUi: !!target?.closest('#operator-inspector,.hand-bar,.battlefield-status,#battle-command,.battle-toast,#debug-panel,#chain-prompt')
   };
 }
 function highlightDropSlot(x, y) {
+  if (chainMode) { clearDropHighlight(); return; }
   const card = battle.hand[pointerDrag?.index];
   const zone = dropZoneAt(x, y);
   const reservePanel = document.querySelector('.reserve-panel');
   const costPanel = document.querySelector('.battle-cost-panel');
   const canAct = !!card && (battle.phase === 'player' || battle.phase === 'overflow');
-  const canSwap = canAct && battle.phase === 'player' && !!battle.actions.swap
-    && battle.rest.some(item => item.cls === card.cls && (item.cd || 0) === 0);
+  const canSwap = canAct && battle.phase === 'player' && (battle.actions.swap || 0) > 0
+    && swapCandidates(battle, card).length > 0;
   reservePanel.classList.toggle('is-drop-ready', zone.reserve && canAct);
   reservePanel.classList.toggle('is-drop-blocked', zone.reserve && !canAct);
   costPanel.classList.toggle('is-drop-ready', zone.cost && canSwap);
   costPanel.classList.toggle('is-drop-blocked', zone.cost && !canSwap);
+  if (card.skill?.kind === 'instant') {
+    // 瞬发牌松手即出，不需要地面目标环；用拖拽牌的绿色光环提示可出。
+    if (dropPreviewRing) dropPreviewRing.visible = false;
+    return;
+  }
   if (!dropPreviewRing) return;
   const point = canAct && !zone.reserve && !zone.cost && !zone.blockedUi ? battlefieldPointAt(x, y) : null;
   if (!point) { dropPreviewRing.visible = false; return; }
-  const canDeploy = battle.phase === 'player' && battle.actions.play && battle.cost >= card.cost
-    && (card.type === '瞬发' || battle.battle.some(unit => !unit));
+  const canDeploy = battle.phase === 'player'
+    && ((battle.actions.play || 0) > 0 || specialDeployReady(battle, card))
+    && battle.cost >= playCost(card)
+    && (card.skill?.kind !== 'resident' || battle.battle.some(unit => !unit));
   dropPreviewRing.visible = true;
   dropPreviewRing.position.set(point.x, .04, point.z);
   dropPreviewRing.material.color.setHex(canDeploy ? 0xdcff91 : 0xff786c);
@@ -1294,17 +2377,28 @@ function finishDrag(event, cancelled = false) {
     return;
   }
   const card = battle.hand[drag.index];
-  const zone = dropZoneAt(event.clientX, event.clientY);
+  const zone = cancelled ? {reserve:false, cost:false, blockedUi:false} : dropZoneAt(event.clientX, event.clientY);
   const overHand = !cancelled && inHandZone(event.clientX, event.clientY);
   const point = !cancelled && !zone.reserve && !zone.cost && !zone.blockedUi && !overHand
     ? battlefieldPointAt(event.clientX, event.clientY) : null;
   clearDropHighlight();
   handDragging = false;
   openPreview(null);
-  if (drag.el.hasPointerCapture(event.pointerId)) drag.el.releasePointerCapture(event.pointerId);
+  try { if (drag.el.isConnected && drag.el.hasPointerCapture(event.pointerId)) drag.el.releasePointerCapture(event.pointerId); } catch {}
   suppressClickUntil = performance.now() + 600;
 
   if (cancelled) { returnDraggedCard(drag); return; }
+
+  if (chainMode) {
+    if (!card || !chainMode.hand.includes(card.uid) || overHand) {
+      returnDraggedCard(drag);
+      return;
+    }
+    drag.ghost.remove();
+    drag.el.classList.remove('drag-source');
+    activateChain(card.uid);
+    return;
+  }
 
   if (battle.phase === 'overflow' && zone.reserve && card) {
     drag.ghost.remove();
@@ -1313,27 +2407,33 @@ function finishDrag(event, cancelled = false) {
     return;
   }
 
-  let result = null;
+  let action = null;
   let hint = '';
   if (!card) hint = '这张牌已不在手牌区';
-  else if (zone.reserve) result = discardCards(battle, [card.uid]);
-  else if (zone.cost) result = swapCard(battle, card.uid);
-  else if (point) result = deployHandCard(card, point);
+  else if (zone.reserve) action = () => discardCards(battle, [card.uid]);
+  else if (zone.cost) action = () => swapCard(battle, card.uid);
+  else if (battle.phase === 'player' && card.skill?.kind === 'instant') {
+    // 瞬发牌不需要拖到某个点位：拖出后松手即出牌，触发技能并进入后备区。
+    if (playableMode(card)) action = () => deployHandCard(card, null);
+    else hint = '当前无法出牌';
+  } else if (point) action = () => deployHandCard(card, point);
   else if (overHand) hint = '';
-  else hint = '拖到战场部署 · 后备区弃牌 · 费用框换牌';
+  else hint = '无法部署';
 
-  if (result?.ok) {
+  if (action) {
     drag.ghost.remove();
     drag.el.classList.remove('drag-source');
-    settle(() => result);
+    settle(action);
     return;
   }
-  if (result) updateHint(result.error);
-  else if (hint) updateHint(hint);
+  if (hint) updateHint(hint);
   returnDraggedCard(drag);
 }
 document.addEventListener('pointerup',event=>finishDrag(event));
 document.addEventListener('pointercancel',event=>finishDrag(event,true));
+// 捕获阶段兜底：即使指针捕获失效，也能在窗口任意位置结束拖拽。
+window.addEventListener('pointerup',event=>finishDrag(event),true);
+window.addEventListener('pointercancel',event=>finishDrag(event,true),true);
 
 // Explicit paging keeps every hand card reachable while touch dragging stays precise.
 document.querySelectorAll('[data-hand-scroll]').forEach(button => {
