@@ -1241,3 +1241,61 @@ body.chain-mode #unit-labels{z-index:9}
   box-shadow:0 28px 50px -20px rgba(0,0,0,.88),0 0 36px rgba(150,255,110,.7);
 }
 #battle-canvas.is-dragging-unit{cursor:grabbing}
+
+/* 编队配置：干员库覆盖在整备面板上 */
+.prep-owned-count{color:rgba(219,244,226,.66)}
+#prep-deck{color:#15241f;background:linear-gradient(180deg,#f0ffc7,#d3ef8d);border-color:rgba(219,244,156,.75);font-weight:700}
+#prep-deck:hover{background:linear-gradient(180deg,#fbffdf,#e1f6a7);border-color:#eaffb1}
+.prep-roster{
+  position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;gap:10px;min-height:0;
+  padding:clamp(16px,2.4vw,28px);border-radius:26px;
+  background:linear-gradient(180deg,rgba(23,48,45,.99),rgba(6,17,19,.995));
+  border:1px solid var(--glass-stroke);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 30px 90px -30px #000;
+}
+.prep-roster[hidden]{display:none!important}
+.prep-roster-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.prep-roster-head h3{margin:0;font-size:18px;letter-spacing:1px}
+.prep-roster-head small{display:block;margin-top:3px;font-size:10px;color:rgba(219,244,226,.6)}
+.prep-roster-actions{display:flex;align-items:center;gap:10px;margin-left:auto}
+.prep-roster-actions>span{font-size:12px;color:var(--muted)}
+.prep-roster-actions button{
+  min-height:34px;padding:0 16px;border-radius:11px;cursor:pointer;font-size:11px;font-weight:700;
+  color:#15241f;background:linear-gradient(180deg,#f0ffc7,#d3ef8d);border:1px solid rgba(219,244,156,.75);
+}
+.prep-roster-actions button:hover{background:linear-gradient(180deg,#fbffdf,#e1f6a7)}
+.prep-roster-message{min-height:16px;margin:0;font-size:10px;color:#ffe08a}
+.prep-roster-grid{
+  flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(174px,1fr));gap:8px;align-content:start;padding:2px 3px 8px 2px;
+}
+.roster-card{
+  position:relative;display:flex;align-items:center;gap:7px;min-width:0;padding:6px 7px;border-radius:12px;
+  text-align:left;color:var(--ink);cursor:pointer;
+  background:rgba(255,255,255,.055);border:1px solid rgba(219,244,226,.12);
+  transition:background .15s ease,border-color .15s ease,transform .15s ease;
+}
+.roster-card:hover{background:rgba(219,244,156,.13);border-color:rgba(219,244,156,.4)}
+.roster-card.is-selected{background:rgba(219,244,156,.16);border-color:rgba(219,244,156,.75);box-shadow:inset 0 0 0 1px rgba(219,244,156,.14)}
+.roster-card.is-unowned{opacity:.58}
+.roster-card.is-unowned:hover{opacity:.85}
+.roster-art{flex:0 0 34px;width:34px;height:48px;border-radius:8px;overflow:hidden;background:rgba(0,0,0,.3)}
+.roster-art img{width:100%;height:100%;object-fit:cover;object-position:center 18%;display:block}
+.roster-body{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1;padding-right:20px}
+.roster-body b{font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.roster-body small{font-size:8px;color:rgba(219,244,226,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.roster-stars{font-size:8px;line-height:1;color:#e9f7a4;letter-spacing:-1px}
+.roster-owned{position:absolute;right:7px;bottom:6px;font-size:8px;color:rgba(219,244,226,.58);pointer-events:none}
+.roster-card.is-owned .roster-owned{color:#dff49e}
+.roster-check{position:absolute;right:5px;top:4px;display:grid;place-items:center;width:16px;height:16px;border-radius:50%;font-size:10px;font-weight:800;color:#14231e;pointer-events:none}
+.roster-card.is-selected .roster-check{background:#dff49e}
+@media(max-width:760px){
+  .prep-roster{padding:14px 12px;border-radius:20px}
+  .prep-roster-head h3{font-size:16px}
+  .prep-roster-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .roster-card{padding:5px 6px;gap:6px}
+  .roster-art{flex-basis:30px;width:30px;height:42px}
+  .roster-body b{font-size:10px}
+  .roster-body small{font-size:7px}
+  .prep-owned-count{display:none}
+}

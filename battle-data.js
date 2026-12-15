@@ -633,11 +633,29 @@ export function buildProfile(item, index, progress = {}) {
   };
 }
 
-// 优先使用已获得角色，不足 14 人时按星级从高到低补齐，保证测试可玩。
-export function buildDeck(collection = {}, progress = {}) {
-  const owned = roster.filter(item => collection[item.name]);
-  const rest = roster.filter(item => !collection[item.name]).sort((a, b) => b.stars - a.stars);
-  return [...owned, ...rest].slice(0, 14).map((item, index) => buildProfile(item, index, progress));
+// 角色职业/分支按其在完整 roster 中的原始序号决定，不能随卡组位置漂移。
+const ROSTER_BY_NAME = new Map(roster.map((item, index) => [item.name, {item, index}]));
+
+// 未指定名单时：优先使用已获得角色，不足 14 人时按星级从高到低补齐。
+// 指定 pickedNames 时：按指定名单构筑；不自动补齐（不足 14 人由准备界面处理）。
+export function buildDeck(collection = {}, progress = {}, pickedNames = null) {
+  let picked;
+  if (Array.isArray(pickedNames)) {
+    picked = [];
+    const seen = new Set();
+    for (const name of pickedNames) {
+      if (seen.has(name)) continue;
+      const entry = ROSTER_BY_NAME.get(name);
+      if (!entry) continue;
+      seen.add(name);
+      picked.push(entry.item);
+    }
+  } else {
+    const owned = roster.filter(item => collection[item.name]);
+    const rest = roster.filter(item => !collection[item.name]).sort((a, b) => b.stars - a.stars);
+    picked = [...owned, ...rest].slice(0, 14);
+  }
+  return picked.slice(0, 14).map(item => buildProfile(item, ROSTER_BY_NAME.get(item.name).index, progress));
 }
 
 // ---------------------------------------------------------------------------

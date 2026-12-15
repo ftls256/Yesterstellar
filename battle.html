@@ -97,9 +97,11 @@
       <section class="prep-formation" aria-label="编队与技能">
         <div class="prep-meta">
           <span>首发 <b id="prep-count">0</b> / 7</span>
-          <span>后备 <b id="prep-rest">14</b></span>
+          <span>卡组 <b id="prep-deck-count">14</b> / 14</span>
+          <span class="prep-owned-count">已获得 <b id="prep-owned">0</b></span>
           <div class="prep-quick">
-            <button type="button" id="prep-auto">推荐编组</button>
+            <button type="button" id="prep-deck">编队配置</button>
+            <button type="button" id="prep-auto">推荐首发</button>
             <button type="button" id="prep-clear">清空</button>
           </div>
         </div>
@@ -109,6 +111,17 @@
     <footer class="prep-foot">
       <button type="button" id="prep-start" disabled>进入战场</button>
     </footer>
+    <section id="prep-roster" class="prep-roster" hidden aria-label="干员库与卡组编成">
+      <header class="prep-roster-head">
+        <div><h3>干员库</h3><small id="prep-roster-info"></small></div>
+        <div class="prep-roster-actions">
+          <span id="prep-roster-count">0 / 14</span>
+          <button type="button" id="prep-roster-close">完成</button>
+        </div>
+      </header>
+      <p class="prep-roster-message" id="prep-roster-message" aria-live="polite"></p>
+      <div class="prep-roster-grid" id="prep-roster-grid"></div>
+    </section>
   </div>
 </section>
 

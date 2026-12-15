@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {buildDeck, buildProfile} from './battle-data.js';
+import {roster} from './gacha.js';
 import {
   createBattle, playCard, swapCard, discardCards, endTurn, finishOverflow, tauntTarget, aliveEnemies,
   activateSkill, skillReady, retreatCard, setCarriedSkill, debugSetSkill,
@@ -259,4 +261,19 @@ test('调试功能：增加出牌/换牌次数、自由费用、召回后备区�
   assert.equal(debugRecallField(state, first.uid).ok, true);
   assert.equal(state.battle[0], null);
   assert.equal(state.hand.includes(first), true);
+});
+
+
+test('编队可从完整角色库指定任意角色，职业分支不随卡组位置漂移', () => {
+  const picks = ['许馨元的五线谱', '滚木', '闪身步'];
+  const profiles = buildDeck({}, {}, picks);
+  assert.deepEqual(profiles.map(item => item.name), picks);
+  for (const profile of profiles) {
+    const index = roster.findIndex(item => item.name === profile.name);
+    const reference = buildProfile(roster[index], index, {});
+    assert.equal(profile.cls, reference.cls);
+    assert.equal(profile.branch, reference.branch);
+  }
+  assert.equal(buildDeck({}, {}, ['不存在的角色', '许馨元的五线谱']).length, 1);
+  assert.equal(buildDeck({}, {}).length, 14);
 });

@@ -1,9 +1,9 @@
 import { GameTopbar } from './topbar.js';
 import { initialState } from './gacha.js';
-import { operatorPortrait } from './gacha.js';
+import { operatorPortrait, roster } from './gacha.js';
 import { romanBreakthrough } from './levels.js';
 import { revealPage } from './loading.js';
-import {buildDeck, ENEMY_TYPES, LEVELS} from './battle-data.js';
+import {buildDeck, buildProfile, ENEMY_TYPES, LEVELS} from './battle-data.js';
 import {createBattle, playCard, swapCard, discardCards, endTurn, finishOverflow, HAND_LIMIT,
   chainReady, chainCandidates, triggerChain, swapCandidates, activateSkill, specialDeployReady, skillReady, retreatCard,
   debugAddPlay, debugAddSwap, debugAddCost, debugRecallRest, debugRecallField, debugSetSkill,
@@ -11,6 +11,7 @@ import {createBattle, playCard, swapCard, discardCards, endTurn, finishOverflow,
   MARK_NAMES, CHAIN_POINT_CAP} from './battle-engine.js';
 
 const STORAGE_KEY = 'gachamu-v1';
+const DECK_STORAGE_KEY = 'yesterstellar-battle-deck-v1';
 
 const resourceState = initialState();
 try {
@@ -68,9 +69,17 @@ let previewHideTimer = 0;
 const prepScreen = document.querySelector('#battle-prep');
 const prepGrid = document.querySelector('#prep-grid');
 const prepCount = document.querySelector('#prep-count');
-const prepRest = document.querySelector('#prep-rest');
+const prepDeckCount = document.querySelector('#prep-deck-count');
+const prepOwned = document.querySelector('#prep-owned');
 const prepStart = document.querySelector('#prep-start');
 const prepLevels = document.querySelector('#prep-levels');
+const prepDeckButton = document.querySelector('#prep-deck');
+const prepRoster = document.querySelector('#prep-roster');
+const prepRosterGrid = document.querySelector('#prep-roster-grid');
+const prepRosterCount = document.querySelector('#prep-roster-count');
+const prepRosterInfo = document.querySelector('#prep-roster-info');
+const prepRosterClose = document.querySelector('#prep-roster-close');
+const prepRosterMessage = document.querySelector('#prep-roster-message');
 
 // ---------------------------------------------------------------------------
 // 卡组：优先使用存档中已获得的干员，没有档案时退回演示卡组。
@@ -84,7 +93,6 @@ function readCollection() {
   }
 }
 
-const deck = buildDeck(readCollection(), readProgress());
 function readProgress() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
@@ -93,6 +101,29 @@ function readProgress() {
     return {};
   }
 }
+function loadSavedDeckNames() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(DECK_STORAGE_KEY) || 'null');
+    if (!Array.isArray(saved)) return null;
+    const names = [];
+    for (const name of saved) {
+      if (typeof name !== 'string' || names.includes(name)) continue;
+      if (roster.some(item => item.name === name)) names.push(name);
+    }
+    return names.length === 14 ? names : null;
+  } catch {
+    return null;
+  }
+}
+function saveDeckSelection(names) {
+  try { localStorage.setItem(DECK_STORAGE_KEY, JSON.stringify(names)); } catch {}
+}
+let collection = readCollection();
+let progress = readProgress();
+let rosterProfiles = roster.map((item, index) => buildProfile(item, index, progress));
+const savedDeckNames = loadSavedDeckNames();
+let selectedDeckNames = savedDeckNames || buildDeck(collection, progress).map(item => item.name);
+let deck = buildDeck(collection, progress, selectedDeckNames);
 function enemiesForLevel(levelId) {
   const level = LEVELS.find(item => item.id === levelId) || LEVELS[0];
   return level.enemies.map(name => ENEMY_TYPES[name]).filter(Boolean);
@@ -102,7 +133,7 @@ const BATTLE_CONFIG = {startCost: 4, protectionHp: 6000};
 let currentLevelId = LEVELS[0].id;
 let prepLevelId = currentLevelId;
 let battle = createBattle(deck, {...BATTLE_CONFIG, enemies: enemiesForLevel(currentLevelId)});
-let prepSkills = new Map(deck.map(item => [item.name, Number.isInteger(item.carried) ? item.carried : 0]));
+let prepSkills = new Map(rosterProfiles.map(item => [item.name, Number.isInteger(item.carried) ? item.carried : 0]));
 let debugOpen = false;
 let chainMode = null;
 let selectedIndex = -1;
@@ -115,7 +146,7 @@ let handDragging = false;
 let unitDrag = null;
 let reserveBeforeDrag = null;
 let prepOpen = false;
-let openingSelection = new Set(deck.slice(0, HAND_LIMIT).map((_, index) => index));
+let openingSelection = new Set(deck.slice(0, HAND_LIMIT).map(item => item.name));
 let cameraShift = 0;
 let cameraLift = 0;
 let renderedWidth = 0;
@@ -594,24 +625,92 @@ function activateChain(uid) {
 // ---------------------------------------------------------------------------
 // 战前整备：从 14 名随行干员中选出 7 名进入首发手牌。
 // ---------------------------------------------------------------------------
+function ownedCharacterCount() {
+  return rosterProfiles.filter(item => (collection[item.name] || 0) > 0).length;
+}
+function refreshPrepData() {
+  collection = readCollection();
+  progress = readProgress();
+  rosterProfiles = roster.map((item, index) => buildProfile(item, index, progress));
+  for (const item of rosterProfiles) {
+    if (!prepSkills.has(item.name)) prepSkills.set(item.name, Number.isInteger(item.carried) ? item.carried : 0);
+  }
+  selectedDeckNames = selectedDeckNames.filter(name => roster.some(item => item.name === name));
+  deck = buildDeck(collection, progress, selectedDeckNames);
+  const valid = new Set(deck.map(item => item.name));
+  for (const name of [...openingSelection]) {
+    if (!valid.has(name)) openingSelection.delete(name);
+  }
+  applyPrepSetupToDeck();
+}
 function recommendedOpening() {
   const picks = [];
   for (const cls of ['重装', '突击', '先锋', '辅助', '特种']) {
-    const index = deck.findIndex((item, i) => item.cls === cls && !picks.includes(i));
-    if (index >= 0) picks.push(index);
+    const item = deck.find(entry => entry.cls === cls && !picks.includes(entry.name));
+    if (item) picks.push(item.name);
   }
-  for (let i = 0; i < deck.length && picks.length < HAND_LIMIT; i += 1) {
-    if (!picks.includes(i)) picks.push(i);
+  for (const item of deck) {
+    if (picks.length >= HAND_LIMIT) break;
+    if (!picks.includes(item.name)) picks.push(item.name);
   }
   return picks.slice(0, HAND_LIMIT);
 }
+function syncDeckSelection() {
+  deck = buildDeck(collection, progress, selectedDeckNames);
+  selectedDeckNames = deck.map(item => item.name);
+  const valid = new Set(selectedDeckNames);
+  for (const name of [...openingSelection]) {
+    if (!valid.has(name)) openingSelection.delete(name);
+  }
+}
+function renderPrepRoster() {
+  const selected = new Set(selectedDeckNames);
+  const order = new Map(roster.map((item, index) => [item.name, index]));
+  const list = [...rosterProfiles].sort((a, b) => {
+    const ao = (collection[a.name] || 0) > 0 ? 0 : 1;
+    const bo = (collection[b.name] || 0) > 0 ? 0 : 1;
+    return ao - bo || order.get(a.name) - order.get(b.name);
+  });
+  prepRosterCount.textContent = selectedDeckNames.length + ' / 14';
+  prepRosterInfo.textContent = '已获得 ' + ownedCharacterCount() + ' 名';
+  prepRosterGrid.innerHTML = list.map(item => {
+    const owned = collection[item.name] || 0;
+    const on = selected.has(item.name);
+    const classes = 'roster-card' + (on ? ' is-selected' : '') + (owned > 0 ? ' is-owned' : ' is-unowned');
+    return '<button type="button" class="' + classes + '" data-roster="' + escape(item.name) + '" aria-pressed="' + on + '">'
+      + '<span class="roster-art"><img src="' + escape(item.portrait) + '" alt="" draggable="false"></span>'
+      + '<span class="roster-body"><b>' + escape(item.name) + '</b><small>' + escape(item.cls) + ' · ' + escape(item.branch) + ' · ' + item.cost + ' 费</small><span class="roster-stars">' + '★'.repeat(item.stars) + '</span></span>'
+      + '<span class="roster-owned">' + (owned > 0 ? '×' + owned : '未获得') + '</span>'
+      + '<span class="roster-check" aria-hidden="true">' + (on ? '✓' : '') + '</span></button>';
+  }).join('');
+}
+function openRoster() {
+  refreshPrepData();
+  prepRoster.hidden = false;
+  prepDeckButton.setAttribute('aria-expanded', 'true');
+  prepRosterMessage.textContent = '';
+  renderPrep();
+  renderPrepRoster();
+}
+function closeRoster() {
+  prepRoster.hidden = true;
+  prepDeckButton.setAttribute('aria-expanded', 'false');
+  prepRosterMessage.textContent = '';
+  if (selectedDeckNames.length === 14) saveDeckSelection(selectedDeckNames);
+  renderPrep();
+}
 function renderPrep() {
   prepCount.textContent = String(openingSelection.size);
-  prepRest.textContent = String(deck.length - openingSelection.size);
-  prepStart.disabled = openingSelection.size !== HAND_LIMIT;
-  prepStart.textContent = openingSelection.size === HAND_LIMIT
-    ? '进入战场'
-    : '还需选择 ' + (HAND_LIMIT - openingSelection.size) + ' 名';
+  prepDeckCount.textContent = String(deck.length);
+  prepOwned.textContent = String(ownedCharacterCount());
+  const missingDeck = 14 - deck.length;
+  const missingOpening = HAND_LIMIT - openingSelection.size;
+  prepStart.disabled = missingDeck > 0 || missingOpening > 0;
+  prepStart.textContent = missingDeck > 0
+    ? '还需选择 ' + missingDeck + ' 名干员'
+    : missingOpening > 0
+      ? '还需选择 ' + missingOpening + ' 名首发'
+      : '进入战场';
   if (prepLevels) {
     prepLevels.innerHTML = LEVELS.map(level => {
       const totalHp = level.enemies.reduce((sum, name) => sum + (ENEMY_TYPES[name]?.maxHp || 0), 0);
@@ -622,7 +721,7 @@ function renderPrep() {
     }).join('');
   }
   prepGrid.innerHTML = deck.map((item, index) => {
-    const on = openingSelection.has(index);
+    const on = openingSelection.has(item.name);
     const skills = item.skills?.length ? item.skills : [item.skill].filter(Boolean);
     let chosen = Number.isInteger(prepSkills.get(item.name)) ? prepSkills.get(item.name) : (item.carried || 0);
     if (!skills[chosen]) chosen = 0;
@@ -632,7 +731,7 @@ function renderPrep() {
       return '<option value="' + skillIndex + '"' + (skillIndex === chosen ? ' selected' : '') + '>' + escape(skill.name + '（' + kind + '）') + '</option>';
     }).join('');
     return '<div class="prep-card' + (on ? ' is-on' : '') + '">'
-      + '<button type="button" class="prep-pick" data-prep="' + index + '" aria-pressed="' + on + '">'
+      + '<button type="button" class="prep-pick" data-prep="' + escape(item.name) + '" aria-pressed="' + on + '">'
       + '<span class="prep-art"><img src="' + escape(item.portrait) + '" alt="" draggable="false"></span>'
       + '<span class="prep-info"><b>' + escape(item.name) + '</b><small>' + escape(item.cls) + ' · ' + escape(item.branch) + ' · ' + item.cost + ' 费</small><span class="prep-stars">' + '★'.repeat(item.stars) + '</span></span>'
       + '<span class="prep-check" aria-hidden="true">' + (on ? '✓' : '') + '</span></button>'
@@ -645,13 +744,18 @@ function openPrep() {
   handDragging = false;
   if (chainMode) closeChainMode();
   closeDebug();
+  refreshPrepData();
   prepOpen = true;
+  prepRoster.hidden = true;
+  prepDeckButton.setAttribute('aria-expanded', 'false');
   prepScreen.hidden = false;
   document.body.classList.add('prep-open');
   renderPrep();
 }
 function closePrep() {
   prepOpen = false;
+  prepRoster.hidden = true;
+  prepDeckButton.setAttribute('aria-expanded', 'false');
   prepScreen.hidden = true;
   document.body.classList.remove('prep-open');
 }
@@ -666,12 +770,14 @@ function applyPrepSetupToDeck() {
   }
 }
 function startFromPrep() {
-  if (openingSelection.size !== HAND_LIMIT) return;
+  if (deck.length !== 14 || openingSelection.size !== HAND_LIMIT) return;
   applyPrepSetupToDeck();
-  const front = [...openingSelection].sort((a, b) => a - b).map(index => deck[index]);
-  const back = deck.filter((item, index) => !openingSelection.has(index));
+  const front = deck.filter(item => openingSelection.has(item.name));
+  const back = deck.filter(item => !openingSelection.has(item.name));
   deck.splice(0, deck.length, ...front, ...back);
-  openingSelection = new Set(deck.slice(0, HAND_LIMIT).map((_, index) => index));
+  selectedDeckNames = deck.map(item => item.name);
+  openingSelection = new Set(deck.slice(0, HAND_LIMIT).map(item => item.name));
+  saveDeckSelection(selectedDeckNames);
   clearDeployedUnits();
   currentLevelId = prepLevelId;
   battle = createBattle(deck, {...BATTLE_CONFIG, enemies: enemiesForLevel(currentLevelId)});
@@ -691,14 +797,13 @@ function startFromPrep() {
 prepGrid.addEventListener('click', event => {
   const button = event.target.closest('[data-prep]');
   if (!button) return;
-  const index = Number(button.dataset.prep);
-  if (openingSelection.has(index)) {
-    openingSelection.delete(index);
+  const name = button.dataset.prep;
+  if (openingSelection.has(name)) {
+    openingSelection.delete(name);
   } else if (openingSelection.size >= HAND_LIMIT) {
     return;
-    return;
   } else {
-    openingSelection.add(index);
+    openingSelection.add(name);
   }
   renderPrep();
 });
@@ -716,6 +821,31 @@ if (prepLevels) {
     renderPrep();
   });
 }
+prepDeckButton.addEventListener('click', openRoster);
+prepRosterClose.addEventListener('click', closeRoster);
+prepRosterGrid.addEventListener('click', event => {
+  const card = event.target.closest('[data-roster]');
+  if (!card) return;
+  const name = card.dataset.roster;
+  if (selectedDeckNames.includes(name)) {
+    selectedDeckNames = selectedDeckNames.filter(entry => entry !== name);
+    openingSelection.delete(name);
+    prepRosterMessage.textContent = '';
+    syncDeckSelection();
+    if (selectedDeckNames.length === 14) saveDeckSelection(selectedDeckNames);
+  } else {
+    if (selectedDeckNames.length >= 14) {
+      prepRosterMessage.textContent = '卡组已满 14 人，请先移出一名';
+      return;
+    }
+    selectedDeckNames.push(name);
+    prepRosterMessage.textContent = '';
+    syncDeckSelection();
+    if (selectedDeckNames.length === 14) saveDeckSelection(selectedDeckNames);
+  }
+  renderPrep();
+  renderPrepRoster();
+});
 document.querySelector('#prep-auto').addEventListener('click', () => {
   openingSelection = new Set(recommendedOpening());
   renderPrep();
