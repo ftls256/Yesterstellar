@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="viewport.css">
 <link rel="stylesheet" href="battle.css">
 <script type="importmap">
-{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+{ "imports": { "three": "./vendor/three.module.min.js" } }
 </script>
 <link rel="icon" type="image/x-icon" href="assets/favicon.ico"><link rel="stylesheet" href="mobile.css"></head>
 <body class="battle-page">
@@ -23,15 +23,15 @@
   <div id="battle-stage">
     <canvas id="battle-canvas" aria-label="三维战场"></canvas>
     <div class="stage-vignette" aria-hidden="true"></div>
-    <div id="unit-labels"></div><div class="battle-hud battlefield-status"><span>敌方 <b id="enemy-count">3</b></span><span>已部署 <b id="deploy-count">0</b></span><span>保护目标 <b id="protection-hp">140 / 140</b></span></div><div id="battle-command" class="battle-hud"><button type="button" id="end-turn">结束回合</button></div><div class="stage-badge" aria-hidden="true">DEPLOYMENT · TEST</div>
-    <div class="battle-cost-panel" aria-label="部署费用"><span>部署费用</span><b id="battle-cost">3</b><small>每回合 +1</small></div>
+    <div id="unit-labels"></div><div class="battle-hud battlefield-status"><span>敌方 <b id="enemy-count">4 / 4</b></span><span>已部署 <b id="deploy-count">0</b></span><span>保护目标 <b id="protection-hp">6000 / 6000</b></span><span class="chain-hud" id="chain-hud" aria-label="连携资源" hidden>连携点 <b id="chain-points">0</b>/3 · 本回合连携 <b id="chain-count">0</b><span class="chain-marks" id="chain-marks"></span></span></div><div id="battle-command" class="battle-hud"><button type="button" id="open-prep">返回整备</button><button type="button" id="debug-toggle" aria-expanded="false" aria-controls="debug-panel">调试功能</button><button type="button" id="end-turn">结束回合</button></div><div class="stage-badge" id="stage-badge" aria-hidden="true">城郊巡游</div>
+    <div class="battle-cost-panel" aria-label="部署费用"><span>部署费用</span><b id="battle-cost">4</b></div>
     <div class="stage-loading" id="stage-loading">正在建立三维战场…</div>
   </div>
 
   <aside class="reserve-panel" aria-label="后备区">
     <header><button type="button" id="reserve-toggle" aria-expanded="true" aria-controls="reserve-list">后备区 <small id="reserve-count">0</small><span aria-hidden="true">‹</span></button></header>
     <div class="reserve-list" id="reserve-list">
-      <p class="reserve-empty" id="reserve-empty">未出战或已休整的干员在这里</p>
+      <p class="reserve-empty" id="reserve-empty">暂无</p>
     </div>
   </aside>
 </main>
@@ -41,65 +41,93 @@
   <div class="hand-paging"><button type="button" data-hand-scroll="-1" aria-label="向左查看手牌">‹</button><button type="button" data-hand-scroll="1" aria-label="向右查看手牌">›</button></div>
   <div class="hand-head">
     <button type="button" id="hand-toggle" aria-expanded="true">手牌 <small id="hand-note">—</small><span aria-hidden="true">⌃</span></button>
-    <div class="hand-tools"><button type="button" id="release-card">部署</button><button type="button" id="swap-card">换牌</button><button type="button" id="reset-battle">重置战场 ↺</button></div>
+    <div class="hand-tools"><button type="button" id="release-card">部署</button><button type="button" id="swap-card">换牌</button></div>
   </div>
 </section>
 
 <aside id="operator-inspector" aria-labelledby="preview-name" hidden>
   <div class="preview-shell">
     <button class="preview-close" type="button" data-preview-close aria-label="关闭预览">×</button>
-    <div class="preview-art">
-      <img id="preview-art" src="character.webp" alt="">
-      <div class="preview-shade" aria-hidden="true"></div>
-      <div class="preview-hero">
-        <div class="preview-title-row"><div class="preview-stars" id="preview-stars"></div><h2 id="preview-name">—</h2></div>
-        <p id="preview-role"></p>
+    <div class="preview-top">
+      <div class="preview-art">
+        <img id="preview-art" src="character.webp" alt="">
+        <div class="preview-shade" aria-hidden="true"></div>
       </div>
-      <div class="preview-health" aria-label="生命值">
-        <div class="preview-health-track"><span id="preview-health-fill"></span></div>
-        <small id="preview-health-text">— / —</small>
+      <div class="preview-summary">
+        <div class="preview-stars" id="preview-stars"></div>
+        <h2 id="preview-name">—</h2>
+        <p id="preview-role"></p>
+        <div class="preview-health" aria-label="生命值">
+          <div class="preview-health-track"><span id="preview-health-fill"></span></div>
+          <small id="preview-health-text">— / —</small>
+        </div>
+        <table class="preview-stats" id="preview-stats"></table>
       </div>
     </div>
     <div class="preview-body">
-      <div class="preview-tabs" role="tablist" aria-label="干员档案内容">
-        <button type="button" role="tab" data-preview-tab="data" aria-selected="true">数据</button>
-        <button type="button" role="tab" data-preview-tab="skills" aria-selected="false">技能</button>
-        <button type="button" role="tab" data-preview-tab="talents" aria-selected="false">天赋</button>
-      </div>
-      <div class="preview-panels">
-        <section class="preview-panel is-active" data-preview-panel="data"><table class="preview-stats" id="preview-stats"></table></section>
-        <section class="preview-panel" data-preview-panel="skills"><p class="preview-skill-text" id="preview-skill-text"></p></section>
-        <section class="preview-panel" data-preview-panel="talents"><div class="preview-talents" id="preview-talents"></div></section>
-      </div>
+      <section class="preview-section">
+        <h3 class="preview-section-title">技能</h3>
+        <div class="preview-skill-head"><b id="preview-skill-name"></b><small id="preview-skill-meta"></small></div>
+        <p class="preview-skill-text" id="preview-skill-text"></p>
+        <div class="preview-skill-actions" id="preview-skill-actions"></div>
+      </section>
+      <section class="preview-section">
+        <h3 class="preview-section-title">连携</h3>
+        <div class="preview-chain" id="preview-chain"></div>
+      </section>
+      <section class="preview-section">
+        <h3 class="preview-section-title">天赋</h3>
+        <div class="preview-talents" id="preview-talents"></div>
+      </section>
     </div>
   </div>
 </aside>
 
 <section id="battle-prep" class="battle-prep" aria-labelledby="prep-title" hidden>
-  <div class="prep-panel" role="dialog" aria-modal="true" aria-describedby="prep-desc">
+  <div class="prep-panel" role="dialog" aria-modal="true">
     <button type="button" class="prep-close" id="prep-close" aria-label="关闭整备">×</button>
     <header class="prep-head">
-      <span class="eyebrow">PREPARATION / 战前整备</span>
-      <h2 id="prep-title">选择首发干员</h2>
-      <p id="prep-desc">从 14 名随行干员中挑选 7 名进入首发手牌，其余干员将在休整区待命。</p>
+      <h2 id="prep-title">战前整备</h2>
     </header>
-    <div class="prep-meta">
-      <span>首发 <b id="prep-count">0</b> / 7</span>
-      <span>休整 <b id="prep-rest">14</b></span>
-      <div class="prep-quick">
-        <button type="button" id="prep-auto">推荐编组</button>
-        <button type="button" id="prep-clear">清空</button>
-      </div>
+    <div class="prep-layout">
+      <section class="prep-levels" aria-label="关卡选择">
+        <div class="prep-section-head"><h3>关卡</h3></div>
+        <div class="prep-level-list" id="prep-levels"></div>
+      </section>
+      <section class="prep-formation" aria-label="编队与技能">
+        <div class="prep-meta">
+          <span>首发 <b id="prep-count">0</b> / 7</span>
+          <span>后备 <b id="prep-rest">14</b></span>
+          <div class="prep-quick">
+            <button type="button" id="prep-auto">推荐编组</button>
+            <button type="button" id="prep-clear">清空</button>
+          </div>
+        </div>
+        <div class="prep-grid" id="prep-grid"></div>
+      </section>
     </div>
-    <div class="prep-grid" id="prep-grid"></div>
     <footer class="prep-foot">
-      <p id="prep-note">职业搭配建议：重装承伤、突击输出、先锋回费、辅助治疗、特种调度。整备会重新开始本场战斗。</p>
       <button type="button" id="prep-start" disabled>进入战场</button>
     </footer>
   </div>
 </section>
 
-<dialog id="result-dialog"><h2 id="result-title"></h2><p id="result-description"></p><button type="button" id="result-retry">再来一局</button><a href="./#menu">返回主界面</a></dialog>
+<dialog id="result-dialog"><h2 id="result-title"></h2><p id="result-description"></p><button type="button" id="result-retry">再来一局</button><button type="button" id="result-prep">返回整备</button><a href="./#menu">返回主界面</a></dialog>
+<aside id="debug-panel" class="debug-panel" hidden aria-label="调试功能">
+  <header class="debug-head"><h2>调试功能</h2><button type="button" id="debug-close" aria-label="关闭调试功能">×</button></header>
+  <div class="debug-body">
+    <section>
+      <h3>行动与费用</h3>
+      <p class="debug-hint">当前费用 <b id="debug-cost">0</b> · 出牌 <b id="debug-play-count">0</b> · 换牌 <b id="debug-swap-count">0</b></p>
+      <div class="debug-row"><button type="button" id="debug-add-play">+1 出牌次数</button><button type="button" id="debug-add-play-5">+5 出牌次数</button><button type="button" id="debug-add-swap">+1 换牌次数</button></div>
+      <div class="debug-row"><input id="debug-cost-amount" type="number" min="1" max="999" value="5" aria-label="增加费用数量"><button type="button" id="debug-add-cost">增加费用</button></div>
+    </section>
+    <section><h3>召回后备区角色</h3><div id="debug-rest-list" class="debug-list"></div></section>
+    <section><h3>召回场上角色</h3><div id="debug-field-list" class="debug-list"></div></section>
+    <section><h3>切换角色技能</h3><div id="debug-skill-list" class="debug-list debug-skill-list"></div></section>
+    <section class="debug-danger"><button type="button" id="reset-battle">重置战场 ↺</button></section>
+  </div>
+</aside>
 </div>
 <script type="module" src="battle.js"></script>
 </body>
