@@ -36,6 +36,9 @@ export function allCards(state) {
   return cards;
 }
 
+// 模板角色没有技能，但按驻场基础单位部署。
+const isResidentCard = card => card?.skill?.kind === 'resident' || card?.basic === true;
+
 export function findMandy(state) {
   return allCards(state).find(card => card && card.mandy === true) || null;
 }
@@ -53,11 +56,14 @@ export function aliveEnemies(state) {
 }
 
 export function tauntTarget(state) {
+  const marked = battleUnits(state).filter(unit => unit.hp > 0 && hasStatusFlag(unit, 'targetUp'));
+  if (marked.length) return {unit: pick(marked, state.rng)};
   const tanks = battleUnits(state).filter(unit => unit.cls === '重装' && unit.hp > 0);
   if (tanks.length) return {unit: pick(tanks, state.rng)};
   if (state.protection.hp > 0) return {protection: true};
-  const others = battleUnits(state).filter(unit => unit.hp > 0);
-  const unit = pick(others, state.rng);
+  const available = battleUnits(state).filter(unit => unit.hp > 0);
+  const hidden = available.filter(unit => !hasStatusFlag(unit, 'targetDown'));
+  const unit = pick(hidden.length ? hidden : available, state.rng);
   return unit ? {unit} : null;
 }
 
@@ -117,10 +123,24 @@ export function effectiveSpeed(entity) {
   return Math.max(0, ((Number(entity.speed ?? 1)) + flat) * (1 + pct));
 }
 
-function vulnerability(entity) {
+function hasStatusFlag(entity, flag) {
+  return entityStatuses(entity).some(status => status.flag === flag);
+}
+function removeStatusesBySource(entity, source) {
+  const list = entityStatuses(entity);
+  for (let i = list.length - 1; i >= 0; i -= 1) {
+    if (list[i].source === source) list.splice(i, 1);
+  }
+}
+function shieldTotal(entity) {
+  return entityStatuses(entity).filter(status => status.flag === 'shield').reduce((sum, status) => sum + (status.amount || 0), 0);
+}
+function vulnerability(entity, damageType) {
   let total = 0;
   for (const status of entityStatuses(entity)) {
-    if (status.flag === 'vulnerable') total += status.ratio || status.amount || 0;
+    if (status.flag !== 'vulnerable') continue;
+    if (status.damageType && damageType && status.damageType !== damageType) continue;
+    total += status.ratio || status.amount || 0;
   }
   return total;
 }
@@ -137,7 +157,7 @@ function incomingDamage(entity, raw, damageType = '物理') {
     const arts = raw * (1 - Math.min(95, res) / 100);
     value = (physical + arts) / 2;
   } else value = raw - Math.floor(def / 2);
-  value *= 1 + vulnerability(entity);
+  value *= 1 + vulnerability(entity, damageType);
   return Math.max(1, Math.round(value));
 }
 
@@ -157,7 +177,7 @@ function mitigateAgainstEnemy(enemy, raw, damageType = '物理') {
   if (fortify && enemy.hp < enemy.maxHp * (fortify.hpBelow ?? .5)) {
     value *= 1 - (fortify.reduction ?? 0);
   }
-  value *= 1 + vulnerability(enemy);
+  value *= 1 + vulnerability(enemy, damageType);
   return Math.max(1, Math.round(value));
 }
 
@@ -353,12 +373,57 @@ function checkEnd(state) {
   }
 }
 
+function dodgeChance(entity, damageType) {
+  let chance = 0;
+  for (const status of entityStatuses(entity)) {
+    if (status.flag !== 'dodge') continue;
+    if (status.dodgeType && status.dodgeType !== 'all' && status.dodgeType !== damageType) continue;
+    chance += status.ratio || 0;
+  }
+  return Math.min(1, chance);
+}
+function triggerWeaponCounter(state, unit, attacker) {
+  if (!attacker || unit.hp <= 0 || !state.enemies.includes(attacker) || attacker.hp <= 0) return;
+  const status = entityStatuses(unit).find(entry => entry.flag === 'counter');
+  if (!status) return;
+  const amount = Math.max(1, Math.round(effectiveAtk(unit) * (status.ratio ?? 1.1)));
+  log(state, `${unit.name} 反击 ${attacker.name}，造成 ${amount} 点攻击力 110% 的攻击。`);
+  emit(state, {type: 'counter', unit: unit.uid, target: attacker.uid, amount});
+  damageEnemy(state, attacker, amount, {source: 'counter', dealer: unit, damageType: '物理'});
+  checkEnd(state);
+}
+function xianlingLoopLostHp(state, unit, lost) {
+  if (!(unit.skillActive?.script === 'xianlingLoop') || lost <= 0) return;
+  unit.hpLossTracked = (unit.hpLossTracked || 0) + lost;
+  const threshold = Math.max(1, (unit.hpLossMax || unit.maxHp) * .4);
+  while (unit.hpLossTracked >= threshold) {
+    unit.hpLossTracked -= threshold;
+    log(state, `${unit.name} 失去 40% 生命值上限，触发「循环遍历」召回。`);
+    recallReady(state, 1, {source: 'skill'});
+  }
+}
+function xiaogaogaoDamage(state, dealer, damage, ctx) {
+  if (!dealer || dealer.name !== '小高高' || damage <= 0) return;
+  const shields = entityStatuses(dealer).filter(status => status.flag === 'shield');
+  if (shields.length < 3) {
+    state.shieldSeq = (state.shieldSeq || 0) + 1;
+    entityStatuses(dealer).push({
+      key: `xgg-shield-${state.shieldSeq}`, flag: 'shield', name: '游戏热情·护盾',
+      amount: Math.round(damage * .5), turns: 3, kind: 'buff', source: 'talent',
+    });
+    log(state, `天赋「游戏热情」：获得 ${Math.round(damage * .5)} 点护盾。`);
+    emit(state, {type: 'shield', target: {unit: dealer.uid}, amount: Math.round(damage * .5)});
+  }
+  if (!ctx.skipXggCost) addCost(state, 1);
+}
+
 function damageEnemy(state, enemy, amount, ctx = {}) {
   if (!enemy || enemy.hp <= 0 || amount <= 0) return;
   const final = mitigateAgainstEnemy(enemy, amount, ctx.damageType || '物理');
   enemy.hp = Math.max(0, enemy.hp - final);
   log(state, `对 ${enemy.name} 造成 ${final} 点伤害。`);
   emit(state, {type: 'hit', target: {enemy: enemy.uid}, amount: final});
+  if (ctx.dealer?.name === '小高高') xiaogaogaoDamage(state, ctx.dealer, final, ctx);
   if (enemy.hp === 0) {
     log(state, `${enemy.name} 被击败。`);
     emit(state, {type: 'enemyDown', enemy: enemy.uid});
@@ -387,9 +452,11 @@ function damageEnemy(state, enemy, amount, ctx = {}) {
       && (ctx.dealerActive || state.battle.includes(dealer) || state.hand.includes(dealer))) {
     runTalentTriggers(state, dealer, 'damageDealt', {});
   }
+  return final;
 }
 
 function defeatUnit(state, unit) {
+  if (unit.skillActive) endActiveSkill(state, unit, {silent: true});
   const slot = state.battle.indexOf(unit);
   if (slot >= 0) state.battle[slot] = null;
   unit.hp = 0;
@@ -400,21 +467,49 @@ function defeatUnit(state, unit) {
   emit(state, {type: 'defeat', unit: unit.uid});
 }
 
-function damageUnit(state, unit, amount, attacker) {
-  if (amount <= 0 || unit.hp <= 0) return;
-  unit.hp -= amount;
-  log(state, `${unit.name} 受到 ${amount} 点伤害。`);
-  emit(state, {type: 'hit', target: {unit: unit.uid}, amount});
+function damageUnit(state, unit, amount, attacker, damageType = '物理') {
+  if (!unit || amount <= 0 || unit.hp <= 0) return;
+  if (dodgeChance(unit, damageType) > 0 && state.rng() < dodgeChance(unit, damageType)) {
+    log(state, `${unit.name} 闪避了 ${attacker?.name || '攻击'}。`);
+    emit(state, {type: 'dodge', target: {unit: unit.uid}, name: unit.name});
+    triggerWeaponCounter(state, unit, attacker);
+    return;
+  }
+  // 护盾优先吸收伤害。
+  let remaining = amount;
+  for (const shield of entityStatuses(unit).filter(status => status.flag === 'shield' && (status.amount || 0) > 0)) {
+    if (remaining <= 0) break;
+    const absorbed = Math.min(remaining, shield.amount || 0);
+    shield.amount = (shield.amount || 0) - absorbed;
+    remaining -= absorbed;
+    log(state, `${unit.name} 的护盾吸收 ${absorbed} 点伤害。`);
+    emit(state, {type: 'shieldAbsorb', target: {unit: unit.uid}, amount: absorbed});
+  }
+  for (let i = entityStatuses(unit).length - 1; i >= 0; i -= 1) {
+    const status = entityStatuses(unit)[i];
+    if (status.flag === 'shield' && (status.amount || 0) <= 0) entityStatuses(unit).splice(i, 1);
+  }
+  if (remaining <= 0) {
+    triggerWeaponCounter(state, unit, attacker);
+    return;
+  }
+  const beforeHp = unit.hp;
+  unit.hp -= remaining;
+  const lost = Math.max(0, beforeHp - unit.hp);
+  log(state, `${unit.name} 受到 ${remaining} 点伤害。`);
+  emit(state, {type: 'hit', target: {unit: unit.uid}, amount: remaining});
   // 反弹：状态或天赋可在受击时反震攻击者，垂死一击同样生效。
   const reflect = entityStatuses(unit).find(status => status.flag === 'reflect');
   if (attacker && reflect && attacker.hp > 0) {
-    const bounced = Math.max(1, Math.round(amount * (reflect.ratio ?? .5)));
+    const bounced = Math.max(1, Math.round(remaining * (reflect.ratio ?? .5)));
     damageEnemy(state, attacker, bounced, {source: 'reflect'});
   }
+  xianlingLoopLostHp(state, unit, lost);
   if (unit.hp <= 0) {
     defeatUnit(state, unit);
     return;
   }
+  triggerWeaponCounter(state, unit, attacker);
   // 受击回复：仅受击回复型驻场技能的技力 +1。
   if (unit.spMax > 0 && unit.skill?.kind === 'resident'
       && (unit.skill.spMode === 'hit' || unit.skill.spMode === 'both')) {
@@ -422,7 +517,7 @@ function damageUnit(state, unit, amount, attacker) {
     unit.sp = Math.min(unit.spMax, before + 1);
     if (unit.sp > before) emit(state, {type: 'sp', target: {unit: unit.uid}, amount: unit.sp - before});
   }
-  runTalentTriggers(state, unit, 'hit', {damage: amount, attacker});
+  runTalentTriggers(state, unit, 'hit', {damage: remaining, attacker});
 }
 
 function healUnit(state, unit, amount) {
@@ -480,20 +575,107 @@ function reduceCooldowns(state, amount = 1) {
     }
   }
   if (changed) log(state, `${changed} 名休整区角色冷却 -${amount}。`);
+  returnAutoReturnCards(state);
 }
 
-function recallFromRest(state, count = 1) {
+function xianlingPresent(state) {
+  return allCards(state).some(card => card?.name === '闲凌' && (card.talents || []).some(talent => talent.script === 'xianlingSystem'));
+}
+function xianlingSystemActive(state) {
+  return xianlingPresent(state);
+}
+function xianlingSystemBuff(state, card) {
+  if (!xianlingSystemActive(state) || !card) return;
+  if (!state.xianlingAllTalent && card.faction !== '星校教师组') return;
+  addStatStatus(card, {
+    key: 'xianling-system-atk', name: '系统开发·攻击 +10%', stat: 'atk', mode: 'pct',
+    unitAmount: .1, maxStacks: 3, turns: 5, source: 'talent',
+  });
+  log(state, `天赋「系统开发」：${card.name} 攻击力 +10%（最多 3 层）。`);
+  emit(state, {type: 'buff', target: {unit: card.uid}, name: '系统开发·攻击 +10%'});
+}
+function recallCardToHand(state, card, options = {}) {
+  if (!card) return false;
+  const index = state.rest.indexOf(card);
+  if (index < 0) return false;
+  state.rest.splice(index, 1);
+  card.cd = 0;
+  state.hand.push(card);
+  log(state, `召回 ${card.name} 到手牌。`);
+  emit(state, {type: 'recall', unit: card.uid, name: card.name, source: options.source || 'recall'});
+  if (state.xianlingSourceMarking && !entityStatuses(card).some(status => status.flag === 'xianlingSource')) {
+    entityStatuses(card).push({
+      key: 'xianling-source', flag: 'xianlingSource', name: '源码分析',
+      turns: null, kind: 'buff', source: 'skill',
+    });
+  }
+  if (options.grantPrecise && !(card.deployEffects || []).some(effect => effect.kind === 'xianlingPrecise')) {
+    card.deployEffects = [...(card.deployEffects || []), {kind: 'xianlingPrecise', id: 'xianling-precise'}];
+  }
+  // 系统开发：所有星校教师组被召回时额外召回一名星校教师组角色；每次被召回叠加攻击。
+  const depth = options.depth || 0;
+  const system = xianlingSystemActive(state);
+  if (system) {
+    const affected = state.xianlingAllTalent || card.faction === '星校教师组';
+    if (affected) {
+      xianlingSystemBuff(state, card);
+      if (depth < 20) {
+        const extra = state.rest.filter(entry => (entry.cd || 0) === 0 && entry.faction === '星校教师组');
+        if (extra.length) {
+          recallCardToHand(state, pick(extra, state.rng), {
+            ...options,
+            grantPrecise: false,
+            depth: depth + 1,
+            source: 'talent',
+          });
+        }
+      }
+    }
+  }
+  return true;
+}
+function recallReady(state, count = 1, options = {}) {
   let recalled = 0;
   for (let i = 0; i < count; i += 1) {
     const ready = state.rest.filter(card => (card.cd || 0) === 0);
     const card = pick(ready, state.rng);
     if (!card) break;
-    state.rest.splice(state.rest.indexOf(card), 1);
-    state.hand.push(card);
-    log(state, `召回 ${card.name} 到手牌。`);
-    emit(state, {type: 'recall', unit: card.uid});
-    recalled += 1;
+    if (recallCardToHand(state, card, options)) recalled += 1;
   }
+  return recalled;
+}
+function recallWithCooldown(state, maxCd = 2) {
+  const cooling = state.rest.filter(card => (card.cd || 0) > 0 && (card.cd || 0) <= maxCd);
+  const fallback = state.rest.filter(card => (card.cd || 0) <= maxCd);
+  const pool = cooling.length ? cooling : fallback;
+  const card = pick(pool, state.rng);
+  if (!card) return false;
+  return recallCardToHand(state, card, {source: 'skill'});
+}
+function returnAutoReturnCards(state) {
+  for (const card of [...state.rest]) {
+    if (!card.xianlingAutoReturn || (card.cd || 0) > 0) continue;
+    const index = state.rest.indexOf(card);
+    if (index < 0) continue;
+    state.rest.splice(index, 1);
+    state.hand.push(card);
+    log(state, `${card.name} 冷却结束，立刻回到手牌区。`);
+    emit(state, {type: 'recall', unit: card.uid, name: card.name, source: 'cooldown'});
+  }
+}
+function xianlingPreciseTurnStart(state) {
+  if (state.turn % 3 !== 0 || !xianlingPresent(state)) return;
+  const ready = state.rest.filter(card => (card.cd || 0) === 0);
+  if (!ready.length) {
+    log(state, '天赋「精确计算」：休整区没有可召回的角色。');
+    return;
+  }
+  const card = pick(ready, state.rng);
+  log(state, `天赋「精确计算」：随机召回 ${card.name}。`);
+  recallCardToHand(state, card, {grantPrecise: true, source: 'talent'});
+}
+function recallFromRest(state, count = 1) {
+  const recalled = recallReady(state, count, {source: 'recall'});
   if (!recalled) log(state, '休整区没有可召回的角色。');
 }
 
@@ -792,7 +974,7 @@ function enemyExecuteAttack(state, enemy, attack) {
     const targets = battleUnits(state).map(unit => ({unit}));
     emit(state, {type: 'enemyAttack', enemy: enemy.uid, style: 'aoe', targets: [...targets.map(targetKey), {protection: true}]});
     for (const unit of [...battleUnits(state)]) {
-      if (unit.hp > 0) damageUnit(state, unit, incomingDamage(unit, raw, damageType), enemy);
+      if (unit.hp > 0) damageUnit(state, unit, incomingDamage(unit, raw, damageType), enemy, damageType);
       if (state.phase !== 'enemy') return;
     }
     damageProtection(state, Math.round(baseAtk * (attack.protectionMult ?? .5)));
@@ -803,7 +985,7 @@ function enemyExecuteAttack(state, enemy, attack) {
     emit(state, {type: 'enemyAttack', enemy: enemy.uid, style: 'aoeUnits', targets: battleUnits(state).map(unit => targetKey({unit}))});
     for (const unit of [...battleUnits(state)]) {
       if (unit.hp <= 0) continue;
-      damageUnit(state, unit, incomingDamage(unit, raw, damageType), enemy);
+      damageUnit(state, unit, incomingDamage(unit, raw, damageType), enemy, damageType);
       if (state.phase !== 'enemy') return;
     }
     return;
@@ -828,7 +1010,7 @@ function enemyExecuteAttack(state, enemy, attack) {
       } else {
         log(state, `${enemy.name} 的第 2 段随机命中 ${unit.name}。`);
         emit(state, {type: 'enemyAttack', enemy: enemy.uid, style: 'random', targets: [{unit: unit.uid}]});
-        damageUnit(state, unit, incomingDamage(unit, raw, damageType), enemy);
+        damageUnit(state, unit, incomingDamage(unit, raw, damageType), enemy, damageType);
       }
     }
     return;
@@ -843,7 +1025,7 @@ function enemyExecuteAttack(state, enemy, attack) {
     if (!unit) return;
     log(state, `${enemy.name} 的随机段命中 ${unit.name}。`);
     emit(state, {type: 'enemyAttack', enemy: enemy.uid, style: 'random', targets: [{unit: unit.uid}]});
-    damageUnit(state, unit, incomingDamage(unit, raw, damageType), enemy);
+    damageUnit(state, unit, incomingDamage(unit, raw, damageType), enemy, damageType);
     return;
   }
   // 默认：单体遵守嘲讽。
@@ -852,7 +1034,7 @@ function enemyExecuteAttack(state, enemy, attack) {
   log(state, `${enemy.name} 发动单体攻击。`);
   emit(state, {type: 'enemyAttack', enemy: enemy.uid, style: 'single', targets: [targetKey(target)]});
   if (target.protection) damageProtection(state, raw);
-  else damageUnit(state, target.unit, incomingDamage(target.unit, raw, damageType), enemy);
+  else damageUnit(state, target.unit, incomingDamage(target.unit, raw, damageType), enemy, damageType);
 }
 
 function enemyAct(state, enemy) {
@@ -899,13 +1081,14 @@ function enemyAct(state, enemy) {
 export function createBattle(deck, {enemies = ENEMIES, protectionHp = 6000, startCost = 3, rng = Math.random} = {}) {
   const cards = deck.map((profile, index) => {
     const skill = profile.skill || profile.skills?.[0] || null;
-    const resident = skill?.kind === 'resident';
-    const spMax = resident ? Math.max(1, skill.spCost ?? profile.spMax ?? 4) : 0;
+    const resident = skill?.kind === 'resident' || profile.basic === true;
+    const spMax = profile.basic ? 0 : (resident ? Math.max(1, skill.spCost ?? profile.spMax ?? 4) : 0);
     return {
       ...profile,
       uid: `card-${index}`,
       hp: profile.maxHp,
       maxHp: profile.maxHp,
+      baseMaxHp: profile.maxHp,
       atk: profile.atk,
       def: profile.def ?? 0,
       res: profile.res ?? 0,
@@ -914,7 +1097,7 @@ export function createBattle(deck, {enemies = ENEMIES, protectionHp = 6000, star
       baseCost: profile.cost,
       baseSpMax: profile.spMax ?? 0,
       spMax,
-      sp: resident ? Math.min(spMax, skill.initialSp ?? 0) : 0,
+      sp: profile.basic ? 0 : (resident ? Math.min(spMax, skill.initialSp ?? 0) : 0),
       attackCharge: 0,
       cd: 0,
       skillCd: 0,
@@ -924,6 +1107,8 @@ export function createBattle(deck, {enemies = ENEMIES, protectionHp = 6000, star
       costMods: [],
       deployEffects: [],
       carried: profile.carried ?? 0,
+      skillActive: null,
+      basic: !!profile.basic,
       mandy: !!profile.mandy,
       faction: profile.faction || null,
     };
@@ -933,6 +1118,7 @@ export function createBattle(deck, {enemies = ENEMIES, protectionHp = 6000, star
     cost: startCost,
     phase: 'player',
     actions: {play: 1, swap: 1},
+    handLimit: HAND_LIMIT,
     hand: cards.slice(0, HAND_LIMIT),
     rest: cards.slice(HAND_LIMIT),
     battle: Array.from({length: BATTLE_SLOTS}, () => null),
@@ -944,6 +1130,9 @@ export function createBattle(deck, {enemies = ENEMIES, protectionHp = 6000, star
     marks: Object.fromEntries(MARK_NAMES.map(name => [name, 0])),
     chainCount: 0,
     chainUsed: new Set(),
+    xianlingAllTalent: false,
+    xianlingSourceMarking: false,
+    pendingRecall: null,
     specialDeploys: [],
     resolvingCard: null,
     log: ['战斗开始。把 7 张手牌打出，守住保护目标。'],
@@ -960,6 +1149,7 @@ export function createBattle(deck, {enemies = ENEMIES, protectionHp = 6000, star
 // ---------------------------------------------------------------------------
 
 function bounceCard(state, card) {
+  if (card.skillActive) endActiveSkill(state, card, {silent: true});
   const slot = state.battle.indexOf(card);
   if (slot >= 0) state.battle[slot] = null;
   const restIndex = state.rest.indexOf(card);
@@ -996,6 +1186,21 @@ function applyDeployEffects(state, card) {
         bounceCard(state, card);
         const mandy = findMandy(state);
         if (mandy) runCoStrike(state, mandy, effect);
+        break;
+      }
+      case 'xianlingPrecise': {
+        if (state.rng() < .5) {
+          const ready = state.rest.filter(target => (target.cd || 0) === 0);
+          const target = pick(ready, state.rng);
+          if (target) {
+            log(state, `天赋「精确计算」：${card.name} 部署触发，召回 ${target.name}。`);
+            recallCardToHand(state, target, {grantPrecise: false, source: 'talent'});
+          } else {
+            log(state, '天赋「精确计算」：休整区没有可召回的角色。');
+          }
+        } else {
+          log(state, `天赋「精确计算」：${card.name} 部署时未触发。`);
+        }
         break;
       }
       default:
@@ -1036,6 +1241,38 @@ function runCoStrike(state, mandy, effect) {
 // 出牌 / 换牌 / 弃牌
 // ---------------------------------------------------------------------------
 
+function activeSkillSource(card) {
+  return 'active:' + (card?.skillActive?.script || card?.skillActive?.name || '');
+}
+function endActiveSkill(state, card, {manual = false, silent = false} = {}) {
+  if (!card?.skillActive) return false;
+  const active = card.skillActive;
+  removeStatusesBySource(card, 'active:' + (active.script || ''));
+  if (active.script === 'xianlingLoop') {
+    card.maxHp = card.baseMaxHp || card.maxHp;
+    card.hp = Math.min(card.hp, card.maxHp);
+    if (state.handLimit === 10) state.handLimit = HAND_LIMIT;
+    card.hpLossTracked = 0;
+    card.hpLossMax = 0;
+  }
+  card.skillActive = null;
+  if (!silent) {
+    log(state, `${card.name} 的「${active.name}」${manual ? '手动关闭' : '结束'}。`);
+    emit(state, {type: 'skillEnd', unit: card.uid, name: active.name, manual});
+  }
+  return true;
+}
+export function closeActiveSkill(state, uid) {
+  if (state.phase !== 'player') return {ok: false, error: '当前不是你的行动阶段'};
+  const found = findCard(state, uid);
+  if (!found.card) return {ok: false, error: '找不到该角色'};
+  if (!found.card.skillActive) return {ok: false, error: '当前没有持续中的技能'};
+  if (!found.card.skillActive.manualClose) return {ok: false, error: '该技能无法手动关闭'};
+  endActiveSkill(state, found.card, {manual: true});
+  refreshAuras(state);
+  return {ok: true};
+}
+
 function fireInstantSkill(state, card, ctx = {}) {
   const skill = card.skill;
   if (!skill || skill.kind !== 'instant') return false;
@@ -1048,6 +1285,7 @@ function fireInstantSkill(state, card, ctx = {}) {
   card.skillCds[card.carried ?? 0] = card.skillCd;
   log(state, `${card.name} 触发瞬发技能「${skill.name}」。`);
   emit(state, {type: 'skill', unit: card.uid, name: skill.name, active: true, kind: 'instant'});
+  applyXianlingSourceDebuff(state, card);
   applyEffect(state, card, skill.effect, {...ctx, source: 'skill', dealer: card, dealerActive: true});
   return true;
 }
@@ -1063,7 +1301,7 @@ export function playCard(state, uid, slot = 0, options = {}) {
   const price = playCost(card);
   if (state.cost < price) return {ok: false, error: '费用不足'};
   const skill = card.skill || null;
-  const resident = skill?.kind === 'resident';
+  const resident = skill?.kind === 'resident' || card.basic === true;
   if (special) {
     if (!(state.specialDeploys || []).includes(uid)) return {ok: false, error: '当前没有可用的特殊部署'};
     if (resident && (slot < 0 || slot >= BATTLE_SLOTS || state.battle[slot])) {
@@ -1083,11 +1321,11 @@ export function playCard(state, uid, slot = 0, options = {}) {
   const ctx = {specialDeploy: special};
   if (resident) {
     card.hp = card.maxHp;
-    card.spMax = Math.max(1, skill?.spCost ?? card.baseSpMax ?? 4);
-    card.sp = Math.min(card.spMax, skill?.initialSp ?? 0);
+    card.spMax = card.basic ? 0 : Math.max(1, skill?.spCost ?? card.baseSpMax ?? 4);
+    card.sp = card.basic ? 0 : Math.min(card.spMax, skill?.initialSp ?? 0);
     card.attackCharge = 0;
     state.battle[slot] = card;
-    log(state, `${card.name} 部署到第 ${slot + 1} 格（驻场技能，技力 ${card.sp}/${card.spMax}）。`);
+    log(state, `${card.name} 部署到第 ${slot + 1} 格${card.basic ? '（基础单位）' : `（驻场技能，技力 ${card.sp}/${card.spMax}）`}。`);
     if (card.hp > 0) runTalentTriggers(state, card, 'play', ctx);
     applyDeployEffects(state, card);
     if (card.hp <= 0) defeatUnit(state, card);
@@ -1105,7 +1343,7 @@ export function playCard(state, uid, slot = 0, options = {}) {
       state.resolvingCard = null;
     }
     if (!state.hand.includes(card) && !state.battle.includes(card)) {
-      card.cd = 0;
+      card.cd = Math.max(0, card.cooldown || 0);
       state.rest.push(card);
       emit(state, {type: 'toRest', unit: card.uid, name: card.name, reason: 'instant'});
       log(state, `${card.name} 进入后备区域。`);
@@ -1126,7 +1364,7 @@ export function swapCard(state, uid) {
   const candidates = swapCandidates(state, card);
   if (!candidates.length) return {ok: false, error: '休整区没有可换的同职业角色'};
   state.hand.splice(index, 1);
-  card.cd = 0;
+  card.cd = Math.max(0, card.cooldown || 0);
   state.rest.push(card);
   const incoming = pick(candidates, state.rng);
   state.rest.splice(state.rest.indexOf(incoming), 1);
@@ -1145,7 +1383,7 @@ export function discardCards(state, uids = []) {
   if (!cards.length) return {ok: false, error: '没有选择要弃置的牌'};
   for (const card of cards) {
     state.hand.splice(state.hand.indexOf(card), 1);
-    card.cd = 0;
+    card.cd = Math.max(0, card.cooldown || 0);
     state.rest.push(card);
     log(state, `弃置 ${card.name} 进入休整区。`);
     runTalentTriggers(state, card, 'discard', {});
@@ -1168,6 +1406,7 @@ export function setCarriedSkill(state, uid, index, {force = false} = {}) {
     return {ok: false, error: '技能序号无效'};
   }
   const skill = skills[index];
+  if (card.skillActive) endActiveSkill(state, card, {silent: true});
   card.skillCds = card.skillCds || {};
   card.skillCds[card.carried ?? 0] = card.skillCd || 0;
   card.skill = skill;
@@ -1189,6 +1428,7 @@ export function setCarriedSkill(state, uid, index, {force = false} = {}) {
 export function skillReady(state, card) {
   const reasons = [];
   if (!card?.skill) return {ready: false, reasons: ['没有技能']};
+  if (card.skillActive) return {ready: false, reasons: [`技能持续中（还需 ${card.skillActive.turns} 回合）`]};
   if (card.skill.kind !== 'resident') return {ready: false, reasons: ['瞬发技能在出牌时自动发动']};
   const found = findCard(state, card.uid);
   if (found.zone !== 'battle') reasons.push('驻场技能需要先部署');
@@ -1208,6 +1448,7 @@ export function activateSkill(state, uid) {
   if (!skill || skill.kind !== 'resident') {
     return {ok: false, error: '该角色携带的是瞬发技能，出牌时自动发动'};
   }
+  if (card.skillActive) return {ok: false, error: `技能持续中（还需 ${card.skillActive.turns} 回合）`};
   if (zone !== 'battle') return {ok: false, error: '驻场技能需要先部署'};
   if ((card.skillCd || 0) > 0) return {ok: false, error: `技能冷却中（还需 ${card.skillCd} 回合）`};
   if ((card.spMax || 0) > 0 && (card.sp || 0) < card.spMax) {
@@ -1217,8 +1458,12 @@ export function activateSkill(state, uid) {
   card.skillCd = skill.cooldown || 0;
   card.skillCds = card.skillCds || {};
   card.skillCds[card.carried ?? 0] = card.skillCd;
+  if (skill.sustained) {
+    card.skillActive = { name: skill.name, turns: skill.duration ?? 1, manualClose: !!skill.manualClose, script: skill.effect?.script || skill.name };
+  }
   log(state, `${card.name} 开启技能「${skill.name}」。`);
   emit(state, {type: 'skill', unit: card.uid, name: skill.name, active: true, kind: 'resident'});
+  applyXianlingSourceDebuff(state, card);
   applyEffect(state, card, skill.effect, {source: 'skill', dealer: card});
   refreshAuras(state);
   checkEnd(state);
@@ -1235,6 +1480,7 @@ export const CHAIN_CONDITIONS = {
   allyHurt: state => state.protection.hp < state.protection.maxHp
     || battleUnits(state).some(unit => unit.hp < unit.maxHp),
   hasFieldResident: state => battleUnits(state).length >= 1,
+  handBelow2: state => state.hand.length < 2,
 };
 
 function chainCostOptions(chain) {
@@ -1271,6 +1517,7 @@ export function chainReady(state, card) {
   if (state.chainUsed.has(card.uid)) reasons.push('该角色本回合已发动过连携技');
   if ((card.chainCd || 0) > 0) reasons.push(`连携冷却中（还需 ${card.chainCd} 回合）`);
   if (state.chainCount >= CHAIN_PER_TURN_CAP) reasons.push(`本回合连携次数已达上限（${CHAIN_PER_TURN_CAP} 次）`);
+  if (state.pendingRecall) reasons.push('请先选择要召回的休整区角色');
   for (const condition of chain.conditions || []) {
     const check = CHAIN_CONDITIONS[condition.requires];
     const met = check ? check(state) : true;
@@ -1293,7 +1540,7 @@ export function chainReady(state, card) {
 export function chainCandidates(state) {
   const hand = [];
   const field = [];
-  if (state.phase !== 'player') return {hand, field};
+  if (state.phase !== 'player' || state.pendingRecall) return {hand, field};
   for (const card of state.hand) {
     if (card.skill?.kind !== 'instant') continue;
     if (chainReady(state, card).ready) hand.push(card);
@@ -1306,6 +1553,23 @@ export function chainCandidates(state) {
 }
 
 // 换牌只能选休整区中已经冷却完毕的同职业角色。
+export function resolvePendingRecall(state, uid) {
+  const pending = state.pendingRecall;
+  if (!pending) return {ok: false, error: '当前没有待选择的召回'};
+  if (!pending.uids.includes(uid)) return {ok: false, error: '该角色不在本次可召回名单中'};
+  const card = state.rest.find(item => item.uid === uid);
+  if (!card) return {ok: false, error: '该角色已不在休整区'};
+  state.pendingRecall = null;
+  recallCardToHand(state, card, {source: pending.source || 'chain'});
+  refreshAuras(state);
+  return {ok: true};
+}
+export function skipPendingRecall(state) {
+  if (!state.pendingRecall) return {ok: false, error: '当前没有待选择的召回'};
+  state.pendingRecall = null;
+  return {ok: true};
+}
+
 export function swapCandidates(state, card) {
   if (!card) return [];
   return state.rest.filter(item => item.cls === card.cls && (item.cd || 0) === 0);
@@ -1372,6 +1636,12 @@ function tickCardTimers(state) {
       card.skillCd -= 1;
     }
     if (card.chainCd > 0) card.chainCd -= 1;
+    if (card.skillActive) {
+      const active = card.skillActive;
+      if (active.script === 'xianlingLoop' && state.hand.length > 8) active.turns += 2;
+      active.turns -= 1;
+      if (active.turns <= 0) endActiveSkill(state, card, {expired: true});
+    }
     for (let i = (card.costMods || []).length - 1; i >= 0; i -= 1) {
       const mod = card.costMods[i];
       if (!Number.isFinite(mod.turns)) continue;
@@ -1384,6 +1654,7 @@ function tickCardTimers(state) {
 
 function finishTurn(state) {
   tickCardTimers(state);
+  returnAutoReturnCards(state);
 }
 
 function beginTurn(state) {
@@ -1397,6 +1668,7 @@ function beginTurn(state) {
   refreshAuras(state);
   log(state, `第 ${state.turn} 回合开始，费用 +1，连携点 +1。`);
   emit(state, {type: 'turn', turn: state.turn});
+  xianlingPreciseTurnStart(state);
   // 自动回复型驻场技能：回合开始 +1 技力；受击回复型不加。
   for (const unit of battleUnits(state)) {
     if (unit.skill?.kind !== 'resident' || !unit.spMax) continue;
@@ -1410,13 +1682,37 @@ function beginTurn(state) {
   checkEnd(state);
 }
 
+function xiaogaogaoNetworkAttack(state, unit) {
+  const targets = aliveEnemies(state).slice(0, 2);
+  for (const target of targets) {
+    if (!target || target.hp <= 0) continue;
+    const double = state.rng() < .4;
+    const damageType = state.rng() < .2 ? '法术' : '物理';
+    let hits = 0;
+    for (let i = 0; i < (double ? 2 : 1); i += 1) {
+      if (target.hp <= 0) break;
+      emit(state, {type: 'basic', unit: unit.uid, target: target.uid, name: unit.name});
+      damageEnemy(state, target, effectiveAtk(unit), {source: 'basic', dealer: unit, damageType, skipXggCost: true});
+      hits += 1;
+    }
+    if (hits > 0) addCost(state, hits === 2 ? 3 : 1);
+  }
+  checkEnd(state);
+}
+
 // 每名已部署的驻场角色每回合可普攻 1 次；迟滞会降低其攻击速度（用充能体现）。
 function playerBasicAttacks(state) {
   for (const unit of [...battleUnits(state)]) {
-    if (unit.hp <= 0 || unit.skill?.kind !== 'resident') continue;
+    if (unit.hp <= 0 || !isResidentCard(unit)) continue;
     unit.attackCharge = (unit.attackCharge || 0) + effectiveSpeed(unit);
     if (unit.attackCharge < 1) continue;
     unit.attackCharge -= 1;
+    if (unit.skillActive?.script === 'xiaogaogaoNetwork') {
+      log(state, `${unit.name} 同时攻击 2 个目标。`);
+      xiaogaogaoNetworkAttack(state, unit);
+      if (state.phase === 'won') break;
+      continue;
+    }
     const target = aliveEnemies(state)[0];
     if (!target) break;
     log(state, `${unit.name} 进行普攻。`);
@@ -1429,6 +1725,7 @@ function playerBasicAttacks(state) {
 
 export function endTurn(state) {
   if (state.phase !== 'player') return {ok: false, error: '当前不是你的行动阶段'};
+  if (state.pendingRecall) return {ok: false, error: '请先选择要召回的休整区角色'};
   // 结回合：先结算已部署角色的普攻，再进入敌方行动。
   playerBasicAttacks(state);
   if (state.phase === 'won') return {ok: true};
@@ -1442,10 +1739,11 @@ export function endTurn(state) {
   checkEnd(state);
   if (state.phase === 'won' || state.phase === 'lost') return {ok: true};
   finishTurn(state);
-  if (state.hand.length > HAND_LIMIT) {
+  const handLimit = state.handLimit ?? HAND_LIMIT;
+  if (state.hand.length > handLimit) {
     state.phase = 'overflow';
     state.overflow = true;
-    log(state, `手牌超过 ${HAND_LIMIT} 张，需要弃置 ${state.hand.length - HAND_LIMIT} 张。`);
+    log(state, `手牌超过 ${handLimit} 张，需要弃置 ${state.hand.length - handLimit} 张。`);
     return {ok: true, overflow: true};
   }
   beginTurn(state);
@@ -1459,14 +1757,15 @@ export function retreatCard(state, uid) {
   if (!found.card) return {ok: false, error: '找不到该角色'};
   if (found.zone !== 'battle') return {ok: false, error: '只有已部署的角色可以撤退'};
   const card = found.card;
+  if (card.skillActive) endActiveSkill(state, card, {silent: true});
   const slot = state.battle.indexOf(card);
   state.battle[slot] = null;
   card.hp = Math.max(1, card.hp);
   card.sp = 0;
   card.attackCharge = 0;
-  card.cd = 0;
+  card.cd = Math.max(0, card.cooldown || 0);
   state.rest.push(card);
-  log(state, `${card.name} 主动撤退，进入后备区域。`);
+  log(state, `${card.name} 主动撤退，进入后备区域（冷却 ${card.cd} 回合）。`);
   emit(state, {type: 'retreat', unit: card.uid, name: card.name, slot});
   refreshAuras(state);
   return {ok: true};
@@ -1511,6 +1810,7 @@ export function debugRecallRest(state, uid) {
 export function debugRecallField(state, uid) {
   const card = state.battle.find(item => item?.uid === uid);
   if (!card) return {ok: false, error: '该角色不在场上'};
+  if (card.skillActive) endActiveSkill(state, card, {silent: true});
   const slot = state.battle.indexOf(card);
   state.battle[slot] = null;
   card.hp = card.maxHp;
@@ -1531,8 +1831,9 @@ export function debugSetSkill(state, uid, index) {
 export function finishOverflow(state, uids = []) {
   if (state.phase !== 'overflow') return {ok: false, error: '当前不需要处理手牌超限'};
   const cards = state.hand.filter(card => uids.includes(card.uid));
-  if (state.hand.length - cards.length > HAND_LIMIT) {
-    return {ok: false, error: `还需要弃置 ${state.hand.length - cards.length - HAND_LIMIT} 张`};
+  const handLimit = state.handLimit ?? HAND_LIMIT;
+  if (state.hand.length - cards.length > handLimit) {
+    return {ok: false, error: `还需要弃置 ${state.hand.length - cards.length - handLimit} 张`};
   }
   for (const card of cards) {
     state.hand.splice(state.hand.indexOf(card), 1);
@@ -1665,9 +1966,114 @@ function mandyChain(state, card) {
   mandySpecialEffect(state, '配器辨识');
 }
 
+function xianlingEnumeration(state, card) {
+  recallReady(state, 1, {source: 'skill'});
+  const source = activeSkillSource(card);
+  entityStatuses(card).push(
+    {key: 'xianling-enum-dodge', name: '枚举法·双闪避', flag: 'dodge', dodgeType: 'all', ratio: .2, turns: null, kind: 'buff', source},
+    {key: 'xianling-enum-conceal', name: '枚举法·不易成为目标', flag: 'targetDown', turns: null, kind: 'buff', source},
+  );
+  log(state, `${card.name} 获得 20% 物理与法术闪避，且不易成为敌人目标。`);
+  emit(state, {type: 'buff', target: {unit: card.uid}, name: '枚举法·双闪避'});
+}
+function xianlingLoop(state, card) {
+  card.baseMaxHp = card.baseMaxHp || card.maxHp;
+  const oldMax = card.maxHp;
+  const nextMax = Math.round(card.baseMaxHp * 3.5);
+  card.maxHp = nextMax;
+  if (nextMax > oldMax) card.hp = Math.min(nextMax, card.hp + (nextMax - oldMax));
+  const source = activeSkillSource(card);
+  addStatStatus(card, {
+    key: 'xianling-loop-def', name: '循环遍历·防御 +100%', stat: 'def', mode: 'pct',
+    unitAmount: 1, maxStacks: 1, turns: null, source,
+  });
+  entityStatuses(card).push(
+    {key: 'xianling-loop-dodge', name: '循环遍历·物理闪避', flag: 'dodge', dodgeType: '物理', ratio: .8, turns: null, kind: 'buff', source},
+    {key: 'xianling-loop-target', name: '循环遍历·吸引攻击', flag: 'targetUp', turns: null, kind: 'buff', source},
+    {key: 'xianling-loop-counter', name: '循环遍历·反击', flag: 'counter', ratio: 1.1, turns: null, kind: 'buff', source},
+  );
+  card.hpLossTracked = 0;
+  card.hpLossMax = card.maxHp;
+  state.handLimit = 10;
+  log(state, `${card.name} 生命上限提升至 ${card.maxHp}，防御 +100%，获得 80% 物理闪避与反击。`);
+  emit(state, {type: 'buff', target: {unit: card.uid}, name: '循环遍历'});
+}
+function applyXianlingSourceDebuff(state, card) {
+  if (!card || !entityStatuses(card).some(status => status.flag === 'xianlingSource')) return;
+  const target = aliveEnemies(state)[0];
+  if (!target) return;
+  entityStatuses(target).push(
+    {name: '源码分析·物理脆弱', flag: 'vulnerable', ratio: .1, damageType: '物理', turns: 2, kind: 'debuff', source: 'skill'},
+    {name: '源码分析·法抗 -5', stat: 'res', mode: 'flat', amount: -5, turns: 2, kind: 'debuff', source: 'skill'},
+  );
+  log(state, `${card.name} 的「源码分析」使 ${target.name} 获得 10% 物理脆弱与法抗 -5。`);
+  emit(state, {type: 'debuff', target: {enemy: target.uid}, name: '源码分析'});
+}
+function xianlingSource(state, card) {
+  state.xianlingAllTalent = true;
+  card.xianlingAutoReturn = true;
+  state.xianlingSourceMarking = true;
+  try {
+    recallReady(state, 2, {source: 'skill'});
+    recallWithCooldown(state, 2);
+    const extra = Math.min(2, Math.floor(aliveEnemies(state).length / 3));
+    recallReady(state, extra, {source: 'skill'});
+  } finally {
+    state.xianlingSourceMarking = false;
+  }
+  log(state, `${card.name} 发动「源码分析」，天赋二的对象变为所有角色。`);
+  emit(state, {type: 'buff', target: {unit: card.uid}, name: '源码分析'});
+}
+function xianlingChain(state, card) {
+  if (state.hand.length < 3) {
+    recallReady(state, 2, {source: 'chain'});
+  } else {
+    const ready = state.rest.filter(entry => (entry.cd || 0) === 0);
+    if (ready.length) state.pendingRecall = {kind: 'xianlingChain', source: 'chain', uids: ready.map(entry => entry.uid)};
+  }
+  if (card.skill?.kind === 'resident' && card.spMax > 0) {
+    card.sp = Math.min(card.spMax, (card.sp || 0) + 1);
+    log(state, `${card.name} 携带驻场技能，技力 +1。`);
+    emit(state, {type: 'sp', target: {unit: card.uid}, amount: 1});
+  }
+}
+function xiaogaogaoBurst(state, card) {
+  const hit = (scale, damageType) => {
+    const target = aliveEnemies(state)[0];
+    if (!target) return;
+    damageEnemy(state, target, Math.round(effectiveAtk(card) * scale), {
+      source: 'skill', dealer: card, damageType, dealerActive: true,
+    });
+  };
+  for (let i = 0; i < 3; i += 1) hit(.23, '物理');
+  hit(.06, '法术');
+  log(state, `${card.name} 发动「方块爆破」。`);
+  emit(state, {type: 'skill', unit: card.uid, name: '方块爆破', active: true, kind: 'instant'});
+}
+function xiaogaogaoNetwork(state, card) {
+  addStatStatus(card, {
+    key: 'xgg-network-atk', name: '网络连锁·攻击 +45%', stat: 'atk', mode: 'pct',
+    unitAmount: .45, maxStacks: 1, turns: null, source: activeSkillSource(card),
+  });
+  log(state, `${card.name} 进入「网络连锁」：可同时攻击 2 个目标。`);
+  emit(state, {type: 'buff', target: {unit: card.uid}, name: '网络连锁·攻击 +45%'});
+}
+function xiaogaogaoChain(state, card) {
+  const gain = 2 + (state.rng() < .5 ? 1 : 0);
+  addCost(state, gain);
+  log(state, `${card.name} 的「服务器宣传」获得 ${gain} 点费用。`);
+}
+
 const MANDY_SCRIPTS = {
   mandyEmergency,
   mandyParallel,
   mandyVoice,
   mandyChain,
+  xianlingEnumeration,
+  xianlingLoop,
+  xianlingSource,
+  xianlingChain,
+  xiaogaogaoBurst,
+  xiaogaogaoNetwork,
+  xiaogaogaoChain,
 };

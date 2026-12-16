@@ -1,4 +1,5 @@
 import { encodeSaveFile, decodeSaveFile, saveFileName, SAVE_EXTENSION } from './save-codec.js';
+import { DEBUG_LEGACY_KEY } from './gacha.js';
 
 const MAX = 9999999;
 
@@ -17,7 +18,7 @@ const short = n => n >= 10000 ? `${+(n / 10000).toFixed(1)}万` : n >= 1000 ? `$
 export function installCheatPanel({ getState, save, update, replaceState, onReset }) {
   const dialog = document.createElement('dialog');
   dialog.id = 'cheat-dialog';
-  dialog.setAttribute('aria-label', '资源注入后台');
+  dialog.setAttribute('aria-label', '调试菜单');
 
   const rows = RESOURCES.map(item => `
     <article class="cheat-row">
@@ -30,11 +31,11 @@ export function installCheatPanel({ getState, save, update, replaceState, onRese
     <div class="cheat-shell">
       <header class="cheat-head">
         <div>
-          <span class="cheat-eyebrow">ROOT TERMINAL / 资源注入</span>
-          <h2>后台已接通</h2>
-          <p>这些数字不属于任何一次寻访，它们只属于此刻的你。</p>
+          <span class="cheat-eyebrow">DEBUG TERMINAL / 调试菜单</span>
+          <h2>调试菜单</h2>
+          <p>本地资源、存档与调试选项。</p>
         </div>
-        <button class="cheat-close" data-cheat-close aria-label="关闭后台">×</button>
+        <button class="cheat-close" data-cheat-close aria-label="关闭调试菜单">×</button>
       </header>
       <div class="cheat-rows">${rows}</div>
       <div class="cheat-custom">
@@ -70,13 +71,20 @@ export function installCheatPanel({ getState, save, update, replaceState, onRese
       </div>
       <div class="cheat-saves">
         <div class="cheat-saves-head">
+          <span>调试选项</span>
+          <small>切换后刷新页面</small>
+        </div>
+        <label class="cheat-toggle"><input type="checkbox" data-debug-legacy> 是否启用老版四星五星角色</label>
+      </div>
+      <div class="cheat-saves">
+        <div class="cheat-saves-head">
           <span>测试功能</span>
           <small>3D 战斗演武 · 独立页面</small>
         </div>
         <a class="cheat-battle" href="battle.html">进入战斗场景（测试）<span aria-hidden="true">→</span></a>
       </div>
       <div class="cheat-status" data-cheat-status>已连接本地存档 · 修改即时生效</div>
-      <p class="cheat-hint">再次依次按下 <kbd>↑</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd><kbd>←</kbd><kbd>→</kbd><kbd>B</kbd><kbd>A</kbd> 可关闭面板 · 依次点击左上、右下、左上、右下角可打开</p>
+      <p class="cheat-hint">再次依次按下 <kbd>↑</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd><kbd>←</kbd><kbd>→</kbd><kbd>B</kbd><kbd>A</kbd> 可关闭调试菜单 · 依次点击左上、右下、左上、右下角可打开</p>
     </div>`;
   document.body.append(dialog);
 
@@ -86,12 +94,12 @@ export function installCheatPanel({ getState, save, update, replaceState, onRese
   const values = new Map([...dialog.querySelectorAll('[data-value]')].map(node => [node.dataset.value, node]));
   const fileInput = dialog.querySelector('[data-cheat-file]');
   const saveMeta = dialog.querySelector('[data-cheat-save-meta]');
+  const legacyToggle = dialog.querySelector('[data-debug-legacy]');
   let flashTimer;
 
   const read = key => key === 'contracts' ? getState().contracts || 0 : getState()[key] || 0;
   const write = (key, value) => {
     const next = Math.max(0, Math.min(MAX, Math.floor(value)));
-    if (next !== (getState()[key] || 0)) getState().cheated = true;
     getState()[key] = next;
     return next;
   };
@@ -100,6 +108,9 @@ export function installCheatPanel({ getState, save, update, replaceState, onRese
     for (const [key, node] of values) {
       const next = read(key).toLocaleString('zh-CN');
       if (node.textContent !== next) node.textContent = next;
+    }
+    if (legacyToggle) {
+      try { legacyToggle.checked = localStorage.getItem(DEBUG_LEGACY_KEY) === '1'; } catch { legacyToggle.checked = false; }
     }
     if (saveMeta) {
       const stamp = getState().lastLoginAt;
@@ -230,6 +241,12 @@ export function installCheatPanel({ getState, save, update, replaceState, onRese
     }
   });
 
+  legacyToggle?.addEventListener('change', () => {
+    try { localStorage.setItem(DEBUG_LEGACY_KEY, legacyToggle.checked ? '1' : '0'); } catch {}
+    save();
+    window.location.reload();
+  });
+
   fileInput.addEventListener('change', () => {
     const file = fileInput.files?.[0];
     fileInput.value = '';
@@ -333,7 +350,7 @@ export function installCheatPanel({ getState, save, update, replaceState, onRese
 
   const version = document.querySelector('.version');
   if (version) {
-    version.title = '终端后门：↑ ↑ ↓ ↓ ← → ← → B A';
+    version.title = '调试菜单：↑ ↑ ↓ ↓ ← → ← → B A';
     version.addEventListener('dblclick', () => (dialog.open ? dialog.close() : open()));
   }
 

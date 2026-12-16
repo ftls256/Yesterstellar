@@ -1,4 +1,4 @@
-import { roster, acquisitionReward } from './gacha.js';
+import { fullRoster, acquisitionReward } from './gacha.js';
 
 const validAmount = value => Number.isSafeInteger(value) && value >= 0;
 export function backfillRewards(state, now = Date.now()) {
@@ -6,12 +6,12 @@ export function backfillRewards(state, now = Date.now()) {
   const receipt={version:1,ordinary:0,advanced:0,reviewed:0,unrecorded:0,uncertain:0,time:now};
   const unique=new Map();
   for(const row of state.history){
-    if(!Number.isSafeInteger(row.number)||row.number<1||row.number>state.total||!roster.some(x=>x.name===row.name))continue;
+    if(!Number.isSafeInteger(row.number)||row.number<1||row.number>state.total||!fullRoster.some(x=>x.name===row.name))continue;
     if(!unique.has(row.number))unique.set(row.number,row);
   }
   const records=[...unique.values()].sort((a,b)=>a.number-b.number);
   const hasExchanges=Object.values(state.poolProgress||{}).some(x=>x.exchanges>0);
-  for(const item of roster){
+  for(const item of fullRoster){
     const rows=records.filter(x=>x.name===item.name),count=state.collection[item.name]||0;
     if(rows.length>count){receipt.uncertain+=rows.length;continue;}
     for(let i=0;i<rows.length;i++){

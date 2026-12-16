@@ -1,6 +1,6 @@
-import {roster,operatorPortrait} from './gacha.js';
+import {roster} from './gacha.js';
 import {avatarMarkup,validPlayerName,DEBUG_PLAYER_NAME} from './player.js';
-import {isAwakened} from './levels.js';
+import {isAwakened,displayPortrait,selectedSkin,setSelectedSkin} from './levels.js';
 import {playTone} from './audio.js';
 
 export const LOBBY_PORTRAIT_KEY = 'gachamu-lobby-operator';
@@ -28,6 +28,7 @@ export class SettingsUI {
         <button type="button" role="tab" data-settings-tab="general" aria-selected="true">基础设置</button>
         <button type="button" role="tab" data-settings-tab="avatar" aria-selected="false">更换头像</button>
         <button type="button" role="tab" data-settings-tab="portrait" aria-selected="false">主界面立绘</button>
+        <button type="button" role="tab" data-settings-tab="global-portrait" aria-selected="false">全局立绘</button>
       </div>
       <section class="settings-panel" data-settings-panel="general">
         <form id="rename-form"><label for="rename-input">玩家名称</label><div class="rename-controls"><input id="rename-input" required placeholder="3—15 个字符"><button class="profile-primary" type="submit">修改名字</button></div></form>
@@ -40,6 +41,10 @@ export class SettingsUI {
       <section class="settings-panel" data-settings-panel="portrait" hidden>
         <p class="settings-hint">只能选择已获得的干员，显示在大厅左侧。</p>
         <div id="portrait-options" class="portrait-options"></div>
+      </section>
+      <section class="settings-panel" data-settings-panel="global-portrait" hidden>
+        <p class="settings-hint">切换角色在所有界面使用的立绘；觉醒立绘需要达到满级。</p>
+        <div id="global-portrait-options" class="global-portrait-options"></div>
       </section>`;
     this.dialog.querySelector('#rename-form').addEventListener('submit',event=>{event.preventDefault();this.submitName(this.dialog.querySelector('#rename-input'),false);});
     this.dialog.querySelector('#rename-input').addEventListener('input',event=>event.target.setCustomValidity(''));
@@ -62,18 +67,29 @@ export class SettingsUI {
       this.dialog.querySelector(`[data-avatar-index="${button.dataset.avatarIndex}"]`)?.focus();
     });
     this.dialog.querySelector('#portrait-options').addEventListener('click',event=>{
-      const button = event.target.closest('[data-portrait-name]');
+      const button = event.target.closest('[data-lobby-operator]');
       if (!button) return;
-      const name = button.dataset.portraitName;
-      const variant = button.dataset.portraitVariant || 'default';
-      const item = roster.find(entry=>entry.name===name);
+      const name = button.dataset.lobbyOperator;
       if (!this.getState().collection[name]) return;
-      if (variant === 'awakened' && !isAwakened(this.getState(),item)) return;
-      const key = variant === 'awakened' ? `${name}|awakened` : name;
-      try { localStorage.setItem(LOBBY_PORTRAIT_KEY,key); } catch {}
+      try { localStorage.setItem(LOBBY_PORTRAIT_KEY,name); } catch {}
       this.renderPortraitOptions();
-      window.dispatchEvent(new CustomEvent('lobby-portrait-change',{detail:{name:key}}));
-      this.dialog.querySelector(`[data-portrait-name="${name}"]`)?.focus();
+      window.dispatchEvent(new CustomEvent('lobby-portrait-change',{detail:{name}}));
+      this.dialog.querySelector(`[data-lobby-operator="${name}"]`)?.focus();
+    });
+    this.dialog.querySelector('#global-portrait-options').addEventListener('click',event=>{
+      const button = event.target.closest('[data-global-portrait-name]');
+      if (!button) return;
+      const name = button.dataset.globalPortraitName;
+      const variant = button.dataset.globalPortraitVariant || 'default';
+      const item = roster.find(entry=>entry.name===name);
+      if (!item) return;
+      if (variant === 'awakened' && !isAwakened(this.getState(),item)) return;
+      setSelectedSkin(name,variant);
+      this.renderGlobalPortraitOptions();
+      this.renderPortraitOptions();
+      window.dispatchEvent(new CustomEvent('global-portrait-change',{detail:{name,variant}}));
+      window.dispatchEvent(new CustomEvent('lobby-portrait-change',{detail:{name}}));
+      this.dialog.querySelector(`[data-global-portrait-name="${name}"][data-global-portrait-variant="${variant}"]`)?.focus();
     });
     document.body.append(this.nameDialog,this.dialog);
     document.querySelector('.settings-button').addEventListener('click',()=>this.open());
@@ -121,9 +137,9 @@ export class SettingsUI {
     const owned = roster.filter(item=>state.collection[item.name]);
     let current = '';
     try { current = localStorage.getItem(LOBBY_PORTRAIT_KEY) || ''; } catch {}
+    if (current.endsWith('|awakened')) current = current.slice(0, -9);
     if (!current && owned.length) {
-      const first = owned[0];
-      current = isAwakened(state,first) && first.awakenedPortrait ? `${first.name}|awakened` : first.name;
+      current = owned[0].name;
       try { localStorage.setItem(LOBBY_PORTRAIT_KEY, current); } catch {}
     }
     const container = this.dialog.querySelector('#portrait-options');
@@ -131,19 +147,31 @@ export class SettingsUI {
       container.innerHTML = '<p class="settings-empty">还没有已获得的干员，先去寻访结识一位吧。</p>';
       return;
     }
-    const currentAwakened = current.endsWith('|awakened');
-    const currentName = currentAwakened ? current.slice(0, -9) : current;
-    container.innerHTML = owned.map(item=>{
-      const options = [`<button type="button" data-portrait-name="${item.name}" data-portrait-variant="default" aria-pressed="${!currentAwakened && item.name===currentName}"><img src="${operatorPortrait(item)}" alt="${item.name}立绘"><span>${item.name}</span></button>`];
-      if (isAwakened(state,item) && item.awakenedPortrait) {
-        options.push(`<button type="button" data-portrait-name="${item.name}" data-portrait-variant="awakened" aria-pressed="${currentAwakened && item.name===currentName}"><img src="${item.awakenedPortrait}" alt="${item.name}觉醒立绘"><span>${item.name}</span></button>`);
-      }
-      return options.join('');
+    container.innerHTML = owned.map(item=>`<button type="button" data-lobby-operator="${item.name}" aria-pressed="${item.name===current}"><img src="${displayPortrait(state,item)}" alt="${item.name}立绘"><span>${item.name}</span></button>`).join('');
+  }
+  renderGlobalPortraitOptions() {
+    const state = this.getState();
+    const items = roster.filter(item=>item.awakenedPortrait);
+    const container = this.dialog.querySelector('#global-portrait-options');
+    if (!items.length) {
+      container.innerHTML = '<p class="settings-empty">当前没有拥有多套立绘的角色。</p>';
+      return;
+    }
+    container.innerHTML = items.map(item=>{
+      const unlocked = isAwakened(state,item);
+      const selected = selectedSkin(item.name);
+      const current = selected === 'default' ? 'default' : (selected === 'awakened' && unlocked ? 'awakened' : (unlocked && !selected ? 'awakened' : 'default'));
+      const artDefault = item.portrait || 'character.webp';
+      return `<article class="global-portrait-card"><b>${item.name}</b><div class="global-portrait-variants">
+        <button type="button" data-global-portrait-name="${item.name}" data-global-portrait-variant="default" aria-pressed="${current==='default'}"><img src="${artDefault}" alt="${item.name}默认立绘"><span>默认</span></button>
+        <button type="button" data-global-portrait-name="${item.name}" data-global-portrait-variant="awakened" aria-pressed="${current==='awakened'}" ${unlocked?'':'disabled'}><img src="${item.awakenedPortrait}" alt="${item.name}觉醒立绘"><span>觉醒${unlocked?'':' · 未解锁'}</span></button>
+      </div></article>`;
     }).join('');
   }
   renderOptions() {
     this.renderAvatarOptions();
     this.renderPortraitOptions();
+    this.renderGlobalPortraitOptions();
   }
   open() {
     this.dialog.querySelector('#rename-input').value = this.getState().player.name;

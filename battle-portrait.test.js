@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {roster} from './gacha.js';
+import {roster, CURRENT_POOL, poolPreviewPortrait} from './gacha.js';
 import {buildDeck, buildProfile} from './battle-data.js';
 import {createBattle, playCard} from './battle-engine.js';
 import {displayPortrait, maxLevelFor, setSelectedSkin} from './levels.js';
@@ -17,6 +17,7 @@ test('战斗卡面跟随立绘选择，手牌、休整与部署保留相同立�
     assert.ok(item.awakenedPortrait);
     const progress = {levels:{[item.name]:maxLevelFor(item)}};
     setSelectedSkin(item.name,'awakened');
+    assert.equal(poolPreviewPortrait(item,CURRENT_POOL),item.awakenedPortrait);
     const deck = buildDeck({[item.name]:1},progress);
     assert.equal(deck[0].portrait,item.awakenedPortrait);
     assert.equal(deck[0].portrait,displayPortrait(progress,item));
@@ -29,6 +30,7 @@ test('战斗卡面跟随立绘选择，手牌、休整与部署保留相同立�
     assert.equal(restBattle.rest.find(x=>x.name===item.name).portrait,item.awakenedPortrait);
     setSelectedSkin(item.name,'default');
     assert.equal(buildProfile(item,0,progress).portrait,item.portrait);
+    assert.equal(poolPreviewPortrait(item,CURRENT_POOL),item.portrait, '全局立绘会覆盖卡池大图的默认配置');
     setSelectedSkin(item.name,'awakened');
     assert.equal(buildProfile(item,0,{levels:{[item.name]:1}}).portrait,item.portrait);
     storage.clear();

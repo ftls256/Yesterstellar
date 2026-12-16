@@ -1,4 +1,4 @@
-import {roster} from './gacha.js';
+import {battleRoster} from './gacha.js';
 import {maxLevelFor, displayPortrait} from './levels.js';
 
 // ============================================================================
@@ -51,7 +51,7 @@ export const BRANCH_PATTERN = {
 export const BRANCH_OVERRIDES = {
   复律: '策士',
   烬桢: '守护者',
-  闲凌: '术士',
+  闲凌: '调度者',
   蔓迪: '指挥员',
   云蛛: '近卫',
   '空指针实习生': '炼金师',
@@ -66,7 +66,7 @@ const DECK_CLASSES = ['先锋','突击','重装','辅助','突击','特种','重
 
 const CLASS_OVERRIDES = {
   '烬桢': '重装',
-  '闲凌': '突击',
+  '闲凌': '特种',
   '蔓迪': '先锋',
   '复律': '先锋',
   '云蛛': '突击',
@@ -502,6 +502,106 @@ const BRANCH_DATA = {
 // ---------------------------------------------------------------------------
 
 export const CHARACTER_DATA = {
+  闲凌: {
+    cls: '特种',
+    branch: '调度者',
+    cost: 7,
+    maxHp: 850,
+    atk: 430,
+    def: 100,
+    res: 0,
+    spMax: 0,
+    cooldown: 1,
+    faction: '星校教师组',
+    talents: [
+      { name: '精确计算', desc: '每 3 回合随机召回休整区可召回的角色 1 名；此角色部署时有 50% 概率再次召回一名可召回角色（不重复触发效果）。', mod: {}, script: 'xianlingPrecise' },
+      { name: '系统开发', desc: '所有「星校教师组」角色被召回时，额外召回一名「星校教师组」角色；「星校教师组」角色每被召回一次，攻击力 +10%，持续 5 回合，最多叠加 3 次。', mod: {}, script: 'xianlingSystem' },
+    ],
+    skills: [
+      {
+        name: '枚举法', kind: 'resident', spMode: 'auto', spCost: 2, initialSp: 0, duration: 2, cooldown: 3, sustained: true,
+        tags: ['驻场', '自动回复', '回转2', '初动0', '持续2', '冷却3'],
+        text: '立刻召回一名随机可召回角色。随后自身获得 20% 物理与法术闪避，自身不容易成为敌人的攻击目标。',
+        effect: { type: 'script', script: 'xianlingEnumeration' },
+      },
+      {
+        name: '循环遍历', kind: 'resident', spMode: 'auto', spCost: 4, initialSp: 3, duration: 2, cooldown: 3, sustained: true, manualClose: true,
+        tags: ['驻场', '自动回复', '回转4', '初动3', '持续2', '冷却3'],
+        text: '自身生命上限 +250%，防御力 +100%，获得 80% 物理闪避，自身更容易受到敌人攻击，每受到攻击发动一次攻击力 110% 的攻击；每失去 40% 生命值上限时召回随机可召回角色；技能期间手牌上限变为 10；技能期间手牌数大于 8 时，技能持续时间延长 2 回合。技能可手动关闭。',
+        effect: { type: 'script', script: 'xianlingLoop' },
+      },
+      {
+        name: '源码分析', kind: 'instant', cooldown: 4,
+        tags: ['瞬发', '冷却4'],
+        text: '天赋二效果对象变为所有角色；立刻召回 2 名可召回角色，随后召回一名随机冷却时间在 2 回合以内的角色；闲凌冷却时间结束后立刻回到手牌区；被召回角色技能发动时对目标额外施加 10% 物理脆弱，法抗 -5。本回合内每有 3 位敌人未被击倒则额外召回 1 名可召回角色（最多触发 2 次）。',
+        effect: { type: 'script', script: 'xianlingSource' },
+      },
+    ],
+    chain: {
+      name: '引用',
+      text: '产生连携点 +1 与「战术」「迅捷」「星校教师组」标记 +1；若手牌区角色 <3，立刻召回 2 名角色；若手牌区域角色 >=3，可主动选择召回 1 位可召回角色；若携带驻场技能，自身技力 +1。',
+      cost: [
+        { marks: { 星校教师组: 1 }, label: '消耗 1 点星校教师组' },
+        { marks: { 迅捷: 1 }, label: '消耗 1 点迅捷' },
+        { requires: 'handBelow2', label: '手牌区角色少于 2 名时' },
+      ],
+      conditions: [],
+      cooldown: 0,
+      effect: {
+        type: 'multi',
+        effects: [
+          { type: 'points', amount: 1 },
+          { type: 'mark', mark: '战术', amount: 1 },
+          { type: 'mark', mark: '迅捷', amount: 1 },
+          { type: 'mark', mark: '星校教师组', amount: 1 },
+          { type: 'script', script: 'xianlingChain' },
+        ],
+      },
+    },
+  },
+  小高高: {
+    cls: '先锋',
+    branch: '冲锋手',
+    cost: 2,
+    maxHp: 1300,
+    atk: 700,
+    def: 200,
+    res: 5,
+    spMax: 0,
+    cooldown: 1,
+    talents: [
+      { name: '游戏热情', desc: '造成 1 次伤害时回复 1 点费用；造成伤害时获得造成伤害 50% 的护盾（持续 3 回合，最多叠加 3 次）。', mod: {}, script: 'xiaogaogaoTalent' },
+    ],
+    skills: [
+      {
+        name: '方块爆破', kind: 'instant', cooldown: 3,
+        tags: ['瞬发', '冷却3'],
+        text: '发动一次特殊攻击：造成 3 次攻击力 23% 的物理伤害与 1 次攻击力 6% 的法术伤害。',
+        effect: { type: 'script', script: 'xiaogaogaoBurst' },
+      },
+      {
+        name: '网络连锁', kind: 'resident', spMode: 'auto', spCost: 5, initialSp: 0, duration: 3, cooldown: 5, sustained: true,
+        tags: ['驻场', '自动回复', '回转5', '持续3', '冷却5'],
+        text: '同时攻击 2 个目标，攻击力 +45%，攻击有 40% 概率造成 2 次伤害，攻击有 20% 概率变为法术伤害；天赋效果变为造成 2 次伤害时回复 3 点费用。',
+        effect: { type: 'script', script: 'xiaogaogaoNetwork' },
+      },
+    ],
+    chain: {
+      name: '服务器宣传',
+      text: '产生连携点 +1 与「战术」标记 +1；立刻获得 2 或 3 点费用。',
+      cost: { marks: { 迅捷: 1 } },
+      conditions: [],
+      cooldown: 2,
+      effect: {
+        type: 'multi',
+        effects: [
+          { type: 'points', amount: 1 },
+          { type: 'mark', mark: '战术', amount: 1 },
+          { type: 'script', script: 'xiaogaogaoChain' },
+        ],
+      },
+    },
+  },
   蔓迪: {
     cls: '先锋',
     branch: '指挥员',
@@ -575,19 +675,39 @@ export const CHARACTER_DATA = {
 // 角色档案与卡组
 // ---------------------------------------------------------------------------
 
+const TEMPLATE_STATS = {
+  执旗手: {cost:1, hp:1000, atk:420, def:180, res:0},
+  策士: {cost:1, hp:950, atk:400, def:170, res:0},
+  指挥员: {cost:1, hp:950, atk:400, def:160, res:0},
+  冲锋手: {cost:1, hp:1000, atk:450, def:170, res:0},
+  近卫: {cost:3, hp:850, atk:900, def:110, res:0},
+  术士: {cost:3, hp:800, atk:900, def:100, res:10},
+  术战者: {cost:3, hp:850, atk:720, def:110, res:10},
+  守护者: {cost:3, hp:2200, atk:220, def:480, res:10},
+  铁卫: {cost:3, hp:2300, atk:200, def:600, res:10},
+  护佑者: {cost:2, hp:900, atk:260, def:100, res:10},
+  削弱者: {cost:2, hp:880, atk:280, def:100, res:10},
+  吟游者: {cost:2, hp:900, atk:250, def:100, res:10},
+  调度者: {cost:3, hp:850, atk:240, def:90, res:5},
+  情报官: {cost:3, hp:820, atk:260, def:90, res:5},
+  炼金师: {cost:3, hp:850, atk:280, def:90, res:5},
+};
+
 export function buildProfile(item, index, progress = {}) {
+  const template = item.template === true;
+  const templateStats = template ? TEMPLATE_STATS[item.branch] : null;
   const override = CHARACTER_DATA[item.name] || null;
-  const cls = override?.cls || classFor(item, index);
-  const branchName = override?.branch || branchFor(item, index);
+  const cls = template ? item.cls : (override?.cls || classFor(item, index));
+  const branchName = template ? item.branch : (override?.branch || branchFor(item, index));
   const branch = BRANCH_DATA[branchName] || {};
   const info = CLASS_INFO[cls];
   const scale = scaleFor(item.stars);
-  const talents = override?.talents || (branch.talents ? branch.talents(item.stars) : []);
+  const talents = template ? [] : (override?.talents || (branch.talents ? branch.talents(item.stars) : []));
   const maxLevel = maxLevelFor(item);
   const rawLevel = Number(progress.levels?.[item.name]);
   const level = Number.isFinite(rawLevel) && rawLevel >= 1 ? Math.min(maxLevel, Math.floor(rawLevel)) : 1;
   const breakthrough = Math.min(5, Math.max(0, Number(progress.breakthroughs?.[item.name]) || 0));
-  const skillSource = override?.skills || (branch.skills ? branch.skills(item.stars, maxLevel) : []);
+  const skillSource = template ? [] : (override?.skills || (branch.skills ? branch.skills(item.stars, maxLevel) : []));
   const skills = skillSource.map(skill => skill.kind === 'resident'
     ? {
       ...skill,
@@ -614,27 +734,29 @@ export function buildProfile(item, index, progress = {}) {
     limited: !!item.limited,
     cls,
     branch: branchName,
-    cost: override?.cost ?? info.cost,
+    cost: templateStats?.cost ?? override?.cost ?? info.cost,
     level,
     breakthrough,
-    maxHp: override?.maxHp ?? Math.round(info.hp * scale * (1 + hpRate) * (1 + (statMods.hp || 0))),
-    atk: override?.atk ?? Math.round(info.atk * scale * (1 + atkRate) * (1 + (statMods.atk || 0))),
-    def: override?.def ?? Math.max(1, Math.round(info.def * scale * (1 + defRate) * (1 + (statMods.def || 0)))),
-    res: override?.res ?? info.res ?? 0,
-    spMax: override?.spMax ?? info.spMax,
+    maxHp: templateStats?.hp ?? override?.maxHp ?? Math.round(info.hp * scale * (1 + hpRate) * (1 + (statMods.hp || 0))),
+    atk: templateStats?.atk ?? override?.atk ?? Math.round(info.atk * scale * (1 + atkRate) * (1 + (statMods.atk || 0))),
+    def: templateStats?.def ?? override?.def ?? Math.max(1, Math.round(info.def * scale * (1 + defRate) * (1 + (statMods.def || 0)))),
+    res: templateStats?.res ?? override?.res ?? info.res ?? 0,
+    spMax: template ? 0 : (override?.spMax ?? info.spMax),
     cooldown: override?.cooldown ?? info.cooldown,
-    faction: override?.faction || null,
+    faction: template ? null : (override?.faction || null),
     mandy: !!override?.mandy,
+    basic: template,
+    template,
     talents,
     skills,
-    skill: skills[defaultSkillIndex],
+    skill: skills[defaultSkillIndex] ?? null,
     carried: defaultSkillIndex,
-    chain: override?.chain || branch.chain || null,
+    chain: template ? null : (override?.chain || branch.chain || null),
   };
 }
 
 // 角色职业/分支按其在完整 roster 中的原始序号决定，不能随卡组位置漂移。
-const ROSTER_BY_NAME = new Map(roster.map((item, index) => [item.name, {item, index}]));
+const ROSTER_BY_NAME = new Map(battleRoster.map((item, index) => [item.name, {item, index}]));
 
 // 未指定名单时：优先使用已获得角色，不足 14 人时按星级从高到低补齐。
 // 指定 pickedNames 时：按指定名单构筑；不自动补齐（不足 14 人由准备界面处理）。
@@ -651,8 +773,8 @@ export function buildDeck(collection = {}, progress = {}, pickedNames = null) {
       picked.push(entry.item);
     }
   } else {
-    const owned = roster.filter(item => collection[item.name]);
-    const rest = roster.filter(item => !collection[item.name]).sort((a, b) => b.stars - a.stars);
+    const owned = battleRoster.filter(item => collection[item.name]);
+    const rest = battleRoster.filter(item => !collection[item.name]).sort((a, b) => b.stars - a.stars);
     picked = [...owned, ...rest].slice(0, 14);
   }
   return picked.slice(0, 14).map(item => buildProfile(item, ROSTER_BY_NAME.get(item.name).index, progress));

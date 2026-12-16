@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {initialState, roster, acquireOperator, acquisitionReward, resetProgress} from './gacha.js';
+import {initialState, roster, fullRoster, acquireOperator, acquisitionReward, resetProgress} from './gacha.js';
 import {restoreState} from './economy.js';
 import {breakthrough, breakthroughCount, tokenCount, exchangeTokens, tokenReward, tokenExchangePlan, exchangeAllTokens} from './progression.js';
 
@@ -60,23 +60,23 @@ test('restore clamps invalid progression to earned copies',()=>{
 
 test('bulk exchange consumes every eligible token only after an unchanged preview',()=>{
   const state=initialState();
-  const items=[roster.find(x=>x.stars===6),roster.find(x=>x.stars===4),roster.find(x=>x.stars===3)];
+  const items=[fullRoster.find(x=>x.stars===6),fullRoster.find(x=>x.stars===4),fullRoster.find(x=>x.stars===3)];
   for(const item of items) {state.collection[item.name]=9;state.breakthroughs[item.name]=5;}
-  const unready=roster.find(x=>x.stars===5);
+  const unready=fullRoster.find(x=>x.stars===5);
   state.collection[unready.name]=10;
-  const plan=tokenExchangePlan(state,roster);
+  const plan=tokenExchangePlan(state,fullRoster);
   assert.equal(plan.length,3);
   assert.equal(state.ordinary,0);
   assert.equal(state.advanced,0);
   const changed=structuredClone(state);
   changed.collection[items[0].name]++;
   const before=JSON.stringify(changed);
-  assert.throws(()=>exchangeAllTokens(changed,roster,plan),/已变化/);
+  assert.throws(()=>exchangeAllTokens(changed,fullRoster,plan),/已变化/);
   assert.equal(JSON.stringify(changed),before);
-  assert.deepEqual(exchangeAllTokens(state,roster,plan),{ordinary:15,advanced:33});
+  assert.deepEqual(exchangeAllTokens(state,fullRoster,plan),{ordinary:15,advanced:33});
   for(const item of items)assert.equal(tokenCount(state,item.name),0);
   assert.equal(tokenCount(state,unready.name),9);
-  assert.throws(()=>exchangeAllTokens(state,roster,plan));
+  assert.throws(()=>exchangeAllTokens(state,fullRoster,plan));
   const restored=restoreState(JSON.parse(JSON.stringify(state)));
-  assert.equal(tokenExchangePlan(restored,roster).length,0);
+  assert.equal(tokenExchangePlan(restored,fullRoster).length,0);
 });

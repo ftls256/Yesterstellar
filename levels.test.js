@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {roster} from './gacha.js';
+import {roster, fullRoster} from './gacha.js';
 import {MAX_LEVELS, maxLevelFor, levelCost, levelUpCost, levelFor, isAwakened} from './levels.js';
 
 test('max level rises with rarity', () => {
   assert.deepEqual(MAX_LEVELS, {3:60, 4:70, 5:80, 6:90});
   const six = roster.find(item=>item.stars===6);
-  const five = roster.find(item=>item.stars===5);
+  const five = fullRoster.find(item=>item.stars===5);
   assert.ok(maxLevelFor(six) > maxLevelFor(five));
 });
 
@@ -25,7 +25,7 @@ test('six-star one-to-max costs just under two million', () => {
 });
 
 test('levels default to one and clamp to max', () => {
-  const item = roster.find(x=>x.stars===5);
+  const item = fullRoster.find(x=>x.stars===5);
   assert.equal(levelFor({levels:{}}, item), 1);
   assert.equal(levelFor({levels:{[item.name]:999}}, item), 80);
   assert.equal(isAwakened({levels:{[item.name]:80}}, {...item, awakenedPortrait:'x'}), true);

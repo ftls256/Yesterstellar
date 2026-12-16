@@ -1,12 +1,13 @@
 import { GameTopbar } from './topbar.js';
 import { initialState } from './gacha.js';
-import { operatorPortrait, roster } from './gacha.js';
+import { operatorPortrait, battleRoster } from './gacha.js';
 import { romanBreakthrough } from './levels.js';
 import { revealPage } from './loading.js';
 import {buildDeck, buildProfile, ENEMY_TYPES, LEVELS} from './battle-data.js';
 import {unitBarsMarkup, changedHandFields} from './battle-ui.js';
 import {createBattle, playCard, swapCard, discardCards, endTurn, finishOverflow, HAND_LIMIT,
-  chainReady, chainCandidates, triggerChain, swapCandidates, activateSkill, specialDeployReady, skillReady, retreatCard,
+  chainReady, chainCandidates, triggerChain, swapCandidates, activateSkill, closeActiveSkill, specialDeployReady, skillReady, retreatCard,
+  resolvePendingRecall, skipPendingRecall,
   debugAddPlay, debugAddSwap, debugAddCost, debugRecallRest, debugRecallField, debugSetSkill,
   entityStatuses, effectiveAtk, effectiveDef, effectiveRes, effectiveCost, playCost,
   MARK_NAMES, CHAIN_POINT_CAP} from './battle-engine.js';
@@ -81,6 +82,9 @@ const prepRosterCount = document.querySelector('#prep-roster-count');
 const prepRosterInfo = document.querySelector('#prep-roster-info');
 const prepRosterClose = document.querySelector('#prep-roster-close');
 const prepRosterMessage = document.querySelector('#prep-roster-message');
+const recallPicker = document.querySelector('#recall-picker');
+const recallPickerList = document.querySelector('#recall-picker-list');
+const recallPickerSkip = document.querySelector('#recall-picker-skip');
 
 // ---------------------------------------------------------------------------
 // 卡组：优先使用存档中已获得的干员，没有档案时退回演示卡组。
@@ -109,7 +113,7 @@ function loadSavedDeckNames() {
     const names = [];
     for (const name of saved) {
       if (typeof name !== 'string' || names.includes(name)) continue;
-      if (roster.some(item => item.name === name)) names.push(name);
+      if (battleRoster.some(item => item.name === name)) names.push(name);
     }
     return names.length === 14 ? names : null;
   } catch {
@@ -121,7 +125,7 @@ function saveDeckSelection(names) {
 }
 let collection = readCollection();
 let progress = readProgress();
-let rosterProfiles = roster.map((item, index) => buildProfile(item, index, progress));
+let rosterProfiles = battleRoster.map((item, index) => buildProfile(item, index, progress));
 const savedDeckNames = loadSavedDeckNames();
 let selectedDeckNames = savedDeckNames || buildDeck(collection, progress).map(item => item.name);
 let deck = buildDeck(collection, progress, selectedDeckNames);
@@ -485,10 +489,11 @@ function updateHint(message) {
   toastEl.classList.add('is-visible');
   toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 2200);
 }
+const isResidentCard = card => card?.skill?.kind === 'resident' || card?.basic === true;
 function playableMode(card) {
   if (!card || battle.phase !== 'player' || chainMode) return null;
   if (battle.cost < playCost(card)) return null;
-  if (card.skill?.kind === 'resident' && !battle.battle.some(unit => !unit)) return null;
+  if (isResidentCard(card) && !battle.battle.some(unit => !unit)) return null;
   if (specialDeployReady(battle, card)) return 'special';
   return (battle.actions.play || 0) > 0 ? 'normal' : null;
 }
@@ -563,7 +568,7 @@ function renderHand() {
     const price = playCost(item);
     const priceBadge = '<span class="deployment-cost' + (price !== item.cost ? ' is-modified' : '') + '" aria-label="部署费用 '+price+'">'+price+'</span>';
     const kind = item.skill?.kind === 'resident' ? 'resident' : 'instant';
-    const kindBadge = '<span class="hand-skill-type is-' + kind + '">' + (kind === 'resident' ? '驻场' : '瞬发') + ((item.skillCd || 0) > 0 ? ' CD' + item.skillCd : '') + '</span>';
+    const kindBadge = item.basic ? '' : '<span class="hand-skill-type is-' + kind + '">' + (kind === 'resident' ? '驻场' : '瞬发') + ((item.skillCd || 0) > 0 ? ' CD' + item.skillCd : '') + '</span>';
     return '<button type="button" class="'+classes+'" data-index="'+index+'" data-uid="'+escape(item.uid)+'" style="--i:'+index+'" aria-label="选择'+escape(item.name)+'" aria-pressed="'+(index===selectedIndex || overflowSelection.has(item.uid))+'"><span class="hand-card"><span class="hand-art"><img src="'+escape(item.portrait)+'" alt="" draggable="false"></span>'+priceBadge+'<span class="hand-class">'+escape(item.cls)+' · '+escape(item.branch)+'</span>'+kindBadge+'<span class="hand-meta"><span class="hand-stars">'+'★'.repeat(item.stars)+'</span><span class="hand-name">'+escape(item.name)+'</span></span><span class="hand-breakthrough">'+romanBreakthrough(item.breakthrough)+'</span><span class="hand-level"><i>Lv.</i><b>'+Number(item.level||1)+'</b></span></span></button>';
   }).join('');
   const decline = chainMode
@@ -601,12 +606,12 @@ function renderHand() {
   handVisualCache=nextVisuals;
   flashHandChanges(changes);
   fitCardNames();
-  handNote.textContent = battle.hand.length+' / '+HAND_LIMIT+' · 出牌 '+Number(battle.actions.play||0)+' · 换牌 '+Number(battle.actions.swap||0);
+  handNote.textContent = battle.hand.length+' / '+(battle.handLimit ?? HAND_LIMIT)+' · 出牌 '+Number(battle.actions.play||0)+' · 换牌 '+Number(battle.actions.swap||0);
 }
 function toggleOverflow(uid) {
   if (!uid) return;
   if (overflowSelection.has(uid)) overflowSelection.delete(uid); else overflowSelection.add(uid);
-  const needed = battle.hand.length - HAND_LIMIT;
+  const needed = battle.hand.length - (battle.handLimit ?? HAND_LIMIT);
   if (overflowSelection.size >= needed) {
     const ids = [...overflowSelection];
     overflowSelection.clear();
@@ -633,7 +638,8 @@ function updateHud() {
   enemyCount.textContent=battle.enemies.filter(e=>e.hp>0).length + ' / ' + battle.enemies.length;
   document.querySelector('#battle-cost').textContent=battle.cost;
   document.querySelector('#protection-hp').textContent=battle.protection.hp+' / '+battle.protection.maxHp;
-  reserveCount.textContent=String(battle.rest.length);
+  const coolingCount = battle.rest.filter(item => (item.cd || 0) > 0).length;
+  reserveCount.textContent = coolingCount ? `${battle.rest.length} · 冷却 ${coolingCount}` : String(battle.rest.length);
   const chainPoints=document.querySelector('#chain-points');
   const chainCount=document.querySelector('#chain-count');
   const chainMarks=document.querySelector('#chain-marks');
@@ -652,7 +658,7 @@ function updateHud() {
   if (debugToggle) debugToggle.disabled=busy||!!chainMode;
   const selected=battle.hand[selectedIndex];
   const selectedMode=selected ? playableMode(selected) : null;
-  const selectedKind=selected?.skill?.kind === 'resident' ? 'resident' : 'instant';
+  const selectedKind=isResidentCard(selected) ? 'resident' : 'instant';
   const specialReady=!!selected && specialDeployReady(battle, selected);
   releaseButton.disabled=busy||over||!selected||!selectedMode;
   swapButton.disabled=busy||over||!selected||(battle.actions.swap||0)<=0||!!chainMode||swapCandidates(battle,selected).length===0;
@@ -665,8 +671,10 @@ function updateHud() {
 }
 function renderReserve() {
   reserveList.innerHTML=battle.rest.map(item=>{
-    const cdBadge = item.cd > 0 ? '<span class="reserve-cd">冷却 '+item.cd+'</span>' : '';
-    return '<button type="button" class="reserve-card'+(item.cd > 0 ? ' is-cooling' : '')+'" data-rest="'+item.uid+'"><span class="reserve-thumb"><img src="'+escape(item.portrait)+'" alt="" draggable="false"></span><span class="reserve-meta"><b>'+escape(item.name)+'</b><small>'+escape(item.cls)+' · '+escape(item.branch)+'</small>'+cdBadge+'</span></button>';
+    const cooling = (item.cd || 0) > 0;
+    const cdBadge = cooling ? '<span class="reserve-cd">还需 '+item.cd+' 回合</span>' : '';
+    const coolingBadge = cooling ? '<span class="reserve-cooldown"><b>'+item.cd+'</b><small>冷却</small></span>' : '';
+    return '<button type="button" class="reserve-card'+(cooling ? ' is-cooling' : '')+'" data-rest="'+item.uid+'"><span class="reserve-thumb"><img src="'+escape(item.portrait)+'" alt="" draggable="false"></span><span class="reserve-meta"><b>'+escape(item.name)+'</b><small>'+escape(item.cls)+' · '+escape(item.branch)+'</small>'+cdBadge+'</span>'+coolingBadge+'</button>';
   }).join('') || '<p class="reserve-empty">暂无</p>';
   reserveList.querySelectorAll('[data-rest]').forEach(el=>el.addEventListener('click',()=>openPreview(battle.rest.find(c=>c.uid===el.dataset.rest))));
 }
@@ -813,6 +821,36 @@ function activateChain(uid) {
   settle(() => triggerChain(battle, uid), {keepPreview: fromField});
 }
 
+function openRecallPicker() {
+  const pending = battle.pendingRecall;
+  if (!pending) return;
+  const cards = pending.uids.map(uid => battle.rest.find(card => card.uid === uid)).filter(Boolean);
+  if (!cards.length) {
+    skipPendingRecall(battle);
+    return;
+  }
+  recallPickerList.innerHTML = cards.map(card => '<button type="button" class="recall-pick" data-recall-pick="' + escape(card.uid) + '"><span class="recall-pick-art"><img src="' + escape(card.portrait) + '" alt="" draggable="false"></span><span class="recall-pick-info"><b>' + escape(card.name) + '</b><small>' + escape(card.cls) + ' · ' + escape(card.branch) + '</small></span></button>').join('');
+  recallPicker.hidden = false;
+  recallPickerList.querySelector(`[data-recall-pick]`)?.focus({preventScroll:true});
+}
+function closeRecallPicker() {
+  recallPicker.hidden = true;
+  recallPickerList.innerHTML = '';
+}
+async function handleRecallPick(uid) {
+  if (!battle.pendingRecall) return;
+  closeRecallPicker();
+  const result = resolvePendingRecall(battle, uid);
+  if (!result.ok) { updateHint(result.error || '当前无法召回'); return; }
+  await settle(() => ({ok: true}));
+  if (battle.phase === 'player' && !battle.pendingRecall) openChainWindow();
+}
+function skipRecallPick() {
+  if (!battle.pendingRecall) return;
+  closeRecallPicker();
+  skipPendingRecall(battle);
+  if (battle.phase === 'player') openChainWindow();
+}
 // ---------------------------------------------------------------------------
 // 战前整备：从 14 名随行干员中选出 7 名进入首发手牌。
 // ---------------------------------------------------------------------------
@@ -822,11 +860,11 @@ function ownedCharacterCount() {
 function refreshPrepData() {
   collection = readCollection();
   progress = readProgress();
-  rosterProfiles = roster.map((item, index) => buildProfile(item, index, progress));
+  rosterProfiles = battleRoster.map((item, index) => buildProfile(item, index, progress));
   for (const item of rosterProfiles) {
     if (!prepSkills.has(item.name)) prepSkills.set(item.name, Number.isInteger(item.carried) ? item.carried : 0);
   }
-  selectedDeckNames = selectedDeckNames.filter(name => roster.some(item => item.name === name));
+  selectedDeckNames = selectedDeckNames.filter(name => battleRoster.some(item => item.name === name));
   deck = buildDeck(collection, progress, selectedDeckNames);
   const valid = new Set(deck.map(item => item.name));
   for (const name of [...openingSelection]) {
@@ -856,7 +894,7 @@ function syncDeckSelection() {
 }
 function renderPrepRoster() {
   const selected = new Set(selectedDeckNames);
-  const order = new Map(roster.map((item, index) => [item.name, index]));
+  const order = new Map(battleRoster.map((item, index) => [item.name, index]));
   const list = [...rosterProfiles].sort((a, b) => {
     const ao = (collection[a.name] || 0) > 0 ? 0 : 1;
     const bo = (collection[b.name] || 0) > 0 ? 0 : 1;
@@ -926,7 +964,7 @@ function renderPrep() {
       + '<span class="prep-art"><img src="' + escape(item.portrait) + '" alt="" draggable="false"></span>'
       + '<span class="prep-info"><b>' + escape(item.name) + '</b><small>' + escape(item.cls) + ' · ' + escape(item.branch) + ' · ' + item.cost + ' 费</small><span class="prep-stars">' + '★'.repeat(item.stars) + '</span></span>'
       + '<span class="prep-check" aria-hidden="true">' + (on ? '✓' : '') + '</span></button>'
-      + '<label class="prep-skill-row"><span>技能</span><select class="prep-skill-select" data-prep-skill="' + escape(item.name) + '">' + options + '</select></label>'
+      + (item.basic ? '' : '<label class="prep-skill-row"><span>技能</span><select class="prep-skill-select" data-prep-skill="' + escape(item.name) + '">' + options + '</select></label>')
       + '</div>';
   }).join('');
 }
@@ -1144,6 +1182,7 @@ if (resultPrepButton) {
 
 function statusSummary(entity) {
   const parts = [];
+  if (entity.skillActive) parts.push('技能持续 ' + entity.skillActive.turns + ' 回合');
   for (const status of entityStatuses(entity)) {
     const label = status.name + (status.turns != null ? `（${status.turns} 回合）` : '');
     if (status.flag === 'reflect') parts.push('反弹伤害');
@@ -1159,6 +1198,7 @@ function renderPreviewData(item) {
     ['法抗', Math.round(effectiveRes(item))],
     ['再部署', `${item.cooldown} 回合`],
   ];
+  if ((item.cd || 0) > 0 && battle.rest.includes(item)) rows.push(['当前冷却', `${item.cd} 回合`]);
   previewStats.innerHTML = '<tbody>' + rows.map(([label, value]) => `<tr><th>${label}</th><td>${value}</td></tr>`).join('') + '</tbody>';
 }
 function skillKindLabel(skill) {
@@ -1167,20 +1207,27 @@ function skillKindLabel(skill) {
 function renderPreviewSkills(item) {
   const current = item.skill;
   const deployed = battle.battle.includes(item);
-  previewSkillName.textContent = current?.name || '—';
+  previewSkillName.textContent = current?.name || (item.basic ? '基础单位' : '—');
   const meta = [];
   if (current) meta.push(skillKindLabel(current));
   if (current?.kind === 'resident') {
     if (deployed) meta.push(`技力 ${item.sp || 0}/${item.spMax || 0}`);
     if (current.spMode === 'hit') meta.push('受击回复');
   }
+  if (item.skillActive) meta.push(`持续 ${item.skillActive.turns} 回合`);
   if ((item.skillCd || 0) > 0) meta.push(`冷却 ${item.skillCd}`);
   previewSkillMeta.textContent = meta.join(' · ');
   previewSkillText.textContent = current?.text || '';
   let actionsHtml = '';
   if (current?.kind === 'resident' && deployed) {
-    const ready = skillReady(battle, item);
-    actionsHtml += '<button type="button" class="preview-activate" data-skill-activate ' + (ready.ready ? '' : 'disabled') + '>' + escape(ready.ready ? `开启 ${current.name}` : (ready.reasons[0] || '技能未就绪')) + '</button>';
+    if (item.skillActive) {
+      actionsHtml += item.skillActive.manualClose
+        ? '<button type="button" class="preview-activate" data-skill-close>关闭 ' + escape(current.name) + '</button>'
+        : '<button type="button" class="preview-activate" disabled>技能持续中</button>';
+    } else {
+      const ready = skillReady(battle, item);
+      actionsHtml += '<button type="button" class="preview-activate" data-skill-activate ' + (ready.ready ? '' : 'disabled') + '>' + escape(ready.ready ? `开启 ${current.name}` : (ready.reasons[0] || '技能未就绪')) + '</button>';
+    }
   }
   if (deployed) actionsHtml += '<button type="button" class="preview-retreat" data-retreat>撤退</button>';
   if (previewSkillActions) previewSkillActions.innerHTML = actionsHtml;
@@ -1206,6 +1253,7 @@ function updatePreviewHealth(item) {
 }
 function renderPreview(item) {
   previewName.textContent = item.name;
+  previewDialog.classList.toggle('is-template', !!item.basic);
   previewStars.textContent = '★'.repeat(item.stars);
   previewRole.textContent = item.cls + ' · ' + item.branch;
   renderPreviewData(item);
@@ -1225,7 +1273,7 @@ function openPreview(item) {
     }, 380);
     return;
   }
-  previewArt.src = operatorPortrait(item);
+  previewArt.src = item.portrait || operatorPortrait(item);
   previewArt.alt = item.name + '立绘';
   previewDialog.hidden = false;
   renderPreview(item);
@@ -1238,6 +1286,11 @@ previewDialog.addEventListener('click', event => {
   const activate = event.target.closest('[data-skill-activate]');
   if (activate && inspectedCard) {
     settle(() => activateSkill(battle, inspectedCard.uid), {keepPreview: true});
+    return;
+  }
+  const closeSkill = event.target.closest('[data-skill-close]');
+  if (closeSkill && inspectedCard) {
+    settle(() => closeActiveSkill(battle, inspectedCard.uid), {keepPreview: true});
     return;
   }
   const retreat = event.target.closest('[data-retreat]');
@@ -1325,7 +1378,9 @@ async function settle(operation, {keepPreview = false} = {}) {
     handDragging=false;
     try { updateHud(); } catch {}
     if (debugOpen) { try { renderDebugPanel(); } catch {} }
-    if (offerChain) {
+    if (battle.pendingRecall) {
+      try { openRecallPicker(); } catch {}
+    } else if (offerChain) {
       try { openChainWindow(); } catch {}
     }
     if (keepInspected) openPreview(keepInspected);
@@ -1407,7 +1462,7 @@ async function cardTexture(item) {
   ctx.fillRect(0, 0, W, H);
 
   try {
-    const img = await loadImage(operatorPortrait(item));
+    const img = await loadImage(item.portrait || operatorPortrait(item));
     const frameX = 28;
     const frameY = 28;
     const frameW = W - 56;
@@ -1943,7 +1998,7 @@ function animate(now) {
 
 function deployHandCard(card, point) {
   const options = specialDeployReady(battle, card) ? {special:true} : {};
-  if (card.skill?.kind !== 'resident') return playCard(battle, card.uid, 0, options);
+  if (!isResidentCard(card)) return playCard(battle, card.uid, 0, options);
   const slot = battle.battle.findIndex(unit => !unit);
   if (slot < 0) return {ok:false, error:'场上最多同时部署 4 名角色'};
   if (point) unitPositions[slot] = {x:point.x, z:point.z};
@@ -2068,7 +2123,7 @@ function renderMarkers(){
     const chainPick = !!chainMode && chainMode.field.includes(unit.uid);
     const classes = ['unit-label','deployed-label', ready?'is-skill-ready':'', chainNow?'is-chain-ready':'', chainPick?'is-chain-pick':''].filter(Boolean).join(' ');
     return '<button class="'+classes+'" data-marker="unit-'+i+'" data-unit="'+i+'" data-uid="'+escape(unit.uid)+'" aria-label="查看'+escape(unit.name)+'" title="'+escape(unit.name)+(statuses?' · '+escape(statuses):'')+'">'
-      +unitBarsMarkup(unit,castingUnits.has(unit.uid) || (unit.skillActiveTurns||0)>0)
+      +unitBarsMarkup(unit,castingUnits.has(unit.uid) || (unit.skillActive?.turns||0)>0)
       +'</button>';
   }).join('')
     +battle.enemies.map((e,i)=>{
@@ -2385,6 +2440,14 @@ new ResizeObserver(measureHandSpace).observe(document.querySelector('.hand-head'
 window.addEventListener('resize', () => { measureHandSpace(); fitCardNames(); });
 updateHud();
 updateHint();
+recallPickerList.addEventListener('click', event => {
+  const button = event.target.closest('[data-recall-pick]');
+  if (button) handleRecallPick(button.dataset.recallPick);
+});
+recallPickerSkip.addEventListener('click', skipRecallPick);
+recallPicker.addEventListener('click', event => {
+  if (event.target === recallPicker) skipRecallPick();
+});
 openPrep();
 revealPage();
 boot3D();

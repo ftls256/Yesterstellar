@@ -1,6 +1,28 @@
-import { rosterData, poolData } from './pools.data.js';
+import { rosterData, poolData, DEFAULT_OPERATOR as DEFAULT_OPERATOR_NAME } from './pools.data.js';
+import { selectedSkin } from './portraits.js';
 
-export const roster = rosterData;
+export const DEBUG_LEGACY_KEY = 'yesterstellar-debug-legacy-v1';
+export function debugLegacyEnabled() {
+  try {
+    return globalThis.localStorage?.getItem(DEBUG_LEGACY_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+// 完整角色库包含旧版全部角色与模板角色；旧版低星默认隐藏，只有调试菜单开启
+// 「老版四星五星角色」时才重新进入卡池与界面。模板角色仅存在于战斗与抽卡结果。
+export const fullRoster = rosterData;
+export const templates = fullRoster.filter(item => item.template === true);
+const legacyOn = debugLegacyEnabled();
+export const roster = fullRoster.filter(item => {
+  if (item.template) return false;
+  if (item.stars === 6) return true;
+  if (item.name === '小高高') return true;
+  return legacyOn && (item.stars === 4 || item.stars === 5);
+});
+export const battleRoster = [...roster, ...templates];
+export const drawRoster = battleRoster;
 export const POOLS = poolData;
 export const CURRENT_POOL = POOLS.find(pool => pool.limited) || POOLS[0];
 export const STANDARD_POOL = POOLS.find(pool => !pool.limited) || POOLS[0];
@@ -10,17 +32,22 @@ export const operatorPortrait = item => item.portrait || (item.theme==='programm
 // preview strip. This does not affect the full pool roster dialog, which keeps
 // using each operator's default portrait.
 export function poolPreviewPortrait(item, pool = CURRENT_POOL) {
+  const selected = selectedSkin(item.name);
+  if (selected === 'awakened' && item.awakenedPortrait) return item.awakenedPortrait;
+  if (selected === 'default') return operatorPortrait(item);
   const choice = pool.previewPortraits?.[item.name];
   return choice === 'awakened' && item.awakenedPortrait ? item.awakenedPortrait : operatorPortrait(item);
 }
 export const poolOperators = (pool = CURRENT_POOL) => roster.filter(x=>pool.operatorNames.includes(x.name));
+// 抽卡候选：包含在所有卡池中自动出现的模板角色；界面名单不展示模板。
+export const poolDrawOperators = (pool = CURRENT_POOL) => drawRoster.filter(x => x.template || pool.operatorNames.includes(x.name));
 export const emptyPoolProgress = () => ({ pulls: 0, withoutUp: 0, withoutUpExact: true, exchanges: 0, pity:0, firstGuarantee:false });
 export function poolProgress(state, pool = CURRENT_POOL) {
   state.poolProgress ??= {};
   return state.poolProgress[pool.id] ??= emptyPoolProgress();
 }
-export const DEFAULT_OPERATOR = '雷奇&雷迪';
-export const initialState = () => ({ total: 0, pity: 0, firstGuarantee: false, collection: { [DEFAULT_OPERATOR]: 1 }, breakthroughs: {}, levels: {}, exchangedTokens: {}, history: [], player: {name:'',avatar:null}, sound: true, cheated: false, economyVersion: 1, tickets: 20, jade: 0, stardust: 0, ordinary: 0, advanced: 0, contracts: 0, deployed: [], farmUpdatedAt: 0, lastLoginAt: 0, jadeRemainder: 0, jadeProduced: 0, shopPurchases: {}, activePoolId:CURRENT_POOL.id, poolProgress: { [CURRENT_POOL.id]: emptyPoolProgress(),[STANDARD_POOL.id]:emptyPoolProgress() }, rewardBackfill: {version:1,ordinary:0,advanced:0,reviewed:0,unrecorded:0,uncertain:0} });
+export const DEFAULT_OPERATOR = DEFAULT_OPERATOR_NAME;
+export const initialState = () => ({ total: 0, pity: 0, firstGuarantee: false, collection: { [DEFAULT_OPERATOR]: 1 }, breakthroughs: {}, levels: {}, exchangedTokens: {}, history: [], player: {name:'',avatar:null}, sound: true, economyVersion: 1, tickets: 20, jade: 0, stardust: 0, ordinary: 0, advanced: 0, contracts: 0, deployed: [], farmUpdatedAt: 0, lastLoginAt: 0, jadeRemainder: 0, jadeProduced: 0, shopPurchases: {}, activePoolId:CURRENT_POOL.id, poolProgress: { [CURRENT_POOL.id]: emptyPoolProgress(),[STANDARD_POOL.id]:emptyPoolProgress() }, rewardBackfill: {version:1,ordinary:0,advanced:0,reviewed:0,unrecorded:0,uncertain:0} });
 export function acquisitionReward(stars, count) {
   if (count === 1) return {currency:'advanced',amount:1};
   if (stars <= 2) return {currency:'ordinary',amount:1};
@@ -51,7 +78,7 @@ export function pull(state, rng = Math.random, pool = CURRENT_POOL) {
   let stars = roll < rate ? 6 : roll < rate + .08 * rest ? 5 : roll < rate + .58 * rest ? 4 : 3;
   if (!poolFirstGuarantee(state,pool) && progress.pulls === 9 && stars < 5) stars = 5;
   let item;
-  const operators = poolOperators(pool);
+  const operators = poolDrawOperators(pool);
   const raritySet = new Set(operators.map(x=>x.stars));
   if (!raritySet.has(stars)) {
     const nearest = [...raritySet].sort((a,b)=>Math.abs(a-stars)-Math.abs(b-stars) || b-a);

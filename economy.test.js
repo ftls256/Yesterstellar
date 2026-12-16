@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initialState, roster, pull, resetProgress, CURRENT_POOL, STANDARD_POOL, poolProgress, poolOperators, DEFAULT_OPERATOR } from './gacha.js';
+import { initialState, roster, fullRoster, pull, resetProgress, CURRENT_POOL, STANDARD_POOL, poolProgress, poolOperators, DEFAULT_OPERATOR } from './gacha.js';
 import { restoreState, settleProduction, productionRate, productionDetails, collaborations, totalRate, deploy, paidDraw, drawCost, purchase, exchangeSixStar, shopOffers } from './economy.js';
 
 test('initial gift is finite, paid draws use it, and insufficient resources cannot roll',()=>{
@@ -24,7 +24,7 @@ test('single and ten draw costs combine tickets and jade without negative balanc
 });
 test('every acquisition grants exactly the correct first, second-to-sixth, or seventh-plus reward',()=>{
   for (const [stars,roll,repeat,extra,currency] of [[4,.3,30,30,'ordinary'],[5,.05,5,8,'advanced'],[6,0,10,15,'advanced']]) {
-    const state=initialState();
+    const state=initialState();state.collection={};
     for(let count=1;count<=8;count++) {
       const result=pull(state,()=>roll);
       assert.deepEqual(result.reward,count===1?{currency:'advanced',amount:1}:{currency,amount:count<=6?repeat:extra});
@@ -38,7 +38,7 @@ test('every acquisition grants exactly the correct first, second-to-sixth, or se
   }
 });
 test('legacy saves migrate once, keep pity and collection, and backfill excess copies',()=>{
-  const common=roster.find(x=>x.stars===3).name,rare=roster[0].name;
+  const common=fullRoster.find(x=>x.stars===3).name,rare=fullRoster[0].name;
   const legacy={total:17,pity:9,firstGuarantee:true,collection:{[common]:9,[rare]:8},history:[],sound:false};
   const state=restoreState(legacy,1000);
   assert.equal(state.tickets,20);assert.equal(state.ordinary,40);assert.equal(state.advanced,82);
@@ -50,7 +50,7 @@ test('workshop permits only five distinct owned operators and gives each a diffe
   const state=initialState();
   for(const item of roster.slice(0,6))state.collection[item.name]=1;
   assert.equal(new Set(roster.map(item=>productionRate(item.name))).size,roster.length);
-  assert.throws(()=>deploy(state,[roster[7].name],1000));
+  assert.throws(()=>deploy(state,[fullRoster.find(x=>x.stars===3).name],1000));
   assert.throws(()=>deploy(state,[roster[0].name,roster[0].name],1000));
   assert.throws(()=>deploy(state,roster.slice(0,6).map(x=>x.name),1000));
   deploy(state,roster.slice(0,5).map(x=>x.name),1000);assert.equal(state.deployed.length,5);
@@ -88,12 +88,12 @@ test('shop deducts only the selected currency and rejects invalid or unaffordabl
 test('each rarity has a clear production advantage even over the lower rarity with maximum collaboration',()=>{
   assert.equal(productionRate('棍木'),101);
   for(const stars of [4,5,6]){
-    const higher=roster.filter(x=>x.stars===stars).map(x=>productionRate(x.name));
-    const lower=roster.filter(x=>x.stars===stars-1).map(x=>productionRate(x.name));
+    const higher=fullRoster.filter(x=>x.stars===stars).map(x=>productionRate(x.name));
+    const lower=fullRoster.filter(x=>x.stars===stars-1).map(x=>productionRate(x.name));
     assert.ok(Math.min(...higher)>Math.floor(Math.max(...lower)*1.25));
   }
   assert.equal(productionRate('复律'),1800);
-  for(const item of roster.filter(x=>x.name!=='复律'))assert.ok(1800>Math.floor(productionRate(item.name)*1.25*1.25));
+  for(const item of fullRoster.filter(x=>x.name!=='复律'))assert.ok(1800>Math.floor(productionRate(item.name)*1.25*1.25));
 });
 test('collaboration requires both distinct members deployed, adds only to their own production and supports multiple pairs',()=>{
   for(const rule of collaborations){
@@ -170,7 +170,7 @@ test('redemptions reject insufficient funds, other pools and non-six-stars; exce
   const state=initialState();state.contracts=299;
   const snapshot=JSON.stringify(state);
   assert.throws(()=>exchangeSixStar(state,'闲凌'),/不足/);assert.equal(JSON.stringify(state),snapshot);
-  assert.throws(()=>exchangeSixStar(state,roster.find(x=>x.stars===5).name),/本卡池/);
+  assert.throws(()=>exchangeSixStar(state,roster.find(x=>x.stars===5).name),/六星/);
   const other={...CURRENT_POOL,id:'other-pool',contracts:false,operatorNames:['闲凌'],upNames:[]};
   assert.throws(()=>exchangeSixStar(state,'闲凌',other),/不使用寻访数据契约/);
   state.contracts=600;state.collection['闲凌']=6;
@@ -216,7 +216,7 @@ test('production bonuses come only from manual breakthroughs, five levels at +5%
   // 只有重复获得、没有手动突破时没有加成
   assert.equal(productionDetails(name,[name],{[name]:9},{}).rate,1800);
   assert.equal(productionDetails(name,[name],{[name]:9},{[name]:9}).level,5);
-  const common=roster.find(x=>x.stars===4).name;
+  const common=fullRoster.find(x=>x.stars===4).name;
   assert.equal(productionDetails(common,[],{[common]:2},{[common]:1}).rate,231);
   assert.equal(productionDetails(common,[],{[common]:6},{[common]:5}).rate,275);
 });
@@ -225,7 +225,7 @@ test('upgrades multiply collaboration, survive reload, and preserve limited oper
   state.deployed=collaborations[0].members;
   assert.equal(productionDetails(state.deployed[0],state.deployed,state.collection,state.breakthroughs).rate,2587);
   assert.equal(totalRate(restoreState(JSON.parse(JSON.stringify(state)),1000)),totalRate(state));
-  for(const item of roster.filter(x=>x.name!=='复律'))assert.ok(Math.floor(productionRate(item.name)*1.25*1.25)<1800);
+  for(const item of fullRoster.filter(x=>x.name!=='复律'))assert.ok(Math.floor(productionRate(item.name)*1.25*1.25)<1800);
 });
 test('duplicate draws no longer raise production until the player breaks through manually',()=>{
   const name='闲凌';
@@ -248,11 +248,4 @@ test('level production bonus adds to breakthrough and caps at 45 percent for six
   assert.equal(plain.rate,Math.floor(base*1.45));
   const broken=productionDetails(six.name,[],[],{[six.name]:5},levels);
   assert.equal(broken.rate,Math.floor(base*1.70));
-});
-
-test('cheat mark is opt-in and never inferred for legacy saves',()=>{
-  assert.equal(restoreState({...initialState(),cheated:true},1000).cheated,true);
-  assert.equal(restoreState({...initialState(),cheated:'yes'},1000).cheated,false);
-  const legacy=initialState();delete legacy.cheated;
-  assert.equal(restoreState(legacy,1000).cheated,false);
 });

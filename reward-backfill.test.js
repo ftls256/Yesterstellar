@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {initialState,roster,acquisitionReward,acquireOperator,CURRENT_POOL} from './gacha.js';
+import {initialState,roster,fullRoster,acquisitionReward,acquireOperator,CURRENT_POOL} from './gacha.js';
 import {restoreState} from './economy.js';
 
 function oldAccount(specs){
   const state=initialState();delete state.rewardBackfill;state.ordinary=12;state.advanced=3;
   for(const [stars,count,reward] of specs){
-    const item=roster.find(x=>x.stars===stars);state.collection[item.name]=count;
+    const item=fullRoster.find(x=>x.stars===stars);state.collection[item.name]=count;
     for(let i=1;i<=count;i++)state.history.unshift({name:item.name,stars,number:++state.total,isNew:i===1,reward:reward(i)});
   }
   return state;
@@ -50,5 +50,5 @@ test('known acquisition ordinals support exchanges while older ambiguous rows us
 test('duplicate record numbers cannot multiply the payout, and fresh rewards keep their acquisition ordinal',()=>{
   const saved=oldAccount([[3,1,()=>null]]);saved.history.push({...saved.history[0]});
   const state=restoreState(saved,1000);assert.equal(state.rewardBackfill.advanced,1);assert.equal(state.rewardBackfill.reviewed,1);
-  assert.equal(acquireOperator(state,roster.find(x=>x.stars===3)).acquisitionNumber,2);
+  assert.equal(acquireOperator(state,fullRoster.find(x=>x.stars===3)).acquisitionNumber,2);
 });

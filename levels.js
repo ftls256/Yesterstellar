@@ -1,4 +1,6 @@
 import {operatorPortrait} from './gacha.js';
+import {selectedSkin, setSelectedSkin} from './portraits.js';
+export {selectedSkin, setSelectedSkin};
 
 export const MAX_LEVELS = {3:60, 4:70, 5:80, 6:90};
 const BASE_COST = {3:800, 4:1000, 5:1500, 6:2000};
@@ -45,24 +47,6 @@ export function levelProductionBonus(state, item) {
   if (level <= 1 || max <= 1) return 0;
   const cap = MAX_LEVEL_PRODUCTION[item.stars] || MAX_LEVEL_PRODUCTION[3];
   return cap * (level - 1) / (max - 1);
-}
-
-const SKIN_STORE = 'gachamu-character-skins';
-
-export function selectedSkin(name) {
-  try {
-    const map = JSON.parse(localStorage.getItem(SKIN_STORE) || '{}');
-    return map[name] === 'default' || map[name] === 'awakened' ? map[name] : null;
-  } catch { return null; }
-}
-
-export function setSelectedSkin(name, variant) {
-  if (variant !== 'default' && variant !== 'awakened') return;
-  try {
-    const map = JSON.parse(localStorage.getItem(SKIN_STORE) || '{}');
-    map[name] = variant;
-    localStorage.setItem(SKIN_STORE, JSON.stringify(map));
-  } catch {}
 }
 
 export function displayPortrait(state, item) {
