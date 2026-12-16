@@ -4,7 +4,7 @@
 // banner 字段用于首页主视觉，所有文案均由 pool-ui.js 动态渲染。
 // ============================================================================
 
-export const DEFAULT_OPERATOR = '小高高';
+export const DEFAULT_OPERATOR = '雷奇&雷迪';
 
 export const rosterData = [
   // ===== 六星（5）=====

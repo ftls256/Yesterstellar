@@ -1,18 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-test('默认隐藏旧版低星：界面名册只有六星与小高高，模板只存在于战斗和抽卡结果', async () => {
+test('默认隐藏其他旧版低星：雷奇&雷迪与小高高可见且雷奇&雷迪为默认拥有，模板只存在于战斗和抽卡结果', async () => {
   delete globalThis.localStorage;
   const g = await import('./gacha.js?visibility=default');
-  assert.equal(g.DEFAULT_OPERATOR, '小高高');
-  assert.deepEqual(g.roster.map(item => item.name), ['复律', '烬桢', '闲凌', '蔓迪', '云蛛', '小高高']);
+  assert.equal(g.DEFAULT_OPERATOR, '雷奇&雷迪');
+  assert.deepEqual(g.roster.map(item => item.name), ['复律', '烬桢', '闲凌', '蔓迪', '云蛛', '小高高', '雷奇&雷迪']);
+  assert.deepEqual(g.initialState().collection, { '雷奇&雷迪': 1 });
+  assert.equal(g.roster.some(item => item.name === '雷奇&雷迪'), true);
   for (const hidden of ['棍木', '滚木', '闪身步', '许馨元的琴房志异']) {
     assert.equal(g.roster.some(item => item.name === hidden), false, `${hidden} 应隐藏`);
   }
   assert.equal(g.roster.some(item => item.template), false, '模板不在普通名册中');
   assert.equal(g.templates.length, 15);
   assert.equal(g.templates.every(item => item.stars === 4), true);
-  assert.equal(g.battleRoster.length, 6 + 15);
+  assert.equal(g.battleRoster.length, 7 + 15);
   assert.equal(g.poolOperators(g.CURRENT_POOL).length, 6);
   assert.equal(g.poolDrawOperators(g.CURRENT_POOL).filter(item => item.stars === 4).length, 15);
   assert.equal(g.poolDrawOperators(g.CURRENT_POOL).some(item => item.stars === 3), false);

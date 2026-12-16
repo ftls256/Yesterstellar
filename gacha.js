@@ -19,6 +19,8 @@ export const roster = fullRoster.filter(item => {
   if (item.template) return false;
   if (item.stars === 6) return true;
   if (item.name === '小高高') return true;
+  // The old default starter stays visible even while other legacy 4/5-stars are hidden.
+  if (item.name === DEFAULT_OPERATOR_NAME) return true;
   return legacyOn && (item.stars === 4 || item.stars === 5);
 });
 export const battleRoster = [...roster, ...templates];
