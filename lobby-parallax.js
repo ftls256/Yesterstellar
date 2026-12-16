@@ -1,5 +1,5 @@
 import {createRoadParallax} from './lobby-road.js';
-import {screenTilt} from './tilt-input.js';
+import {screenTilt,deviceScreenAngle} from './tilt-input.js';
 
 export function installLobbyParallax(menu) {
   const layers = [...menu.querySelectorAll('.lobby-parallax [data-depth]')];
@@ -63,41 +63,74 @@ export function installLobbyParallax(menu) {
   window.addEventListener('blur', reset);
   window.addEventListener('resize', reset);
   window.addEventListener('gameorientationchange', reset);
+  window.addEventListener('orientationchange', reset);
+  screen.orientation?.addEventListener('change',reset);
   document.addEventListener('visibilitychange',reset);
   motion.addEventListener('change',reset);
-  new MutationObserver(()=>{reset();syncTiltPrompt();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-screen']});
+  new MutationObserver(records=>{
+    if(records.some(record=>record.attributeName==='data-screen'))reset();
+    syncTiltPrompt();
+  }).observe(document.documentElement,{attributes:true,attributeFilter:['data-screen','class']});
   window.addEventListener('deviceorientation',event=>{
     if (!mobile || !visible() || motion.matches || !Number.isFinite(event.beta) || !Number.isFinite(event.gamma)) return;
     // An actual sensor sample also confirms an existing browser permission.
-    if (!tiltEnabled) {tiltEnabled=true;if(tiltPrompt)tiltPrompt.hidden=true;}
-    const angle=screen.orientation?.angle ?? window.orientation ?? (innerWidth>innerHeight ? 90 : 0);
+    if (!tiltEnabled) {tiltEnabled=true;hideTiltPrompt();}
+    const angle=deviceScreenAngle({userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints,
+      legacyAngle:window.orientation,screenAngle:screen.orientation?.angle,width:innerWidth,height:innerHeight});
+    if(baseline && baseline.angle!==angle)baseline=null;
     const next=screenTilt(event.beta,event.gamma,angle);
     const nextX=next.x,nextY=next.y;
-    if (!baseline) {baseline={x:nextX,y:nextY};return;}
+    if (!baseline) {baseline={x:nextX,y:nextY,angle};return;}
     const tiltRange = Math.sin((mobile ? 15 : 25)*Math.PI/180);
     move((nextX-baseline.x)/tiltRange,(nextY-baseline.y)/tiltRange);
   },{passive:true});
   const orientation = window.DeviceOrientationEvent;
   let tiltPrompt=null, promptEntry=false, permissionPending=false;
+  let promptAnimation=null, promptGeneration=0;
+  function showTiltPrompt() {
+    ++promptGeneration;promptAnimation?.cancel();tiltPrompt.hidden=false;
+    if(!motion.matches)promptAnimation=tiltPrompt.animate([
+      {transform:'translateX(calc(100% + 24px))',opacity:0},
+      {transform:'translateX(0)',opacity:1}
+    ],{duration:360,easing:'cubic-bezier(.22,.75,.25,1)'});
+  }
+  function hideTiltPrompt(animate=true) {
+    if(!tiltPrompt || tiltPrompt.hidden)return;
+    const generation=++promptGeneration;
+    const transform=getComputedStyle(tiltPrompt).transform;
+    const opacity=getComputedStyle(tiltPrompt).opacity;
+    promptAnimation?.cancel();
+    if(!animate || motion.matches) {tiltPrompt.hidden=true;return;}
+    promptAnimation=tiltPrompt.animate([
+      {transform,opacity},
+      {transform:'translateX(calc(100% + 24px))',opacity:0}
+    ],{duration:280,easing:'cubic-bezier(.4,0,.8,.3)',fill:'forwards'});
+    promptAnimation.finished.catch(()=>{}).then(()=>{
+      if(generation!==promptGeneration)return;
+      tiltPrompt.hidden=true;promptAnimation?.cancel();promptAnimation=null;
+    });
+  }
   function syncTiltPrompt() {
     if(!mobile)return;
     const inMenu=document.documentElement.dataset.screen==='menu';
-    if(!inMenu) {promptEntry=false;if(tiltPrompt)tiltPrompt.hidden=true;return;}
+    if(!inMenu) {promptEntry=false;hideTiltPrompt(false);return;}
+    if(!document.documentElement.classList.contains('page-ready'))return;
     if(tiltEnabled || promptEntry)return;
     promptEntry=true;
     if(!tiltPrompt) {
       tiltPrompt=document.createElement('aside');
       tiltPrompt.className='tilt-permission-prompt';
       tiltPrompt.setAttribute('role','dialog');tiltPrompt.setAttribute('aria-labelledby','tilt-permission-title');
-      tiltPrompt.innerHTML='<h2 id="tilt-permission-title">开启陀螺仪视差？</h2><p>轻轻倾斜设备，让主界面随你移动。</p><div><button type="button" data-tilt-later>暂不开启</button><button type="button" data-tilt-enable>开启</button></div><small role="status"></small>';
+      tiltPrompt.innerHTML='<h2 id="tilt-permission-title">是否授权陀螺仪数据权限？</h2><p>让主界面背景随你移动</p><div><button type="button" data-tilt-later>暂不开启</button><button type="button" data-tilt-enable>开启</button></div><small role="status"></small>';
       // Keep fullscreen's first-tap handler from consuming the permission gesture.
       tiltPrompt.addEventListener('pointerdown',event=>event.stopPropagation());
       menu.append(tiltPrompt);
-      tiltPrompt.querySelector('[data-tilt-later]').addEventListener('click',()=>{tiltPrompt.hidden=true;});
+      tiltPrompt.querySelector('[data-tilt-later]').addEventListener('click',()=>hideTiltPrompt());
       tiltPrompt.querySelector('[data-tilt-enable]').addEventListener('click',async()=>{
         if(permissionPending)return;
         const button=tiltPrompt.querySelector('[data-tilt-enable]');
         const status=tiltPrompt.querySelector('small');
+        hideTiltPrompt();
         if(!orientation || !window.isSecureContext) {status.textContent='此浏览器暂不支持，请使用 HTTPS 页面和支持陀螺仪的设备。';return;}
         permissionPending=true;button.disabled=true;
         try {
@@ -109,13 +142,13 @@ export function installLobbyParallax(menu) {
             tiltEnabled=!permissions.some(result=>result?.state==='denied');
           }
           reset();
-          if(tiltEnabled)tiltPrompt.hidden=true;
+          if(tiltEnabled)hideTiltPrompt();
           else status.textContent='未获得权限，可稍后重试或在浏览器设置中允许动作与方向访问。';
         } catch {status.textContent='未能开启，请检查浏览器的动作与方向权限后重试。';}
         finally {permissionPending=false;button.disabled=false;}
       });
     }
-    tiltPrompt.hidden=false;
+    showTiltPrompt();
   }
   function readSensorPermissions() {
     return Promise.all(['accelerometer','gyroscope'].map(name=>navigator.permissions?.query
@@ -124,11 +157,11 @@ export function installLobbyParallax(menu) {
   if(mobile && orientation && window.isSecureContext && typeof orientation.requestPermission!=='function') {
     readSensorPermissions().then(results=>{
       if(results.every(result=>result?.state==='granted')) {
-        tiltEnabled=true;if(tiltPrompt)tiltPrompt.hidden=true;
+        tiltEnabled=true;hideTiltPrompt();
       }
       for(const result of results)if(result)result.addEventListener('change',()=>{
         tiltEnabled=results.every(item=>item?.state==='granted');reset();
-        if(tiltEnabled){if(tiltPrompt)tiltPrompt.hidden=true;}
+        if(tiltEnabled){hideTiltPrompt();}
         else {promptEntry=false;syncTiltPrompt();}
       });
     });
