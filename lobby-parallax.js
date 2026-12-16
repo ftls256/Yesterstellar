@@ -5,6 +5,8 @@ export function installLobbyParallax(menu) {
   const images = [...menu.querySelectorAll('.lobby-parallax img')];
   if (!layers.length) return;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const mobile = matchMedia('(pointer:coarse)').matches && navigator.maxTouchPoints>0;
+  const travel = mobile ? 1.4 : 1;
   const tiltButton = menu.querySelector('.lobby-tilt');
   const portrait = menu.querySelector('.lobby-stage');
   const tiles = [...menu.querySelectorAll('.lobby-tile')];
@@ -17,17 +19,17 @@ export function installLobbyParallax(menu) {
   function paint() {
     for (const layer of layers) {
       const depth = Number(layer.dataset.depth);
-      layer.style.transform = `translate3d(${-x * depth * 24}px, ${-y * depth * 18}px, 0)`;
+      layer.style.transform = `translate3d(${-x * depth * 24 * travel}px, ${-y * depth * 18 * travel}px, 0)`;
     }
-    renderRoad?.(-x*14,-y*10);
+    renderRoad?.(-x*14*travel,-y*10*travel);
     // Pole bases stay planted while their tops move relative to the buildings.
     if (poles) {
-      const height=poles.clientHeight || 1, dx=-x*8, dy=-y*5;
+      const height=poles.clientHeight || 1, dx=-x*8*travel, dy=-y*5*travel;
       poles.style.transform=`matrix(1,0,${-dx/height},${1-dy/height},${dx},${dy})`;
       poles.style.transformOrigin='0 0';
     }
     // Keep menu motion restrained, and independent of button hover transforms.
-    const compact = menu.clientHeight < 550 ? .65 : 1;
+    const compact = mobile ? travel : menu.clientHeight < 550 ? .65 : 1;
     if (portrait) portrait.style.translate = `${-x * 18 * compact}px ${-y * 12 * compact}px`;
     tiles.forEach((tile,index)=>{
       const depth = index === 0 ? 1 : .8 + (index % 2) * .1;
@@ -72,10 +74,10 @@ export function installLobbyParallax(menu) {
     const nextY=event.beta*Math.cos(angle)-event.gamma*Math.sin(angle);
     if (!baseline) {baseline={x:nextX,y:nextY};return;}
     const delta = (a,b) => ((a-b+540)%360)-180;
-    move(delta(nextX,baseline.x)/25,delta(nextY,baseline.y)/25);
+    const tiltRange = mobile ? 15 : 25;
+    move(delta(nextX,baseline.x)/tiltRange,delta(nextY,baseline.y)/tiltRange);
   },{passive:true});
   const orientation = window.DeviceOrientationEvent;
-  const mobile = matchMedia('(pointer:coarse)').matches && navigator.maxTouchPoints>0;
   if (mobile && orientation && window.isSecureContext) {
     if (typeof orientation.requestPermission === 'function' && tiltButton) {
       tiltButton.hidden=false;
