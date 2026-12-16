@@ -65,17 +65,17 @@
       </div>
     </div>
     <div class="preview-body">
-      <section class="preview-section">
+      <section class="preview-section preview-skill-section">
         <h3 class="preview-section-title">技能</h3>
         <div class="preview-skill-head"><b id="preview-skill-name"></b><small id="preview-skill-meta"></small></div>
         <p class="preview-skill-text" id="preview-skill-text"></p>
         <div class="preview-skill-actions" id="preview-skill-actions"></div>
       </section>
-      <section class="preview-section">
+      <section class="preview-section preview-chain-section">
         <h3 class="preview-section-title">连携</h3>
         <div class="preview-chain" id="preview-chain"></div>
       </section>
-      <section class="preview-section">
+      <section class="preview-section preview-talent-section">
         <h3 class="preview-section-title">天赋</h3>
         <div class="preview-talents" id="preview-talents"></div>
       </section>
@@ -141,6 +141,12 @@
     <section class="debug-danger"><button type="button" id="reset-battle">重置战场 ↺</button></section>
   </div>
 </aside>
+<div id="recall-picker" class="recall-picker" role="dialog" aria-modal="true" aria-label="选择召回角色" hidden>
+  <div class="recall-picker-panel">
+    <header class="recall-picker-head"><h2>选择召回角色</h2><button type="button" id="recall-picker-skip">不召回</button></header>
+    <div id="recall-picker-list" class="recall-picker-list"></div>
+  </div>
+</div>
 </div>
 <script type="module" src="battle.js"></script>
 </body>

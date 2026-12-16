@@ -1,7 +1,7 @@
 import {installCheatPanel} from './cheat.js';
-import {initialState,operatorPortrait,roster} from './gacha.js';
+import {initialState,roster} from './gacha.js';
 import {restoreState,settleProduction} from './economy.js';
-import {isAwakened} from './levels.js';
+import {displayPortrait} from './levels.js';
 import {GameTopbar} from './topbar.js';
 import {SettingsUI,LOBBY_PORTRAIT_KEY} from './settings.js';
 import {syncClock,trustedNow} from './clock.js';
@@ -18,27 +18,23 @@ const operatorCount = document.querySelector('#lobby-operator-count');
 function lobbyOperator() {
   let preferred = '';
   try { preferred = localStorage.getItem(LOBBY_PORTRAIT_KEY) || ''; } catch {}
-  let awakened = false;
-  if (preferred.endsWith('|awakened')) { preferred = preferred.slice(0, -9); awakened = true; }
+  if (preferred.endsWith('|awakened')) preferred = preferred.slice(0, -9);
   const owned = roster.filter(item => state.collection[item.name]);
   const operator = owned.find(item => item.name === preferred) || owned[0] || null;
   if (!operator) return null;
-  if (!preferred) {
-    awakened = isAwakened(state,operator) && Boolean(operator.awakenedPortrait);
-    preferred = awakened ? `${operator.name}|awakened` : operator.name;
-    try { localStorage.setItem(LOBBY_PORTRAIT_KEY, preferred); } catch {}
+  if (preferred !== operator.name) {
+    try { localStorage.setItem(LOBBY_PORTRAIT_KEY, operator.name); } catch {}
   }
-  return {operator, awakened:awakened && isAwakened(state,operator)};
+  return operator;
 }
 function renderLobbyPortrait() {
-  const selection = lobbyOperator();
-  if (!selection) {
+  const operator = lobbyOperator();
+  if (!operator) {
     portrait.src = 'character.webp';
     portrait.alt = '暂无干员立绘';
     return;
   }
-  const {operator, awakened} = selection;
-  portrait.src = awakened ? operator.awakenedPortrait : operatorPortrait(operator);
+  portrait.src = displayPortrait(state, operator);
   portrait.alt = `${operator.name}的立绘`;
 }
 
@@ -56,7 +52,7 @@ renderLobbyPortrait();
 const topbar = new GameTopbar({getState:()=>state});
 function update() {
   topbar.update();
-  for (const [node,value] of [[ticketBalance,state.tickets],[operatorCount,Object.keys(state.collection).length]]) {
+  for (const [node,value] of [[ticketBalance,state.tickets],[operatorCount,roster.filter(item => state.collection[item.name]).length]]) {
     const text = value.toLocaleString('zh-CN');
     if (node.textContent !== text) node.textContent = text;
   }
@@ -73,6 +69,7 @@ document.querySelector('#cheat-dialog').addEventListener('close',()=>settings.en
 window.addEventListener('storage',event=>{if(event.key==='gachamu-v1'){load();update();renderLobbyPortrait();settings.ensureNamed();if(settings.dialog.open)settings.renderOptions();}});
 window.addEventListener('pageshow',()=>{load();update();renderLobbyPortrait();settings.ensureNamed();});
 window.addEventListener('lobby-portrait-change',()=>renderLobbyPortrait());
+window.addEventListener('global-portrait-change',()=>renderLobbyPortrait());
 document.addEventListener('visibilitychange',()=>{
   const settle=()=>{if(settleProduction(state))save();update();};
   if(document.visibilityState==='visible')syncClock().then(settle,settle);else settle();

@@ -1,6 +1,7 @@
 import {GameTopbar} from './topbar.js';
 import {playTone} from './audio.js';
-import { roster, initialState, sixRate, poolProgress, activePool, poolPity, poolFirstGuarantee, operatorPortrait, POOLS } from './gacha.js';
+import { roster, initialState, sixRate, poolProgress, activePool, poolPity, poolFirstGuarantee, POOLS } from './gacha.js';
+import { displayPortrait } from './levels.js';
 import { RecruitmentSequence } from './recruitment.js';
 import { restoreState, settleProduction, paidDraw, drawCost } from './economy.js';
 import { EconomyUI } from './economy-ui.js';
@@ -92,13 +93,15 @@ function changeView(view, hash = view === 'farm' ? '#farm' : '') {
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function renderHistory() {
-  const pageCount = Math.max(1,Math.ceil(state.history.length / HISTORY_PAGE_SIZE));
+  const visibleNames = new Set(roster.map(item => item.name));
+  const historyEntries = state.history.filter(item => visibleNames.has(item.name));
+  const pageCount = Math.max(1,Math.ceil(historyEntries.length / HISTORY_PAGE_SIZE));
   historyPage = Math.min(historyPage,pageCount - 1);
-  const entries = state.history.slice(historyPage * HISTORY_PAGE_SIZE,(historyPage + 1) * HISTORY_PAGE_SIZE);
+  const entries = historyEntries.slice(historyPage * HISTORY_PAGE_SIZE,(historyPage + 1) * HISTORY_PAGE_SIZE);
   const counts = [6,5,4,3].map(n => roster.filter(x=>x.stars===n).reduce((sum,x)=>sum+(state.collection[x.name]||0),0));
   $('#history-summary').innerHTML = `<span>累计寻访 <b>${state.total}</b> 次</span><span>本池累计 <b>${poolProgress(state,activePool(state)).pulls}</b> 次</span>${counts.map((n,i)=>`<span>${6-i} 星 <b>${n}</b></span>`).join('')}`;
   $('#history-list').innerHTML = entries.length ? entries.map(x=>`<div class="history-row" style="--accent:${accent(x.stars)}"><span class="number">#${String(x.number).padStart(3,'0')}</span><span class="stars">${stars(x.stars)}</span><strong>${x.name}<small class="history-pool">${POOLS.find(pool=>pool.id===x.poolId)?.name||'共振 · 全域'}</small></strong>${x.isNew?'<span class="new">初次相遇</span>':''}<time>${new Date(x.time).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}</time></div>`).join('') : '<div class="empty-state"><span>◷</span>档案仍是空白<br><small>开启一次寻访，迎接第一段回响。</small></div>';
-  $('#history-page-status').textContent = `第 ${historyPage + 1} / ${pageCount} 页 · 共 ${state.history.length} 条`;
+  $('#history-page-status').textContent = `第 ${historyPage + 1} / ${pageCount} 页 · 共 ${historyEntries.length} 条`;
   $('#history-prev').disabled = historyPage === 0;
   $('#history-next').disabled = historyPage >= pageCount - 1;
   $('#history-list').scrollTop = 0;
@@ -147,8 +150,8 @@ function showResults() {
   lastResults = results;
   lastExchange = pendingSource === 'exchange';
   $('#result-content').innerHTML = single
-    ? `<div class="single-result" style="--accent:${accent(results[0].stars)}"><div class="result-portrait"><img src="${operatorPortrait(results[0])}" alt="干员共鸣插画"></div><div>${results[0].isNew?'<div class="single-new">初次相遇</div>':''}<div class="stars">${stars(results[0].stars)}</div><h2>${results[0].name}</h2><p>${results[0].role}${results[0].limited?' · 限定干员':''}</p><p>「${results[0].quote || '新的回响，正从你的指尖开始。'}」</p></div></div>`
-    : `<div class="result-grid">${results.map((x,i)=>`<article class="result-card portrait-${i%4}" style="--accent:${accent(x.stars)};--i:${i}">${x.isNew?'<span class="new-badge">初次相遇</span>':''}<img src="${operatorPortrait(x)}" alt="干员共鸣插画"><div class="result-name"><div class="stars">${stars(x.stars)}</div><h3>${x.name}</h3><div class="result-role">${x.role}${x.limited?' · 限定':''}</div></div></article>`).join('')}</div>`;
+    ? `<div class="single-result" style="--accent:${accent(results[0].stars)}"><div class="result-portrait"><img src="${displayPortrait(state, results[0])}" alt="干员共鸣插画"></div><div>${results[0].isNew?'<div class="single-new">初次相遇</div>':''}<div class="stars">${stars(results[0].stars)}</div><h2>${results[0].name}</h2><p>${results[0].role}${results[0].limited?' · 限定干员':''}</p><p>「${results[0].quote || '新的回响，正从你的指尖开始。'}」</p></div></div>`
+    : `<div class="result-grid">${results.map((x,i)=>`<article class="result-card portrait-${i%4}" style="--accent:${accent(x.stars)};--i:${i}">${x.isNew?'<span class="new-badge">初次相遇</span>':''}<img src="${displayPortrait(state, x)}" alt="干员共鸣插画"><div class="result-name"><div class="stars">${stars(x.stars)}</div><h3>${x.name}</h3><div class="result-role">${x.role}${x.limited?' · 限定':''}</div></div></article>`).join('')}</div>`;
   resultOpenedAt = performance.now();
   if (!$('#result-dialog').open) $('#result-dialog').showModal();
   tone(highest);
@@ -203,7 +206,7 @@ function startDraw(count) {
   recruitment.start(results);
 }
 topbar = new GameTopbar({getState:()=>state});
-const recruitment = new RecruitmentSequence({ onFinish: showResults, onSound: tone });
+const recruitment = new RecruitmentSequence({ onFinish: showResults, onSound: tone, getPortrait: item => displayPortrait(state, item) });
 economyUI = new EconomyUI({getState:()=>state,save,update,toast,onExchange:item=>{
   busy=true;pendingSource='exchange';pendingResults=[item];
   recruitment.start([item],{revealOnly:true,source:'exchange'});
@@ -228,7 +231,7 @@ $('#history-dialog').addEventListener('close',event=>{
 });
 $('#history-prev').addEventListener('click',()=>{if(historyPage>0){historyPage--;renderHistory();}});
 $('#history-next').addEventListener('click',()=>{
-  if ((historyPage+1)*HISTORY_PAGE_SIZE < state.history.length) {historyPage++;renderHistory();}
+  if ((historyPage+1)*HISTORY_PAGE_SIZE < state.history.filter(item => roster.some(entry => entry.name === item.name)).length) {historyPage++;renderHistory();}
 });
 $('#rules-btn').addEventListener('click',()=>poolUI.openRules());
 $('#all-roster-btn').addEventListener('click',()=>economyUI.openPool());

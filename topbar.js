@@ -28,7 +28,6 @@ export class GameTopbar {
   }
   update() {
     const state = this.getState();
-    this.element.classList.toggle('is-cheated', state.cheated === true);
     for (const [id,value] of [['ticket-balance',state.tickets],['jade-balance',state.jade],['stardust-balance',state.stardust],['top-ordinary',state.ordinary],['top-advanced',state.advanced],['top-contracts',state.contracts]]) {
       const node = this.element.querySelector(`#${id}`);
       if (!node) continue;

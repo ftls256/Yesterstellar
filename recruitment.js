@@ -2,7 +2,8 @@ import {operatorPortrait} from './gacha.js';
 import { RecruitmentFlow, rarityLight } from './recruitment-flow.js';
 
 export class RecruitmentSequence {
-  constructor({ onFinish, onSound }) {
+  constructor({ onFinish, onSound, getPortrait }) {
+    this.getPortrait = getPortrait || operatorPortrait;
     this.onSound = onSound;
     this.dialog = document.createElement('dialog');
     this.dialog.id = 'recruitment-dialog';
@@ -128,7 +129,7 @@ export class RecruitmentSequence {
       next.disabled = true;
       this.scene.style.setProperty('--card-light', rarityLight(item.stars));
       this.$('.reveal-stars').innerHTML = Array.from({length:item.stars},(_,i)=>`<span style="--star-i:${i}">★</span>`).join('');
-      this.$('.reveal-art').innerHTML = `<img src="${operatorPortrait(item)}" alt="待揭晓的干员剪影">`;
+      this.$('.reveal-art').innerHTML = `<img src="${this.getPortrait(item)}" alt="待揭晓的干员剪影">`;
       this.$('.reveal-identity').replaceChildren();
       this.$('.reveal-counter').textContent = `${this.source === 'exchange' ? '契约兑换' : '共鸣档案'} / ${String(flow.index+1).padStart(2,'0')} — ${String(flow.results.length).padStart(2,'0')}`;
       const card = this.$('.card-fan').lastElementChild;

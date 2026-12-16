@@ -1,5 +1,5 @@
 import {normalizePlayer} from './player.js';
-import { roster, initialState, pull, acquisitionReward, CURRENT_POOL, STANDARD_POOL, activePool, poolOperators, poolProgress, emptyPoolProgress, acquireOperator, DEFAULT_OPERATOR } from './gacha.js';
+import { roster, fullRoster, initialState, pull, acquisitionReward, CURRENT_POOL, STANDARD_POOL, activePool, poolOperators, poolProgress, emptyPoolProgress, acquireOperator, DEFAULT_OPERATOR } from './gacha.js';
 import { backfillRewards } from './reward-backfill.js';
 import { trustedNow } from './clock.js';
 import { maxLevelFor, levelProductionBonus } from './levels.js';
@@ -7,10 +7,10 @@ import { maxLevelFor, levelProductionBonus } from './levels.js';
 const HOUR = 3600000;
 const integer = value => Number.isSafeInteger(value) && value >= 0;
 export function productionRate(name) {
-  const item = roster.find(x => x.name === name);
+  const item = fullRoster.find(x => x.name === name);
   if (!item) return 0;
   if(item.productionBase)return item.productionBase;
-  const index = roster.filter(x => x.stars === item.stars).findIndex(x => x.name === name);
+  const index = fullRoster.filter(x => x.stars === item.stars).findIndex(x => x.name === name);
   if (name === '复律') return 1800;
   if (item.stars === 6) return 900 + (index - 1) * 40;
   if (item.stars === 5) return 480 + index * 10;
@@ -22,10 +22,10 @@ export const collaborations = [
   {name:'琴房合奏',members:['蔓迪','许馨元的琴房志异'],bonus:18},
   {name:'原木回响',members:['棍木','滚木'],bonus:25},
   {name:'双声编译',members:['闲凌','蔓迪'],bonus:20},
-];
+].filter(rule => rule.members.every(name => roster.some(item => item.name === name)));
 export function productionDetails(name, deployed = [], collection = {}, breakthroughs = {}, levels = {}) {
   const base = productionRate(name);
-  const item = roster.find(x => x.name === name);
+  const item = fullRoster.find(x => x.name === name);
   // 产量加成由「手动突破」与角色等级共同决定，两者按百分比相加。
   const level = Math.min(5, Math.max(0, Number(breakthroughs?.[name]) || 0));
   const upgradeBonus = level * 5;
@@ -62,23 +62,22 @@ export function restoreState(saved, now = Date.now()) {
   saved = migrateSavedNames(saved);
   if (!saved || !integer(saved.total) || !integer(saved.pity) || saved.pity > 98 || !saved.collection || typeof saved.collection !== 'object' || Array.isArray(saved.collection) || !Array.isArray(saved.history)) return state;
   Object.assign(state, saved);
-  state.collection = Object.fromEntries(roster.filter(x => integer(saved.collection[x.name]) && saved.collection[x.name] > 0).map(x=>[x.name,saved.collection[x.name]]));
+  state.collection = Object.fromEntries(fullRoster.filter(x => integer(saved.collection[x.name]) && saved.collection[x.name] > 0).map(x=>[x.name,saved.collection[x.name]]));
   if (!state.collection[DEFAULT_OPERATOR]) state.collection[DEFAULT_OPERATOR] = 1;
   state.player = normalizePlayer(saved.player,state.collection);
   state.sound = typeof saved.sound === 'boolean' ? saved.sound : true;
-  state.cheated = saved.cheated === true;
   const legacyContracts = saved.poolProgress && typeof saved.poolProgress === 'object' && !Array.isArray(saved.poolProgress)
     ? Object.values(saved.poolProgress).reduce((sum,value)=>sum + (integer(value?.contracts) ? value.contracts : 0),0)
     : 0;
   state.contracts = integer(saved.contracts) ? saved.contracts : (saved.poolProgress ? legacyContracts : (integer(saved.total) ? saved.total : 0));
   state.levels = {};
-  for (const item of roster) {
+  for (const item of fullRoster) {
     const level = saved.levels?.[item.name];
     state.levels[item.name] = integer(level) ? Math.min(maxLevelFor(item), Math.max(1, level)) : 1;
   }
   state.breakthroughs = {};
   state.exchangedTokens = {};
-  for (const item of roster) {
+  for (const item of fullRoster) {
     const duplicates = Math.max(0, (state.collection[item.name] || 0) - 1);
     const level = saved.breakthroughs?.[item.name];
     state.breakthroughs[item.name] = integer(level) ? Math.min(5, duplicates, level) : 0;
@@ -91,7 +90,7 @@ export function restoreState(saved, now = Date.now()) {
       if (integer(count) && count > 0) state.shopPurchases[id] = count;
     }
   }
-  state.history = saved.history.filter(x=>roster.some(item=>item.name===x.name));
+  state.history = saved.history.filter(x=>fullRoster.some(item=>item.name===x.name));
   state.poolProgress = {};
   if (saved.poolProgress && typeof saved.poolProgress === 'object' && !Array.isArray(saved.poolProgress)) {
     for (const [id, value] of Object.entries(saved.poolProgress)) {
@@ -118,7 +117,7 @@ export function restoreState(saved, now = Date.now()) {
   if (saved.economyVersion !== 1) {
     state.tickets = 20; state.jade = 0; state.ordinary = 0; state.advanced = 0;
     state.deployed = []; state.farmUpdatedAt = now; state.jadeRemainder = 0; state.jadeProduced = 0;
-    for (const item of roster) {
+    for (const item of fullRoster) {
       if (item.name === DEFAULT_OPERATOR) continue;
       const count = state.collection[item.name] || 0;
       for(const [number,amount] of [[1,Math.min(1,count)],[2,Math.min(5,Math.max(0,count-1))],[7,Math.max(0,count-6)]]) {
@@ -131,7 +130,7 @@ export function restoreState(saved, now = Date.now()) {
   state.jadeRemainder = integer(state.jadeRemainder) && state.jadeRemainder < HOUR ? state.jadeRemainder : 0;
   state.farmUpdatedAt = integer(state.farmUpdatedAt) ? state.farmUpdatedAt : now;
   state.lastLoginAt = integer(saved.lastLoginAt) ? saved.lastLoginAt : (state.farmUpdatedAt || now);
-  state.deployed = [...new Set(Array.isArray(state.deployed) ? state.deployed : [])].filter(name=>state.collection[name]).slice(0,5);
+  state.deployed = [...new Set(Array.isArray(state.deployed) ? state.deployed : [])].filter(name=>state.collection[name] && roster.some(item => item.name === name)).slice(0,5);
   state.economyVersion = 1;
   if(saved.economyVersion===1 && saved.rewardBackfill?.version!==1){state.rewardBackfill=null;backfillRewards(state,now);}
   else if(saved.rewardBackfill?.version!==1)state.rewardBackfill=initialState().rewardBackfill;

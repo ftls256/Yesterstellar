@@ -2,6 +2,7 @@ import {GameTopbar} from './topbar.js';
 import {playTone} from './audio.js';
 import {initialState} from './gacha.js';
 import {avatarMarkup} from './player.js';
+import {displayPortrait} from './levels.js';
 import {restoreState, settleProduction} from './economy.js';
 import {EconomyUI} from './economy-ui.js';
 import {TokenExchangeUI} from './progression-ui.js';
@@ -55,6 +56,7 @@ function showContractReward(items) {
   document.querySelector('#reward-dialog').showModal();
 }
 const sequence = new RecruitmentSequence({
+  getPortrait: item => displayPortrait(state, item),
   onSound:highest=>playTone(highest,state.sound),
   onFinish:()=>{ showContractReward(acquired); busy=false; },
 });

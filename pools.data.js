@@ -4,18 +4,19 @@
 // banner 字段用于首页主视觉，所有文案均由 pool-ui.js 动态渲染。
 // ============================================================================
 
-export const DEFAULT_OPERATOR = '雷奇&雷迪';
+export const DEFAULT_OPERATOR = '小高高';
 
 export const rosterData = [
   // ===== 六星（5）=====
   { name: '复律', englishName: 'Second Composition', stars: 6, portrait: 'assets/characters/second-compose.webp', avatar: 'assets/avatars/second-compose.webp', awakenedPortrait: 'assets/characters/second-compose_awakened.webp', role: '复调 / 作曲家', quote: 'G Bb C G —— 让世界跟着这一拍重新编译。' },
   { name: '烬桢', englishName: 'Ember Matriarch', stars: 6, portrait: 'assets/characters/fireshadow.webp', avatar: 'assets/avatars/fireshadow.webp', awakenedPortrait: 'assets/characters/fireshadow_awakened.webp', role: '余烬 / 近卫', quote: '火光散尽之前，我仍在这里。' },
-  { name: '闲凌', englishName: 'Xianling', stars: 6, theme: 'programming', portrait: 'assets/characters/yuan-minglong.webp', avatar: 'assets/avatars/yuan-minglong.webp', awakenedPortrait: 'assets/characters/yuan-minglong_awakened.webp', role: '虚拟机 / 术师', quote: '在编译之前，世界只是一段无人命名的源码。' },
+  { name: '闲凌', englishName: 'Xianling', stars: 6, theme: 'programming', portrait: 'assets/characters/yuan-minglong.webp', avatar: 'assets/avatars/yuan-minglong.webp', awakenedPortrait: 'assets/characters/yuan-minglong_awakened.webp', role: '调度 / 星校教师', quote: '在编译之前，世界只是一段无人命名的源码。' },
   { name: '蔓迪', englishName: 'Mandi', stars: 6, portrait: 'assets/characters/xu-xinyuan.webp', avatar: 'assets/avatars/xu-xinyuan.webp', awakenedPortrait: 'assets/characters/xu-xinyuan_awakened.webp', role: '乐理 / 指挥员', quote: '乐理不是束缚，是让世界与你共振的语法。' },
   { name: '云蛛', englishName: 'Cloud Spider', stars: 6, portrait: 'assets/characters/yunzhu.webp', avatar: 'assets/avatars/yunzhu.webp', awakenedPortrait: 'assets/characters/yunzhu_awakened.webp', role: '织网 / 狙击', quote: '网线尽头，我替你扣下这一发。' },
 
-  // ===== 五星（9）=====
-  { name: DEFAULT_OPERATOR, englishName: 'Leiqi & Leidi', stars: 5, portrait: 'assets/characters/leiqileidi.webp', avatar: 'assets/avatars/leiqileidi.webp', awakenedPortrait: 'assets/characters/leiqileidi_awakened.webp', role: '双子 / 近卫', quote: '两道影子并肩时，荒野也会让路。' },
+  // ===== 五星（11）=====
+  { name: '小高高', englishName: 'Xiaogaogao', stars: 5, portrait: 'character.webp', avatar: 'assets/avatars/character.webp', role: '游戏 / 冲锋手', quote: '再来一局，这次一定能通关。' },
+  { name: '雷奇&雷迪', englishName: 'Leiqi & Leidi', stars: 5, portrait: 'assets/characters/leiqileidi.webp', avatar: 'assets/avatars/leiqileidi.webp', awakenedPortrait: 'assets/characters/leiqileidi_awakened.webp', role: '双子 / 近卫', quote: '两道影子并肩时，荒野也会让路。' },
   { name: '许馨元的琴房志异', englishName: 'Xu Xinyuan’s Piano Room Tales', stars: 5, role: '异闻 / 辅助' },
   { name: '芯片微光', englishName: 'Chip Glimmer', stars: 5, role: '微光 / 医疗' },
   { name: '棍木·终场安可', englishName: 'Gunmu · Final Encore', stars: 5, role: '安可 / 近卫' },
@@ -61,6 +62,23 @@ export const rosterData = [
   { name: '棍幕·报幕员', englishName: 'Gunmu · Announcer', stars: 3, role: '报幕 / 先锋' },
   { name: '许馨元的铅笔头', englishName: 'Xu Xinyuan’s Pencil Stub', stars: 3, role: '铅笔 / 术师' },
   { name: '许馨元的五线谱', englishName: 'Xu Xinyuan’s Staff Paper', stars: 3, role: '谱纸 / 辅助' },
+
+  // ===== 四星基础模板（每个职业/分支一名；无技能、无天赋）=====
+  { name: '执旗手', stars: 4, template: true, cls: '先锋', branch: '执旗手', portrait: 'character.webp', avatar: 'assets/avatars/character.webp', role: '基础模板' },
+  { name: '策士', stars: 4, template: true, cls: '先锋', branch: '策士', portrait: 'character.webp', avatar: 'assets/avatars/character.webp', role: '基础模板' },
+  { name: '指挥员', stars: 4, template: true, cls: '先锋', branch: '指挥员', portrait: 'character.webp', avatar: 'assets/avatars/character.webp', role: '基础模板' },
+  { name: '冲锋手', stars: 4, template: true, cls: '先锋', branch: '冲锋手', portrait: 'character.webp', avatar: 'assets/avatars/character.webp', role: '基础模板' },
+  { name: '近卫', stars: 4, template: true, cls: '突击', branch: '近卫', portrait: 'character.webp', avatar: 'assets/avatars/character.webp', role: '基础模板' },
+  { name: '术士', stars: 4, template: true, cls: '突击', branch: '术士', portrait: 'character.webp', avatar: 'assets/avatars/character.webp', role: '基础模板' },
+  { name: '术战者', stars: 4, template: true, cls: '突击', branch: '术战者', portrait: 'character.webp', avatar: 'assets/avatars/character.webp', role: '基础模板' },
+  { name: '守护者', stars: 4, template: true, cls: '重装', branch: '守护者', portrait: 'character.webp', avatar: 'assets/avatars/character.webp', role: '基础模板' },
+  { name: '铁卫', stars: 4, template: true, cls: '重装', branch: '铁卫', portrait: 'character.webp', avatar: 'assets/avatars/character.webp', role: '基础模板' },
+  { name: '护佑者', stars: 4, template: true, cls: '辅助', branch: '护佑者', portrait: 'character.webp', avatar: 'assets/avatars/character.webp', role: '基础模板' },
+  { name: '削弱者', stars: 4, template: true, cls: '辅助', branch: '削弱者', portrait: 'character.webp', avatar: 'assets/avatars/character.webp', role: '基础模板' },
+  { name: '吟游者', stars: 4, template: true, cls: '辅助', branch: '吟游者', portrait: 'character.webp', avatar: 'assets/avatars/character.webp', role: '基础模板' },
+  { name: '调度者', stars: 4, template: true, cls: '特种', branch: '调度者', portrait: 'character.webp', avatar: 'assets/avatars/character.webp', role: '基础模板' },
+  { name: '情报官', stars: 4, template: true, cls: '特种', branch: '情报官', portrait: 'character.webp', avatar: 'assets/avatars/character.webp', role: '基础模板' },
+  { name: '炼金师', stars: 4, template: true, cls: '特种', branch: '炼金师', portrait: 'character.webp', avatar: 'assets/avatars/character.webp', role: '基础模板' },
 ];
 
 // 大卡池「共振 · 全域」：全部干员，五名六星均分概率。
@@ -86,6 +104,7 @@ export const poolData = [
     '闲凌',
     '蔓迪',
     '云蛛',
+    '小高高',
     '许馨元的琴房志异',
     '芯片微光',
     '棍木·终场安可',

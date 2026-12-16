@@ -1,4 +1,5 @@
-import { roster, CURRENT_POOL, activePool, poolOperators, operatorPortrait } from './gacha.js';
+import { roster, CURRENT_POOL, activePool, poolOperators } from './gacha.js';
+import { displayPortrait } from './levels.js';
 import { enablePanning } from './panning.js';
 import { productionRate, productionDetails, collaborations, totalRate, deploy, purchase, shopOffers, drawCost, exchangeSixStar, exchangeSixStarBatch, remainingLimit } from './economy.js';
 import { tokenCount } from './progression.js';
@@ -89,7 +90,7 @@ export class EconomyUI {
     $('#deployment-slots').innerHTML=Array.from({length:5},(_,i)=>{
       const item=roster.find(x=>x.name===state.deployed[i]);
       const details=item?productionDetails(item.name,state.deployed,state.collection,state.breakthroughs,state.levels):null;
-      return item?`<button class="deployment-card"><span class="slot-number">工位 / 0${i+1}</span><img src="${operatorPortrait(item)}" alt=""><span class="deployed-stars">${'★'.repeat(item.stars)}</span><h3>${item.name}</h3><span class="production-level">突破 ${details.level}/5 · 加成 +${details.upgradeBonus}%${details.level===5?' · 已满突破':''}</span><strong>${details.rate}<small> 玉 / 小时</small></strong><span class="work-status">${details.bonus?`协作 +${details.bonus}% · 基础 ${details.base}`:'● 正在生产 · 点击更换'}</span></button>`:`<button class="deployment-card empty-slot"><span class="slot-number">工位 / 0${i+1}</span><span class="empty-slot-icon">＋</span><h3>等待入驻</h3><p>选择干员，接入共鸣</p></button>`;
+      return item?`<button class="deployment-card"><span class="slot-number">工位 / 0${i+1}</span><img src="${displayPortrait(this.getState(), item)}" alt=""><span class="deployed-stars">${'★'.repeat(item.stars)}</span><h3>${item.name}</h3><span class="production-level">突破 ${details.level}/5 · 加成 +${details.upgradeBonus}%${details.level===5?' · 已满突破':''}</span><strong>${details.rate}<small> 玉 / 小时</small></strong><span class="work-status">${details.bonus?`协作 +${details.bonus}% · 基础 ${details.base}`:'● 正在生产 · 点击更换'}</span></button>`:`<button class="deployment-card empty-slot"><span class="slot-number">工位 / 0${i+1}</span><span class="empty-slot-icon">＋</span><h3>等待入驻</h3><p>选择干员，接入共鸣</p></button>`;
     }).join('');
     $('#collaboration-list').innerHTML=collaborations.map(rule=>{
       const active=rule.members.every(name=>state.deployed.includes(name));
@@ -123,7 +124,7 @@ export class EconomyUI {
     const isOperator = deal.kind === 'operator';
     $('#purchase-title').textContent = isOperator ? deal.item.name : deal.offer.name;
     $('#purchase-art').innerHTML = isOperator
-      ? `<img class="purchase-portrait" src="${operatorPortrait(deal.item)}" alt="${deal.item.name}立绘">`
+      ? `<img class="purchase-portrait" src="${displayPortrait(this.getState(), deal.item)}" alt="${deal.item.name}立绘">`
       : `<div class="shop-ticket purchase-ticket"><span class="shop-ticket-art"><span class="shop-ticket-glyph"></span><span class="shop-ticket-count">×${deal.offer.tickets || 1}</span></span></div>`;
     this.renderPurchase();
     $('#purchase-dialog').showModal();
@@ -226,7 +227,7 @@ export class EconomyUI {
     }
     const track = $('#contract-offers .contract-track');
     if (track) {
-      track.innerHTML = poolOperators().filter(x=>x.stars===6).map(item=>`<article class="shop-card contract-card"><h3>${item.name}</h3><div class="shop-ticket contract-art"><img src="${operatorPortrait(item)}" alt="${item.name}立绘"></div><button class="shop-buy" type="button" data-purchase-operator="${item.name}"><span class="currency-icon contract" aria-hidden="true">▣</span><b>300</b></button></article>`).join('');
+      track.innerHTML = poolOperators().filter(x=>x.stars===6).map(item=>`<article class="shop-card contract-card"><h3>${item.name}</h3><div class="shop-ticket contract-art"><img src="${displayPortrait(this.getState(), item)}" alt="${item.name}立绘"></div><button class="shop-buy" type="button" data-purchase-operator="${item.name}"><span class="currency-icon contract" aria-hidden="true">▣</span><b>300</b></button></article>`).join('');
       this.contractPan?.refresh();
     }
   }
@@ -240,7 +241,7 @@ export class EconomyUI {
   operatorCard(item,index,mask=false) {
     const owned=Boolean(this.getState().collection[item.name]);
     const up=activePool(this.getState()).upNames.includes(item.name);
-    return `<div class="operator-preview"><div class="mini-portrait portrait-${index%4}"><img src="${operatorPortrait(item)}" alt=""></div><div class="operator-info"><span>${'★'.repeat(item.stars)}</span><h3>${item.name}</h3><p>${up?'本期 UP · 概率提升':item.role} · ${owned?'已获得':'未获得'}</p></div></div>`;
+    return `<div class="operator-preview"><div class="mini-portrait portrait-${index%4}"><img src="${displayPortrait(this.getState(), item)}" alt=""></div><div class="operator-info"><span>${'★'.repeat(item.stars)}</span><h3>${item.name}</h3><p>${up?'本期 UP · 概率提升':item.role} · ${owned?'已获得':'未获得'}</p></div></div>`;
   }
   openPool(filter=0) { this.poolFilter=filter;this.renderPool();$('#pool-dialog').showModal(); }
   renderPool() {
@@ -251,7 +252,7 @@ export class EconomyUI {
       ?`六星降临时有 50% 的概率与 UP「${pool.upNames[0]}」相遇。`
       :`本期共 ${six.length} 名六星，获得六星时均分概率。`;
     $('#pool-dialog .eyebrow').textContent=pool.name+' / 卡池名单';
-    $('#pool-dialog .modal-description').textContent=`共 ${operators.length} 名干员。${sixNote}${pool.limited||pool.contracts?'每抽获得 1 份寻访数据契约（全卡池通用），300 份可兑换本池任意六星。':'本池不发放寻访数据契约。'}`;
+    $('#pool-dialog .modal-description').textContent=`共 ${operators.length} 名干员。${sixNote}四星基础模板也会参与抽取，但不展示在本名单中。${pool.limited||pool.contracts?'每抽获得 1 份寻访数据契约（全卡池通用），300 份可兑换本池任意六星。':'本池不发放寻访数据契约。'}`;
     $('#pool-list').innerHTML=[6,5,4,3].filter(n=>!this.poolFilter||n===this.poolFilter).map(n=>`<section class="pool-group"><h3>${'★'.repeat(n)} <small>${operators.filter(x=>x.stars===n).length} 名干员</small></h3><div>${operators.filter(x=>x.stars===n).map(item=>`<article class="pool-operator">${this.operatorCard(item,roster.indexOf(item),true)}</article>`).join('')}</div></section>`).join('');
   }
 }

@@ -1,4 +1,5 @@
-import {POOLS,activePool,poolOperators,operatorPortrait,poolPreviewPortrait} from './gacha.js';
+import {POOLS,activePool,poolOperators,poolPreviewPortrait} from './gacha.js';
+import {displayPortrait} from './levels.js';
 const $=selector=>document.querySelector(selector);
 const escape=value=>String(value).replace(/[&<>"]/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[char]));
 export class PoolUI {
@@ -92,7 +93,7 @@ export class PoolUI {
     banner.classList.toggle('resonance-banner',pool.theme==='resonance');
     const six=poolOperators(pool).filter(x=>x.stars===6);
     const previews=six.slice(0,5);
-    $('#preview-grid').innerHTML=previews.map((item,i)=>`<button class="operator-preview" data-preview="${i}"><div class="mini-portrait portrait-${i}"><img src="${operatorPortrait(item)}" alt=""></div><div class="operator-info"><span>★★★★★★</span><h3>${escape(item.name)}</h3><p>${escape(item.role)} · 六星均分概率</p></div><span class="preview-arrow">↗</span></button>`).join('');
+    $('#preview-grid').innerHTML=previews.map((item,i)=>`<button class="operator-preview" data-preview="${i}"><div class="mini-portrait portrait-${i}"><img src="${displayPortrait(this.getState(), item)}" alt=""></div><div class="operator-info"><span>★★★★★★</span><h3>${escape(item.name)}</h3><p>${escape(item.role)} · 六星均分概率</p></div><span class="preview-arrow">↗</span></button>`).join('');
     banner.setAttribute('aria-label',pool.name);
   }
   openRules(){
@@ -102,7 +103,7 @@ export class PoolUI {
       ? `每次寻访获得 1 份寻访数据契约（全卡池通用），300 份可兑换池内任意六星（${sixNames}）。`
       : '本池不产出寻访数据契约。';
     $('#rules-dialog .eyebrow').textContent=pool.name+' / 概率公示';
-    $('#rules-dialog .rules-body').innerHTML=`<p>本期六星共 <b>${six.length}</b> 名：<b>${sixNames}</b>。获得六星时，${six.length} 名六星均分概率，各 <b>${Math.round(100/six.length)}%</b>。</p><div class="rate-grid"><div><b>2%</b><span>★★★★★★</span></div><div><b>8%</b><span>★★★★★</span></div><div><b>50%</b><span>★★★★</span></div><div><b>40%</b><span>★★★</span></div></div><h3>六星递增保底</h3><p>本池连续 50 抽未获得六星，第 51 抽概率提升至 4%，此后每抽再提高 2 个百分点，第 99 抽必出六星。获得任意六星后重置为 2%。提升的概率按比例扣减其他星级概率。</p><h3>寻访数据契约</h3><p>${contractParagraph}</p><h3>首次寻访保障</h3><p>本池首次 10 抽内必得至少一名五星或六星，单抽与十连共用本池进度，仅生效一次。</p><h3>寻访与档案</h3><p>本池包含 ${operators.length} 名干员，一星、二星获取概率为 0%。同星级干员等概率出现。优先扣寻访凭证，不足部分每抽 600 合成玉，资源共用。</p>`;
+    $('#rules-dialog .rules-body').innerHTML=`<p>本期六星共 <b>${six.length}</b> 名：<b>${sixNames}</b>。获得六星时，${six.length} 名六星均分概率，各 <b>${Math.round(100/six.length)}%</b>。</p><div class="rate-grid"><div><b>2%</b><span>★★★★★★</span></div><div><b>8%</b><span>★★★★★</span></div><div><b>90%</b><span>★★★★</span></div></div><h3>六星递增保底</h3><p>本池连续 50 抽未获得六星，第 51 抽概率提升至 4%，此后每抽再提高 2 个百分点，第 99 抽必出六星。获得任意六星后重置为 2%。提升的概率按比例扣减其他星级概率。</p><h3>寻访数据契约</h3><p>${contractParagraph}</p><h3>首次寻访保障</h3><p>本池首次 10 抽内必得至少一名五星或六星，单抽与十连共用本池进度，仅生效一次。</p><h3>寻访与档案</h3><p>本池包含 ${operators.length} 名干员，三星获取概率为 0%。四星基础模板也会参与抽取，但不展示在名单中。同星级干员等概率出现。优先扣寻访凭证，不足部分每抽 600 合成玉，资源共用。</p>`;
     $('#rules-dialog').showModal();
   }
 }
