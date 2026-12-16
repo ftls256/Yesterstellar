@@ -1,4 +1,5 @@
 import {createRoadParallax} from './lobby-road.js';
+import {screenTilt} from './tilt-input.js';
 
 export function installLobbyParallax(menu) {
   const layers = [...menu.querySelectorAll('.lobby-parallax [data-depth]')];
@@ -7,7 +8,6 @@ export function installLobbyParallax(menu) {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const mobile = matchMedia('(pointer:coarse)').matches && navigator.maxTouchPoints>0;
   const travel = mobile ? 1.4 : 1;
-  const tiltButton = menu.querySelector('.lobby-tilt');
   const portrait = menu.querySelector('.lobby-stage');
   const tiles = [...menu.querySelectorAll('.lobby-tile')];
   const poles=menu.querySelector('[data-street-poles]');
@@ -65,32 +65,76 @@ export function installLobbyParallax(menu) {
   window.addEventListener('gameorientationchange', reset);
   document.addEventListener('visibilitychange',reset);
   motion.addEventListener('change',reset);
-  new MutationObserver(reset).observe(document.documentElement,{attributes:true,attributeFilter:['data-screen']});
+  new MutationObserver(()=>{reset();syncTiltPrompt();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-screen']});
   window.addEventListener('deviceorientation',event=>{
-    if (!tiltEnabled || !visible() || motion.matches || !Number.isFinite(event.beta) || !Number.isFinite(event.gamma)) return;
-    // Rotate device axes into the current portrait/landscape screen coordinates.
-    const angle = (screen.orientation?.angle ?? window.orientation ?? 0)*Math.PI/180;
-    const nextX=event.gamma*Math.cos(angle)+event.beta*Math.sin(angle);
-    const nextY=event.beta*Math.cos(angle)-event.gamma*Math.sin(angle);
+    if (!mobile || !visible() || motion.matches || !Number.isFinite(event.beta) || !Number.isFinite(event.gamma)) return;
+    // An actual sensor sample also confirms an existing browser permission.
+    if (!tiltEnabled) {tiltEnabled=true;if(tiltPrompt)tiltPrompt.hidden=true;}
+    const angle=screen.orientation?.angle ?? window.orientation ?? (innerWidth>innerHeight ? 90 : 0);
+    const next=screenTilt(event.beta,event.gamma,angle);
+    const nextX=next.x,nextY=next.y;
     if (!baseline) {baseline={x:nextX,y:nextY};return;}
-    const delta = (a,b) => ((a-b+540)%360)-180;
-    const tiltRange = mobile ? 15 : 25;
-    move(delta(nextX,baseline.x)/tiltRange,delta(nextY,baseline.y)/tiltRange);
+    const tiltRange = Math.sin((mobile ? 15 : 25)*Math.PI/180);
+    move((nextX-baseline.x)/tiltRange,(nextY-baseline.y)/tiltRange);
   },{passive:true});
   const orientation = window.DeviceOrientationEvent;
-  if (mobile && orientation && window.isSecureContext) {
-    if (typeof orientation.requestPermission === 'function' && tiltButton) {
-      tiltButton.hidden=false;
-      tiltButton.addEventListener('click',async()=>{
+  let tiltPrompt=null, promptEntry=false, permissionPending=false;
+  function syncTiltPrompt() {
+    if(!mobile)return;
+    const inMenu=document.documentElement.dataset.screen==='menu';
+    if(!inMenu) {promptEntry=false;if(tiltPrompt)tiltPrompt.hidden=true;return;}
+    if(tiltEnabled || promptEntry)return;
+    promptEntry=true;
+    if(!tiltPrompt) {
+      tiltPrompt=document.createElement('aside');
+      tiltPrompt.className='tilt-permission-prompt';
+      tiltPrompt.setAttribute('role','dialog');tiltPrompt.setAttribute('aria-labelledby','tilt-permission-title');
+      tiltPrompt.innerHTML='<h2 id="tilt-permission-title">开启陀螺仪视差？</h2><p>轻轻倾斜设备，让主界面随你移动。</p><div><button type="button" data-tilt-later>暂不开启</button><button type="button" data-tilt-enable>开启</button></div><small role="status"></small>';
+      // Keep fullscreen's first-tap handler from consuming the permission gesture.
+      tiltPrompt.addEventListener('pointerdown',event=>event.stopPropagation());
+      menu.append(tiltPrompt);
+      tiltPrompt.querySelector('[data-tilt-later]').addEventListener('click',()=>{tiltPrompt.hidden=true;});
+      tiltPrompt.querySelector('[data-tilt-enable]').addEventListener('click',async()=>{
+        if(permissionPending)return;
+        const button=tiltPrompt.querySelector('[data-tilt-enable]');
+        const status=tiltPrompt.querySelector('small');
+        if(!orientation || !window.isSecureContext) {status.textContent='此浏览器暂不支持，请使用 HTTPS 页面和支持陀螺仪的设备。';return;}
+        permissionPending=true;button.disabled=true;
         try {
-          tiltEnabled=await orientation.requestPermission() === 'granted';
+          // Invoke directly in the click gesture; iOS requires user activation.
+          if(typeof orientation.requestPermission==='function') {
+            tiltEnabled=await orientation.requestPermission()==='granted';
+          } else {
+            const permissions=await readSensorPermissions();
+            tiltEnabled=!permissions.some(result=>result?.state==='denied');
+          }
           reset();
-          tiltButton.setAttribute('aria-pressed',String(tiltEnabled));
-          tiltButton.title=tiltEnabled ? '倾斜视差已开启' : '未允许倾斜视差，可再次点击开启';
-        } catch {tiltEnabled=false;}
+          if(tiltEnabled)tiltPrompt.hidden=true;
+          else status.textContent='未获得权限，可稍后重试或在浏览器设置中允许动作与方向访问。';
+        } catch {status.textContent='未能开启，请检查浏览器的动作与方向权限后重试。';}
+        finally {permissionPending=false;button.disabled=false;}
       });
-    } else tiltEnabled=true;
+    }
+    tiltPrompt.hidden=false;
   }
+  function readSensorPermissions() {
+    return Promise.all(['accelerometer','gyroscope'].map(name=>navigator.permissions?.query
+      ? navigator.permissions.query({name}).catch(()=>null) : Promise.resolve(null)));
+  }
+  if(mobile && orientation && window.isSecureContext && typeof orientation.requestPermission!=='function') {
+    readSensorPermissions().then(results=>{
+      if(results.every(result=>result?.state==='granted')) {
+        tiltEnabled=true;if(tiltPrompt)tiltPrompt.hidden=true;
+      }
+      for(const result of results)if(result)result.addEventListener('change',()=>{
+        tiltEnabled=results.every(item=>item?.state==='granted');reset();
+        if(tiltEnabled){if(tiltPrompt)tiltPrompt.hidden=true;}
+        else {promptEntry=false;syncTiltPrompt();}
+      });
+    });
+  }
+  window.addEventListener('pageshow',event=>{if(event.persisted)promptEntry=false;syncTiltPrompt();});
+  syncTiltPrompt();
   // Keep the complete image as a fallback if a split layer fails to load.
   Promise.all(images.map(image=>image.decode())).then(()=>{
     const road=menu.querySelector('[data-street-road]');

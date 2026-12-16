@@ -373,3 +373,16 @@ html[data-screen=menu] #menu.lobby-view{display:flex;flex-direction:column}
  .lobby-parallax>[data-depth],[data-street-poles]{transform:none!important}
  .has-parallax .lobby-stage,.has-parallax .lobby-tile{translate:0px!important}
 }
+
+.tilt-permission-prompt{position:absolute;z-index:50;top:12px;right:max(12px,env(safe-area-inset-right));box-sizing:border-box;width:min(320px,calc(100% - 24px));padding:16px;border:1px solid #829d8c;border-radius:14px;background:linear-gradient(160deg,#213b36f5,#0e211ff7);box-shadow:0 14px 40px #0007;color:#edf4e7;backdrop-filter:blur(16px);animation:tiltPromptIn .25s ease-out}
+.tilt-permission-prompt[hidden]{display:none!important}
+.tilt-permission-prompt h2{margin:0 0 8px;font-size:16px;color:#edf4e7}
+.tilt-permission-prompt p{margin:0 0 14px;font-size:12px;line-height:1.7;color:#b8ccbf}
+.tilt-permission-prompt>div{display:flex;justify-content:flex-end;gap:8px}
+.tilt-permission-prompt button{min-height:36px;padding:7px 15px;border:1px solid #718b7c;border-radius:9px;background:#263e36;color:#dfeadc;font:inherit;font-size:12px;cursor:pointer}
+.tilt-permission-prompt [data-tilt-enable]{background:#dbf49c;color:#162622;font-weight:700}
+.tilt-permission-prompt button:disabled{opacity:.6;cursor:wait}
+.tilt-permission-prompt small{display:block;color:#e8c6a8;font-size:11px;line-height:1.6;margin-top:8px}
+.tilt-permission-prompt small:empty{display:none}
+@keyframes tiltPromptIn{from{opacity:0;translate:0 -10px}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:reduce){.tilt-permission-prompt{animation:none}}
