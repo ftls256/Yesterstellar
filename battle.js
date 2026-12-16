@@ -624,6 +624,7 @@ function selectCard(index) {
   }
   selectedIndex=selectedIndex===index?-1:index;
   openPreview(battle.hand[index === selectedIndex ? index : -1]);
+  if (selectedIndex >= 0 && matchMedia('(pointer:coarse)').matches) updateHint('点按战场空位或「部署」出牌');
   renderHand();updateHud();updateHint();
 }
 function updateHud() {
@@ -1986,7 +1987,7 @@ function moveUnitDrag(event) {
     drag.card.dragging = true;
     canvas.classList.add('is-dragging-unit');
   }
-  const point = battlefieldPointAt(event.clientX, event.clientY);
+  const point = battlefieldPointAt(event.clientX, event.clientY, event.pointerType !== 'mouse');
   if (!point) return;
   const { card } = drag;
   card.group.position.x = point.x;
@@ -2037,12 +2038,12 @@ canvas.addEventListener('pointerdown', event => {
     }
   }
   if (chainMode) return;
-  const point = new THREE.Vector3();
-  if (!raycaster.ray.intersectPlane(groundPlane, point)) return;
-  if (Math.hypot(point.x, point.z) > 7 || point.z > 4.8) {
+  const point = battlefieldPointAt(event.clientX, event.clientY, event.pointerType !== 'mouse');
+  if (!point && event.pointerType === 'mouse') {
     updateHint('只能部署在光阵范围内');
     return;
   }
+  // 触屏点按战场任意位置都能出牌：有落点就落在该处，没有落点则自动选择部署位。
   deployAt(point);
 });
 
@@ -2453,7 +2454,7 @@ hand.addEventListener('pointerdown', event => {
     const card = battle.hand[index];
     if (!card || !chainMode.hand.includes(card.uid)) return;
   }
-  pointerDrag = {id:event.pointerId, index, x:event.clientX, y:event.clientY, startX:event.clientX, startY:event.clientY, startScroll:hand.scrollLeft, scrolling:false, el, ghost:null};
+  pointerDrag = {id:event.pointerId, pointerType:event.pointerType, index, x:event.clientX, y:event.clientY, startX:event.clientX, startY:event.clientY, startScroll:hand.scrollLeft, scrolling:false, el, ghost:null};
 });
 document.addEventListener('pointermove', event => {
   if (!pointerDrag || pointerDrag.id !== event.pointerId) return;
@@ -2466,16 +2467,19 @@ document.addEventListener('pointermove', event => {
   if (!drag.ghost) {
     const dx = event.clientX - drag.startX;
     const dy = event.clientY - drag.startY;
-    // 横向滑动优先翻看手牌，避免一碰卡牌就被当成拖拽部署。
-    if (!drag.scrolling && event.pointerType !== 'mouse' && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-      drag.scrolling = true;
+    if (Math.hypot(dx, dy) < 10) return;
+    // 手牌区内纯横向滑动用于翻牌；明显向上或离开手牌区都按“拖到战场”处理。
+    if (event.pointerType !== 'mouse' && !drag.scrolling) {
+      const handTop = document.querySelector('.hand-bar').getBoundingClientRect().top;
+      const insideHand = event.clientY > handTop;
+      const horizontal = Math.abs(dx) > 14 && Math.abs(dy) < Math.abs(dx) * 0.45;
+      if (insideHand && horizontal) drag.scrolling = true;
     }
     if (drag.scrolling) {
       event.preventDefault();
       hand.scrollLeft = drag.startScroll - dx;
       return;
     }
-    if (Math.hypot(dx, dy) < 10) return;
     if (!threeReady) return;
   }
   event.preventDefault();
@@ -2497,27 +2501,42 @@ document.addEventListener('pointermove', event => {
     if (!chainMode) openPreview(battle.hand[drag.index]);
     handDragging = true;
     syncHandFold();
-    try {
-      drag.el.setPointerCapture(event.pointerId);
-      drag.el.addEventListener('lostpointercapture', () => {
-        if (pointerDrag && pointerDrag.id === drag.id) {
-          finishDrag({pointerId:drag.id, clientX:drag.x, clientY:drag.y}, true);
-        }
-      }, {once:true});
-    } catch {}
+    // 触屏拖拽时手牌会折叠并隐藏源卡，指针捕获会随之失效；只在鼠标下使用捕获。
+    if (drag.pointerType === 'mouse') {
+      try {
+        drag.el.setPointerCapture(event.pointerId);
+        drag.el.addEventListener('lostpointercapture', () => {
+          if (pointerDrag && pointerDrag.id === drag.id) {
+            finishDrag({pointerId:drag.id, clientX:drag.x, clientY:drag.y}, true);
+          }
+        }, {once:true});
+      } catch {}
+    }
   }
   drag.x = event.clientX; drag.y = event.clientY;
   // 用 transform 跟随指针，走 GPU 合成，比逐帧改 left/top 顺滑。
   drag.ghost.style.transform='translate3d('+event.clientX+'px,'+event.clientY+'px,0) translate(-50%,-70%) rotate(4deg)';
 }, {passive:false});
-function battlefieldPointAt(x, y) {
+function battlefieldPointAt(x, y, clamp = false) {
   if (!threeReady || !raycaster || !camera) return null;
   const rect = canvas.getBoundingClientRect();
   if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return null;
   raycaster.setFromCamera({x:(x-rect.left)/rect.width*2-1,y:-(y-rect.top)/rect.height*2+1}, camera);
   const point = new THREE.Vector3();
   if (!raycaster.ray.intersectPlane(groundPlane, point)) return null;
-  if (Math.hypot(point.x, point.z) > 7 || point.z > 4.8) return null;
+  if (!clamp) {
+    if (Math.hypot(point.x, point.z) > 7 || point.z > 4.8) return null;
+    return point;
+  }
+  // 手机上光阵常被手牌遮住，点按落点超出光阵时吸附到阵内，避免“点哪里都出不了牌”。
+  const radius = Math.hypot(point.x, point.z);
+  const maxRadius = 6.6;
+  if (radius > maxRadius) {
+    const scale = maxRadius / radius;
+    point.x *= scale;
+    point.z *= scale;
+  }
+  if (point.z > 4.4) point.z = 4.4;
   return point;
 }
 function dropZoneAt(x, y) {
@@ -2547,7 +2566,7 @@ function highlightDropSlot(x, y) {
     return;
   }
   if (!dropPreviewRing) return;
-  const point = canAct && !zone.reserve && !zone.cost && !zone.blockedUi ? battlefieldPointAt(x, y) : null;
+  const point = canAct && !zone.reserve && !zone.cost && !zone.blockedUi ? battlefieldPointAt(x, y, pointerDrag?.pointerType !== 'mouse') : null;
   if (!point) { dropPreviewRing.visible = false; return; }
   const canDeploy = battle.phase === 'player'
     && ((battle.actions.play || 0) > 0 || specialDeployReady(battle, card))
@@ -2581,7 +2600,10 @@ function finishDrag(event, cancelled = false) {
   const zone = cancelled ? {reserve:false, cost:false, blockedUi:false} : dropZoneAt(event.clientX, event.clientY);
   const overHand = !cancelled && inHandZone(event.clientX, event.clientY);
   const point = !cancelled && !zone.reserve && !zone.cost && !zone.blockedUi && !overHand
-    ? battlefieldPointAt(event.clientX, event.clientY) : null;
+    ? battlefieldPointAt(event.clientX, event.clientY, event.pointerType !== 'mouse') : null;
+  const fieldRect = canvas.getBoundingClientRect();
+  const onField = !cancelled && event.clientX >= fieldRect.left && event.clientX <= fieldRect.right
+    && event.clientY >= fieldRect.top && event.clientY <= fieldRect.bottom;
   clearDropHighlight();
   handDragging = false;
   openPreview(null);
@@ -2619,6 +2641,7 @@ function finishDrag(event, cancelled = false) {
     else hint = '当前无法出牌';
   } else if (point) action = () => deployHandCard(card, point);
   else if (overHand) hint = '';
+  else if (onField && event.pointerType !== 'mouse' && battle.phase === 'player') action = () => deployHandCard(card, null);
   else hint = '无法部署';
 
   if (action) {

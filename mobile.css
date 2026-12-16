@@ -91,3 +91,19 @@
  .battle-page .battlefield-status b{font-size:10px}
  dialog:not(.result-fullscreen):not(.landscape-gate):not(.character-screen){max-height:calc(100dvh - 16px);max-width:calc(100vw - 24px)}
 }
+
+/* 触屏战斗：把「部署 / 打出」放大成主操作，手牌区再挤也能稳定点到。 */
+@media(max-width:900px){
+ .battle-page .hand-tools{gap:6px;flex-wrap:nowrap;min-height:40px}
+ .battle-page .hand-tools #release-card{
+  min-height:40px;padding:0 20px;border-radius:13px;font-size:12px;font-weight:800;letter-spacing:.6px;
+  color:#14261c;background:linear-gradient(180deg,#f3ffc8,#d3ee8c);
+  border:1px solid rgba(255,255,255,.62);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 14px 26px -14px rgba(170,205,80,.95);
+ }
+ .battle-page .hand-tools #release-card:disabled{
+  color:rgba(20,38,28,.6);background:rgba(219,244,156,.22);border-color:rgba(219,244,156,.3);box-shadow:none;cursor:default;
+ }
+ .battle-page .hand-tools #swap-card{min-height:40px;padding:0 15px;font-size:11px}
+ .battle-page .hand-tools #swap-card:disabled{opacity:.5;cursor:default}
+}
