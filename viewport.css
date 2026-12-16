@@ -339,16 +339,14 @@ dialog:not(#recruitment-dialog){box-sizing:border-box;max-height:calc(100dvh - 2
  .encounter-strip{padding:4px 8px}
 }
 /* 全站统一加载遮罩：等 DOM、字体、图片和首帧布局稳定后再淡出。 */
-#page-loader{position:fixed;inset:0;z-index:9999;display:flex;align-items:flex-end;padding:0 8vw max(5dvh,16px);background:#101d20;transition:opacity .3s ease}
+#page-loader{position:fixed;inset:0;z-index:9999;display:flex;align-items:flex-end;padding:0 8vw max(5dvh,16px);background:#000;opacity:1;transition:opacity .25s ease}
 #page-loader[hidden]{display:none}
-#page-loader.is-done{opacity:0;pointer-events:none}
-#page-loader.is-opening{background:#000;opacity:0;transition:opacity .5s ease,background-color .9s ease}
-#page-loader.is-opening.is-covering{opacity:1}
-#page-loader.is-opening.is-progress{background:#101d20;transition:opacity .5s ease,background-color .3s ease}
-#page-loader.is-opening.is-done{opacity:0;transition:opacity .45s ease;pointer-events:none}
-#page-loader.is-opening progress{opacity:0;transition:opacity .3s ease}
-#page-loader.is-opening.is-progress progress{opacity:1}
-#page-loader progress{width:100%;height:5px;accent-color:#dbf49c}
+#page-loader::before{content:'';position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,rgba(4,12,12,.06),rgba(4,12,12,.16) 58%,rgba(4,12,12,.74)),url('assets/loading.webp') center/cover no-repeat;opacity:0;transition:opacity .25s ease;pointer-events:none}
+#page-loader.is-showing::before{opacity:1}
+#page-loader progress{position:relative;z-index:1;width:100%;height:5px;accent-color:#dbf49c;opacity:0;transition:opacity .25s ease}
+#page-loader.is-showing progress{opacity:1}
+#page-loader.is-entering,#page-loader.is-done{opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:reduce){#page-loader,#page-loader::before,#page-loader progress{transition:none}}
 /* 所有页面统一使用大厅同款风暴背景。 */
 body{
   background:
@@ -767,7 +765,7 @@ input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:tex
 .purchase-limit{position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);margin:0;font-size:11px;color:#c7d4c8;letter-spacing:.02em;white-space:nowrap}
 
 /* 退出主界面：黑屏过渡 */
-.exit-fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .5s ease;z-index:9999}
+.exit-fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .25s ease;z-index:9999}
 .exit-fade.is-active{opacity:1;pointer-events:auto}
 
 /* 限购文字位于图标与价格按钮之间 */
@@ -1147,3 +1145,10 @@ dialog.character-screen{width:100vw!important;height:100dvh!important;max-width:
 
 /* 主界面角色立绘区域不再显示黄色氛围雾。 */
 .lobby-stage::before{display:none}
+
+/* 页面进出统一半秒黑屏淡变。 */
+
+
+.page-black-transition{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#000;color:transparent;z-index:2147483647;pointer-events:auto}
+.page-black-transition::backdrop{background:transparent}
+.page-black-transition[hidden]{display:none}

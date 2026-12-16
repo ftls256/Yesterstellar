@@ -32,8 +32,8 @@ document.addEventListener('DOMContentLoaded',()=>{
       entered = false;
       showHome();
       window.scrollTo(0,0);
-      setTimeout(()=>exitFade.classList.remove('is-active'),40);
-    },500);
+      requestAnimationFrame(()=>requestAnimationFrame(()=>exitFade.classList.remove('is-active')));
+    },250);
   }));
 });
 

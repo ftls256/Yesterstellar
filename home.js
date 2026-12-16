@@ -1,7 +1,7 @@
 import {installCheatPanel} from './cheat.js';
-import {initialState,roster} from './gacha.js';
+import {initialState,roster,operatorPortrait} from './gacha.js';
 import {restoreState,settleProduction} from './economy.js';
-import {displayPortrait} from './levels.js';
+import {isAwakened} from './levels.js';
 import {GameTopbar} from './topbar.js';
 import {SettingsUI,LOBBY_PORTRAIT_KEY} from './settings.js';
 import {syncClock,trustedNow} from './clock.js';
@@ -18,7 +18,8 @@ const operatorCount = document.querySelector('#lobby-operator-count');
 function lobbyOperator() {
   let preferred = '';
   try { preferred = localStorage.getItem(LOBBY_PORTRAIT_KEY) || ''; } catch {}
-  if (preferred.endsWith('|awakened')) preferred = preferred.slice(0, -9);
+  const awakened = preferred.endsWith('|awakened');
+  if (awakened) preferred = preferred.slice(0,-9);
   const owned = roster.filter(item => state.collection[item.name]);
   const operator = owned.find(item => item.name === preferred) || owned[0] || null;
   if (!operator) return null;
@@ -34,7 +35,9 @@ function renderLobbyPortrait() {
     portrait.alt = '暂无干员立绘';
     return;
   }
-  portrait.src = displayPortrait(state, operator);
+  let chosen = '';
+  try { chosen = localStorage.getItem(LOBBY_PORTRAIT_KEY) || ''; } catch {}
+  portrait.src = chosen === `${operator.name}|awakened` && isAwakened(state,operator) ? operator.awakenedPortrait : operatorPortrait(operator);
   portrait.alt = `${operator.name}的立绘`;
 }
 
@@ -66,7 +69,7 @@ const cheat = installCheatPanel({getState:()=>state,save,update,
   replaceState:payload=>{state=restoreState(payload.state,trustedNow() ?? 0);save();update();renderLobbyPortrait();settings.ensureNamed();}});
 const settings = new SettingsUI({getState:()=>state,save,update,onDebug:()=>cheat.open()});
 document.querySelector('#cheat-dialog').addEventListener('close',()=>settings.ensureNamed());
-window.addEventListener('storage',event=>{if(event.key==='gachamu-v1'){load();update();renderLobbyPortrait();settings.ensureNamed();if(settings.dialog.open)settings.renderOptions();}});
+window.addEventListener('storage',event=>{if(event.key==='gachamu-lobby-operator') renderLobbyPortrait();if(event.key==='gachamu-v1'){load();update();renderLobbyPortrait();settings.ensureNamed();if(settings.dialog.open)settings.renderOptions();}});
 window.addEventListener('pageshow',()=>{load();update();renderLobbyPortrait();settings.ensureNamed();});
 window.addEventListener('lobby-portrait-change',()=>renderLobbyPortrait());
 window.addEventListener('global-portrait-change',()=>renderLobbyPortrait());
@@ -86,5 +89,5 @@ revealPage();
 window.__startTransition = enter=>{
   document.documentElement.classList.add('is-entering');
   save();
-  playLoading({cover:460, duration:760, onCovered:enter});
+  playLoading({duration:760, onCovered:enter});
 };

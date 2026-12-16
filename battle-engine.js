@@ -1362,7 +1362,7 @@ export function swapCard(state, uid) {
   if (index < 0) return {ok: false, error: '这张牌不在手牌区'};
   const card = state.hand[index];
   const candidates = swapCandidates(state, card);
-  if (!candidates.length) return {ok: false, error: '休整区没有可换的同职业角色'};
+  if (!candidates.length) return {ok: false, error: '休整区没有可召回的角色'};
   state.hand.splice(index, 1);
   card.cd = Math.max(0, card.cooldown || 0);
   state.rest.push(card);
@@ -1552,7 +1552,6 @@ export function chainCandidates(state) {
   return {hand, field};
 }
 
-// 换牌只能选休整区中已经冷却完毕的同职业角色。
 export function resolvePendingRecall(state, uid) {
   const pending = state.pendingRecall;
   if (!pending) return {ok: false, error: '当前没有待选择的召回'};
@@ -1570,9 +1569,10 @@ export function skipPendingRecall(state) {
   return {ok: true};
 }
 
+// 换牌从休整区所有已经冷却完毕的角色中随机选择。
 export function swapCandidates(state, card) {
   if (!card) return [];
-  return state.rest.filter(item => item.cls === card.cls && (item.cd || 0) === 0);
+  return state.rest.filter(item => (item.cd || 0) === 0);
 }
 
 export function triggerChain(state, uid) {

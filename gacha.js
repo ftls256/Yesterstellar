@@ -30,15 +30,11 @@ export const CURRENT_POOL = POOLS.find(pool => pool.limited) || POOLS[0];
 export const STANDARD_POOL = POOLS.find(pool => !pool.limited) || POOLS[0];
 export const activePool = state => POOLS.find(x=>x.id===state.activePoolId)||CURRENT_POOL;
 export const operatorPortrait = item => item.portrait || (item.theme==='programming'?'java-character.webp':'character.webp');
-// Pool banners may override the artwork shown in their featured operator
-// preview strip. This does not affect the full pool roster dialog, which keeps
-// using each operator's default portrait.
-export function poolPreviewPortrait(item, pool = CURRENT_POOL) {
+// 卡池与其他页面共用角色详情中「当前穿着」的选择。
+export function poolPreviewPortrait(item) {
   const selected = selectedSkin(item.name);
   if (selected === 'awakened' && item.awakenedPortrait) return item.awakenedPortrait;
-  if (selected === 'default') return operatorPortrait(item);
-  const choice = pool.previewPortraits?.[item.name];
-  return choice === 'awakened' && item.awakenedPortrait ? item.awakenedPortrait : operatorPortrait(item);
+  return operatorPortrait(item);
 }
 export const poolOperators = (pool = CURRENT_POOL) => roster.filter(x=>pool.operatorNames.includes(x.name));
 // 抽卡候选：包含在所有卡池中自动出现的模板角色；界面名单不展示模板。

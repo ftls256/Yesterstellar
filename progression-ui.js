@@ -1,3 +1,6 @@
+import {battleRoster} from './gacha.js';
+import {buildProfile} from './battle-data.js';
+import {skillButtons, skillDescription} from './operator-dossier.js';
 import {enablePanning} from './panning.js';
 import {roster, operatorPortrait} from './gacha.js';
 import {avatarMarkup} from './player.js';
@@ -11,6 +14,7 @@ const ZOOM_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5"
 const SHIRT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3 4.8 5.2 3 9l3 1.8.9-.6V21h10.2V10.2l.9.6L21 9l-1.8-3.8L15 3a4.2 4.2 0 0 1-6 0Z"/></svg>';
 const CHEVRON_LEFT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 5-7 7 7 7"/></svg>';
 const CHEVRON_RIGHT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 5 7 7-7 7"/></svg>';
+const PAGE_TRANSITION_MS = 167;
 const artworksFor = (item, state) => {
   const list = [{key:'default',label:'默认',src:operatorPortrait(item)}];
   if (item.awakenedPortrait && isAwakened(state,item)) list.push({key:'awakened',label:'觉醒',src:item.awakenedPortrait});
@@ -39,6 +43,7 @@ export class ProgressionUI {
     this.dialog.addEventListener('click', event => {
       const button = event.target.closest('button');
       if (!button) return;
+      if (button.hasAttribute('data-detail-skill')) this.toggleDetailSkill(Number(button.dataset.detailSkill));
       if (button.dataset.action === 'close') this.closeScreen();
       if (button.dataset.action === 'details') this.openDetails(this.selected);
       if (button.dataset.action === 'breakthrough') this.openBreakthrough();
@@ -115,8 +120,9 @@ export class ProgressionUI {
           this.listFade.classList.remove('is-active');
           if (fade) this.dialog.querySelector('.screen-black')?.classList.add('is-clear');
         });
-      }, 110);
+      }, PAGE_TRANSITION_MS);
     } else if (fade) {
+      void this.dialog.querySelector('.screen-black')?.offsetWidth;
       requestAnimationFrame(()=>this.dialog.querySelector('.screen-black')?.classList.add('is-clear'));
     }
   }
@@ -130,7 +136,7 @@ export class ProgressionUI {
       if (!this.dialog.open) return;
       this.setContent(content, {fade:true});
       requestAnimationFrame(()=>done?.());
-    }, 130);
+    }, PAGE_TRANSITION_MS);
   }
   fitArt() {
     requestAnimationFrame(()=>{
@@ -153,17 +159,19 @@ export class ProgressionUI {
     this.closeTimer = setTimeout(()=>{
       if (this.dialog.open) this.dialog.close();
       requestAnimationFrame(()=>this.listFade.classList.remove('is-active'));
-    }, 200);
+    }, PAGE_TRANSITION_MS);
   }
   detailMarkup(item) {
     const count = breakthroughCount(this.getState(),item.name);
     const level = levelFor(this.getState(),item);
     const max = maxLevelFor(item);
+    const profile = buildProfile(item, Math.max(0,battleRoster.findIndex(entry=>entry.name===item.name)),this.getState());
+    this.detailSkills = profile.skills;
     return `<button class="character-close" data-action="close" aria-label="返回卡牌提升">×</button>
       <div class="character-layout">
         <div class="character-art"><img class="upgrade-detail-art" src="${displayPortrait(this.getState(),item)}" alt="${item.name}" draggable="false"></div>
         <div class="character-shade"></div>
-        <div class="character-info">${starsMarkup(item.stars)}<h2>${item.name}</h2><p class="english-name">${item.englishName || item.role}</p><div class="character-meta"><button class="meta-stat level-stat" data-action="levels" ${level >= max ? 'disabled aria-disabled="true"' : ''}><span>等级</span><strong>${level}</strong><i class="meta-plus${level >= max ? ' is-disabled' : ''}" aria-hidden="true">+</i></button><button class="meta-stat breakthrough-entry" data-action="breakthrough" ${count >= 5 ? 'disabled aria-disabled="true"' : ''}><span>突破</span><strong>${romanBreakthrough(count)}</strong><i class="meta-plus${count >= 5 ? ' is-disabled' : ''}" aria-hidden="true">+</i></button></div><h3>技能</h3><div class="skill-slots"><div aria-label="技能空位一"></div><div aria-label="技能空位二"></div><div aria-label="技能空位三"></div></div></div>
+        <div class="character-info"><div class="detail-overview"><div class="detail-identity">${starsMarkup(item.stars)}<h2>${item.name}</h2><p class="english-name">${item.englishName || item.role}</p></div><div class="character-meta"><button class="meta-stat level-stat" data-action="levels" ${level >= max ? 'disabled aria-disabled="true"' : ''}><span>等级</span><strong>${level}</strong><i class="meta-plus${level >= max ? ' is-disabled' : ''}" aria-hidden="true">+</i></button><button class="meta-stat breakthrough-entry" data-action="breakthrough" ${count >= 5 ? 'disabled aria-disabled="true"' : ''}><span>突破</span><strong>${romanBreakthrough(count)}</strong><i class="meta-plus${count >= 5 ? ' is-disabled' : ''}" aria-hidden="true">+</i></button></div><h3>技能</h3><div class="operator-skill-buttons">${skillButtons(profile.skills,{attribute:'data-detail-skill'})}</div></div><section class="detail-skill-panel" aria-live="polite" aria-label="技能介绍" inert><div class="detail-skill-content"></div></section></div>
         <button class="art-zoom" data-action="gallery" aria-label="预览角色立绘">${SHIRT_ICON}</button>
       </div>`;
   }
@@ -171,9 +179,60 @@ export class ProgressionUI {
     if (!item || !this.getState().collection[item.name]) return;
     this.selected = item;
     this.mode = 'detail';
+    this.detailSkillIndex = -1;
     const markup = this.detailMarkup(item);
     if (this.dialog.open) this.changeContent(markup);
     else this.setContent(markup, {fade:true});
+  }
+  toggleDetailSkill(index) {
+    if (this.mode !== 'detail' || !this.detailSkills?.[index]) return;
+    const layout = this.dialog.querySelector('.character-layout');
+    const overview = layout?.querySelector('.detail-overview');
+    const meta = layout?.querySelector('.character-meta');
+    const wardrobe = layout?.querySelector('.art-zoom');
+    const panel = layout?.querySelector('.detail-skill-panel');
+    if (!overview || !panel) return;
+    const wasOpen = layout.classList.contains('is-skill-open');
+    const open = this.detailSkillIndex !== index;
+    this.detailSkillIndex = open ? index : -1;
+    for (const button of layout.querySelectorAll('[data-detail-skill]')) button.setAttribute('aria-pressed',String(Number(button.dataset.detailSkill) === this.detailSkillIndex));
+    const content = panel.querySelector('.detail-skill-content');
+    if (open) content.innerHTML = skillDescription(this.detailSkills[index]);
+    panel.inert = !open;
+    meta.inert = open;
+    wardrobe.inert = open;
+    if (wasOpen === open) {
+      if (!matchMedia('(prefers-reduced-motion:reduce)').matches) content.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],{duration:220,easing:'ease-out'});
+      return;
+    }
+    const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const moving = [layout.querySelector('.detail-identity'),overview.querySelector('h3'),overview.querySelector('.operator-skill-buttons')];
+    const before = moving.map(node=>node.getBoundingClientRect());
+    const metaRect = meta.getBoundingClientRect();
+    for (const node of moving) for (const animation of node.getAnimations()) animation.cancel();
+    layout.classList.toggle('is-skill-open',open);
+    const after = moving.map(node=>node.getBoundingClientRect());
+    const info = layout.querySelector('.character-info');
+    info.style.setProperty('--skill-panel-top',`${overview.offsetTop+overview.offsetHeight+12}px`);
+    if (reduce) return;
+    moving.forEach((node,i)=>node.animate([{transform:`translate(${before[i].x-after[i].x}px,${before[i].y-after[i].y}px)`},{transform:'translate(0,0)'}],{duration:650,easing:'cubic-bezier(.76,0,.24,1)'}));
+    this.dialog.querySelectorAll('.detail-meta-ghost').forEach(node=>node.remove());
+    if (open) {
+      const ghost = meta.cloneNode(true);
+      ghost.inert = true;
+      ghost.classList.add('detail-meta-ghost');
+      Object.assign(ghost.style,{position:'fixed',left:metaRect.x+'px',top:metaRect.y+'px',width:metaRect.width+'px',height:metaRect.height+'px',margin:'0',zIndex:'5',pointerEvents:'none'});
+      ghost.style.setProperty('width',metaRect.width+'px','important');
+      ghost.style.setProperty('height',metaRect.height+'px','important');
+      ghost.setAttribute('aria-hidden','true');
+      this.dialog.append(ghost);
+      const exit = ghost.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY(-110vh)',opacity:0}],{duration:430,easing:'cubic-bezier(.32,0,.67,0)',fill:'forwards'});
+      exit.finished.catch(()=>{}).then(()=>ghost.remove());
+    } else {
+      meta.animate([{transform:'translateY(-110vh)',opacity:0},{transform:'translateY(0)',opacity:1}],{duration:500,easing:'cubic-bezier(.76,0,.24,1)'});
+    }
+    for (const animation of wardrobe.getAnimations()) animation.cancel();
+    wardrobe.animate(open ? [{transform:'translateX(0)',opacity:1},{transform:'translateX(-150px)',opacity:0}] : [{transform:'translateX(-150px)',opacity:0},{transform:'translateX(0)',opacity:1}],{duration:430,easing:open?'cubic-bezier(.32,0,.67,0)':'cubic-bezier(.33,1,.68,1)'});
   }
   breakthroughMarkup(justCompleted = null) {
     const state = this.getState(), item = this.selected;
@@ -194,8 +253,7 @@ export class ProgressionUI {
     if (!this.selected) return;
     this.mode = 'breakthrough';
     const count = breakthroughCount(this.getState(), this.selected.name);
-    this.changeContent(this.breakthroughMarkup());
-    if (count >= 5) this.queueMaxAnimation();
+    this.changeContent(this.breakthroughMarkup(),()=>{ if (count >= 5) this.queueMaxAnimation(); });
   }
   refreshBreakthrough(justCompleted = null) {
     if (!this.selected) return;
@@ -264,7 +322,7 @@ export class ProgressionUI {
     this.levelTarget = levelFor(this.getState(), this.selected);
     const markup = this.levelMarkup();
     if (this.dialog.open) this.changeContent(markup, ()=>this.initLevelPicker());
-    else { this.setContent(markup, {fade:true}); setTimeout(()=>{ if (this.mode === 'level') this.initLevelPicker(); }, 180); }
+    else { this.setContent(markup, {fade:true}); setTimeout(()=>{ if (this.mode === 'level') this.initLevelPicker(); }, 520); }
   }
   initLevelPicker() {
     const picker = this.dialog.querySelector('#level-picker');
@@ -516,7 +574,7 @@ export class ProgressionUI {
     if (this.dialog.open) this.changeContent(markup, ()=>this.layoutGallery(false));
     else {
       this.setContent(markup, {fade:true});
-      setTimeout(()=>{ if (this.mode === 'gallery') this.layoutGallery(false); }, 180);
+      setTimeout(()=>{ if (this.mode === 'gallery') this.layoutGallery(false); }, 520);
     }
   }
   layoutGallery(animate = true) {

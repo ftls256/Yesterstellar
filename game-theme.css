@@ -1,4 +1,7 @@
 /* Shared palette and surfaces for the game screens. */
+.page-black-transition{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#000;color:transparent;z-index:2147483647;pointer-events:auto}
+.page-black-transition::backdrop{background:transparent}
+.page-black-transition[hidden]{display:none}
 :root {
   color-scheme:dark;
   --ink:#edf1df; --muted:#b2c2b9; --subtle:#93a99e;

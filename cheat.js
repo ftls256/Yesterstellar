@@ -1,5 +1,6 @@
 import { encodeSaveFile, decodeSaveFile, saveFileName, SAVE_EXTENSION } from './save-codec.js';
-import { DEBUG_LEGACY_KEY } from './gacha.js';
+import {maxLevelFor} from './levels.js';
+import { DEBUG_LEGACY_KEY, fullRoster } from './gacha.js';
 
 const MAX = 9999999;
 
@@ -48,6 +49,7 @@ export function installCheatPanel({ getState, save, update, replaceState, onRese
       </div>
       <div class="cheat-actions">
         <button class="cheat-ghost" data-cheat-max>一键满仓</button>
+        <button class="cheat-ghost" data-cheat-all-characters>一键获得所有角色</button><button class="cheat-ghost" data-cheat-all-levels>所有拥有角色满级</button>
         <button class="cheat-danger" data-cheat-zero>全部归零</button>
       </div>
       <div class="cheat-saves">
@@ -81,7 +83,7 @@ export function installCheatPanel({ getState, save, update, replaceState, onRese
           <span>测试功能</span>
           <small>3D 战斗演武 · 独立页面</small>
         </div>
-        <a class="cheat-battle" href="battle.html">进入战斗场景（测试）<span aria-hidden="true">→</span></a>
+        <a class="cheat-battle" href="stages.html">进入战斗场景（测试）<span aria-hidden="true">→</span></a>
       </div>
       <div class="cheat-status" data-cheat-status>已连接本地存档 · 修改即时生效</div>
       <p class="cheat-hint">再次依次按下 <kbd>↑</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd><kbd>←</kbd><kbd>→</kbd><kbd>B</kbd><kbd>A</kbd> 可关闭调试菜单 · 依次点击左上、右下、左上、右下角可打开</p>
@@ -196,6 +198,16 @@ export function installCheatPanel({ getState, save, update, replaceState, onRese
     const add = event.target.closest('[data-add]');
     if (add) return inject(add.dataset.key, Number(add.dataset.add));
     if (event.target.closest('[data-cheat-close]')) return dialog.close();
+    if (event.target.closest('[data-cheat-all-characters]')) {
+      const state = getState();
+      for (const item of fullRoster) state.collection[item.name] = Math.max(1, state.collection[item.name] || 0);
+      return commit('已获得所有角色');
+    }
+    if (event.target.closest('[data-cheat-all-levels]')) {
+      const state = getState(); state.levels ??= {};
+      for (const item of fullRoster) if (state.collection[item.name]) state.levels[item.name] = maxLevelFor(item);
+      return commit('所有已拥有角色已升至满级');
+    }
     if (event.target.closest('[data-cheat-max]')) {
       for (const item of RESOURCES) write(item.key, MAX);
       return commit('全部资源已注入上限');

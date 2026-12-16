@@ -27,14 +27,4 @@
 .portrait-options button{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0;padding:8px 6px;border:1px solid #526c5f;border-radius:8px;background:#243c37;color:#c7d4c8;font:12px Inter,"Microsoft YaHei",sans-serif;cursor:pointer}
 .portrait-options button[aria-pressed=true]{border-color:#dbf49c;background:#364d37;color:#dbf49c}
 .portrait-options img{width:100%;aspect-ratio:1;object-fit:cover;object-position:center 22%;border-radius:6px;background:#16292a}
-.portrait-options button>span{overflow-wrap:anywhere;line-height:1.6}/* 全局立绘：每名多立绘角色一张卡 */
-.global-portrait-options{display:flex;flex-direction:column;gap:10px;max-height:46dvh;overflow:auto;padding:4px}
-.global-portrait-card{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid #526c5f;border-radius:9px;background:#243c37}
-.global-portrait-card>b{flex:0 0 86px;font-size:13px;line-height:1.5}
-.global-portrait-variants{display:flex;gap:8px;min-width:0;flex:1}
-.global-portrait-variants button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding:6px;border:1px solid #526c5f;border-radius:8px;background:#1d3230;color:#c7d4c8;font:12px Inter,"Microsoft YaHei",sans-serif;cursor:pointer}
-.global-portrait-variants button[aria-pressed=true]{border-color:#dbf49c;color:#dbf49c;background:#364d37}
-.global-portrait-variants button:disabled{opacity:.42;cursor:not-allowed}
-.global-portrait-variants img{width:100%;aspect-ratio:1;object-fit:cover;object-position:center 22%;border-radius:6px;background:#16292a}
-.global-portrait-variants span{line-height:1.4;overflow-wrap:anywhere}
-@media(max-width:560px){.global-portrait-card{align-items:stretch;flex-direction:column;gap:6px}.global-portrait-card>b{flex:none}}
+.portrait-options button>span{overflow-wrap:anywhere;line-height:1.6}

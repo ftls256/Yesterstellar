@@ -2,8 +2,9 @@ import { GameTopbar } from './topbar.js';
 import { initialState } from './gacha.js';
 import { operatorPortrait, battleRoster } from './gacha.js';
 import { romanBreakthrough } from './levels.js';
-import { revealPage } from './loading.js';
+import { revealPage, blackTransition } from './loading.js';
 import {buildDeck, buildProfile, ENEMY_TYPES, LEVELS} from './battle-data.js';
+import {dossierMarkup, skillButtons, fitDossierArt} from './operator-dossier.js';
 import {unitBarsMarkup, changedHandFields} from './battle-ui.js';
 import {createBattle, playCard, swapCard, discardCards, endTurn, finishOverflow, HAND_LIMIT,
   chainReady, chainCandidates, triggerChain, swapCandidates, activateSkill, closeActiveSkill, specialDeployReady, skillReady, retreatCard,
@@ -74,14 +75,13 @@ const prepCount = document.querySelector('#prep-count');
 const prepDeckCount = document.querySelector('#prep-deck-count');
 const prepOwned = document.querySelector('#prep-owned');
 const prepStart = document.querySelector('#prep-start');
-const prepLevels = document.querySelector('#prep-levels');
-const prepDeckButton = document.querySelector('#prep-deck');
-const prepRoster = document.querySelector('#prep-roster');
-const prepRosterGrid = document.querySelector('#prep-roster-grid');
-const prepRosterCount = document.querySelector('#prep-roster-count');
-const prepRosterInfo = document.querySelector('#prep-roster-info');
-const prepRosterClose = document.querySelector('#prep-roster-close');
-const prepRosterMessage = document.querySelector('#prep-roster-message');
+const prepDossier = document.querySelector('#prep-dossier');
+const prepSkillButtons = document.querySelector('#prep-skill-buttons');
+new ResizeObserver(()=>fitDossierArt(prepDossier)).observe(prepDossier);
+let prepSelectedName = null;
+let prepTeam = null;
+const prepTeamSlots = {opening:Array(7).fill(null),reserve:Array(7).fill(null)};
+let prepTeamAnimation = null;
 const recallPicker = document.querySelector('#recall-picker');
 const recallPickerList = document.querySelector('#recall-picker-list');
 const recallPickerSkip = document.querySelector('#recall-picker-skip');
@@ -115,7 +115,7 @@ function loadSavedDeckNames() {
       if (typeof name !== 'string' || names.includes(name)) continue;
       if (battleRoster.some(item => item.name === name)) names.push(name);
     }
-    return names.length === 14 ? names : null;
+    return names.length <= 14 ? names : null;
   } catch {
     return null;
   }
@@ -127,7 +127,7 @@ let collection = readCollection();
 let progress = readProgress();
 let rosterProfiles = battleRoster.map((item, index) => buildProfile(item, index, progress));
 const savedDeckNames = loadSavedDeckNames();
-let selectedDeckNames = savedDeckNames || buildDeck(collection, progress).map(item => item.name);
+let selectedDeckNames = (savedDeckNames || buildDeck(collection, progress).map(item => item.name)).filter(name => collection[name] > 0);
 let deck = buildDeck(collection, progress, selectedDeckNames);
 function enemiesForLevel(levelId) {
   const level = LEVELS.find(item => item.id === levelId) || LEVELS[0];
@@ -135,7 +135,8 @@ function enemiesForLevel(levelId) {
 }
 // 官方战斗配置：开局费用 4、保护目标 6000。
 const BATTLE_CONFIG = {startCost: 4, protectionHp: 6000};
-let currentLevelId = LEVELS[0].id;
+const requestedStage = new URLSearchParams(location.search).get('stage');
+let currentLevelId = LEVELS.some(level => level.id === requestedStage) ? requestedStage : LEVELS[0].id;
 let prepLevelId = currentLevelId;
 let battle = createBattle(deck, {...BATTLE_CONFIG, enemies: enemiesForLevel(currentLevelId)});
 let prepSkills = new Map(rosterProfiles.map(item => [item.name, Number.isInteger(item.carried) ? item.carried : 0]));
@@ -864,7 +865,7 @@ function refreshPrepData() {
   for (const item of rosterProfiles) {
     if (!prepSkills.has(item.name)) prepSkills.set(item.name, Number.isInteger(item.carried) ? item.carried : 0);
   }
-  selectedDeckNames = selectedDeckNames.filter(name => battleRoster.some(item => item.name === name));
+  selectedDeckNames = selectedDeckNames.filter(name => collection[name] > 0 && battleRoster.some(item => item.name === name));
   deck = buildDeck(collection, progress, selectedDeckNames);
   const valid = new Set(deck.map(item => item.name));
   for (const name of [...openingSelection]) {
@@ -892,99 +893,101 @@ function syncDeckSelection() {
     if (!valid.has(name)) openingSelection.delete(name);
   }
 }
-function renderPrepRoster() {
-  const selected = new Set(selectedDeckNames);
-  const order = new Map(battleRoster.map((item, index) => [item.name, index]));
-  const list = [...rosterProfiles].sort((a, b) => {
-    const ao = (collection[a.name] || 0) > 0 ? 0 : 1;
-    const bo = (collection[b.name] || 0) > 0 ? 0 : 1;
-    return ao - bo || order.get(a.name) - order.get(b.name);
-  });
-  prepRosterCount.textContent = selectedDeckNames.length + ' / 14';
-  prepRosterInfo.textContent = '已获得 ' + ownedCharacterCount() + ' 名';
-  prepRosterGrid.innerHTML = list.map(item => {
-    const owned = collection[item.name] || 0;
-    const on = selected.has(item.name);
-    const classes = 'roster-card' + (on ? ' is-selected' : '') + (owned > 0 ? ' is-owned' : ' is-unowned');
-    return '<button type="button" class="' + classes + '" data-roster="' + escape(item.name) + '" aria-pressed="' + on + '">'
-      + '<span class="roster-art"><img src="' + escape(item.portrait) + '" alt="" draggable="false"></span>'
-      + '<span class="roster-body"><b>' + escape(item.name) + '</b><small>' + escape(item.cls) + ' · ' + escape(item.branch) + ' · ' + item.cost + ' 费</small><span class="roster-stars">' + '★'.repeat(item.stars) + '</span></span>'
-      + '<span class="roster-owned">' + (owned > 0 ? '×' + owned : '未获得') + '</span>'
-      + '<span class="roster-check" aria-hidden="true">' + (on ? '✓' : '') + '</span></button>';
-  }).join('');
-}
-function openRoster() {
-  refreshPrepData();
-  prepRoster.hidden = false;
-  prepDeckButton.setAttribute('aria-expanded', 'true');
-  prepRosterMessage.textContent = '';
-  renderPrep();
-  renderPrepRoster();
-}
-function closeRoster() {
-  prepRoster.hidden = true;
-  prepDeckButton.setAttribute('aria-expanded', 'false');
-  prepRosterMessage.textContent = '';
-  if (selectedDeckNames.length === 14) saveDeckSelection(selectedDeckNames);
-  renderPrep();
-}
 function renderPrep() {
+  const list = rosterProfiles.filter(item => collection[item.name] > 0);
+  if (!list.some(item => item.name === prepSelectedName)) prepSelectedName = list[0]?.name || null;
   prepCount.textContent = String(openingSelection.size);
   prepDeckCount.textContent = String(deck.length);
-  prepOwned.textContent = String(ownedCharacterCount());
-  const missingDeck = 14 - deck.length;
-  const missingOpening = HAND_LIMIT - openingSelection.size;
-  prepStart.disabled = missingDeck > 0 || missingOpening > 0;
-  prepStart.textContent = missingDeck > 0
-    ? '还需选择 ' + missingDeck + ' 名干员'
-    : missingOpening > 0
-      ? '还需选择 ' + missingOpening + ' 名首发'
-      : '进入战场';
-  if (prepLevels) {
-    prepLevels.innerHTML = LEVELS.map(level => {
-      const totalHp = level.enemies.reduce((sum, name) => sum + (ENEMY_TYPES[name]?.maxHp || 0), 0);
-      const names = level.enemies.map(name => ENEMY_TYPES[name]?.name || name).join(' / ');
-      const selected = level.id === prepLevelId;
-      return '<button type="button" class="prep-level' + (selected ? ' is-on' : '') + '" data-level="' + escape(level.id) + '" aria-pressed="' + selected + '">'
-        + '<span class="prep-level-kind">' + escape(level.kind) + '</span><b>' + escape(level.name) + '</b><small>' + escape(names) + '</small><em>敌方总生命 ' + totalHp + '</em></button>';
-    }).join('');
+  prepOwned.textContent = String(list.length);
+  prepStart.disabled = deck.length !== 14 || openingSelection.size !== HAND_LIMIT;
+  prepStart.textContent = '开始战斗';
+  document.querySelector('#prep-start-note').textContent = deck.length < 14 ? '请选择 14 名随行干员，再从中选出 7 名首发' : openingSelection.size < HAND_LIMIT ? '请选择 7 名首发干员' : '';
+  const level = LEVELS.find(item => item.id === prepLevelId) || LEVELS[0];
+  document.querySelector('#prep-stage-name').textContent = `1-${LEVELS.indexOf(level)+1} / ${level.name}`;
+  const scroll = prepGrid.scrollTop;
+  reconcilePrepSlots();
+  prepGrid.innerHTML = list.map(item => {
+    const inDeck = selectedDeckNames.includes(item.name);
+    const opening = openingSelection.has(item.name);
+    const badge = inDeck ? `<span class="prep-assigned-mask"><span class="prep-assigned-label"><span>${opening?'首':'后'}</span><span>${opening?'发':'备'}</span></span><span class="prep-assigned-circle">${opening?'<span>✓</span>':''}</span></span>` : '';
+    return `<div class="prep-card ${inDeck?'is-on':''} ${item.name===prepSelectedName?'is-inspected':''}"><button type="button" class="prep-pick" data-prep="${escape(item.name)}" aria-pressed="${item.name===prepSelectedName}"><span class="prep-art"><img src="${escape(item.portrait)}" alt="" draggable="false"></span><span class="prep-info"><b>${escape(item.name)}</b><small>${escape(item.cls)} · ${escape(item.branch)} · ${item.cost} 费</small><span class="prep-stars">${'★'.repeat(item.stars)}</span></span>${badge}</button></div>`;
+  }).join('') || '<p class="prep-empty">尚未获得角色，请先前往寻访。</p>';
+  prepGrid.scrollTop = scroll;
+  renderPrepDetails();
+  renderPrepSlots();
+}
+function renderPrepDetails() {
+  const item = rosterProfiles.find(item => item.name === prepSelectedName);
+  if (!item) {
+    prepDossier.innerHTML = '<p class="prep-empty">选择一名干员查看档案</p>';
+    prepSkillButtons.innerHTML = skillButtons([]);
+    return;
   }
-  prepGrid.innerHTML = deck.map((item, index) => {
-    const on = openingSelection.has(item.name);
-    const skills = item.skills?.length ? item.skills : [item.skill].filter(Boolean);
-    let chosen = Number.isInteger(prepSkills.get(item.name)) ? prepSkills.get(item.name) : (item.carried || 0);
-    if (!skills[chosen]) chosen = 0;
-    prepSkills.set(item.name, chosen);
-    const options = skills.map((skill, skillIndex) => {
-      const kind = skill.kind === 'resident' ? '驻场' : '瞬发';
-      return '<option value="' + skillIndex + '"' + (skillIndex === chosen ? ' selected' : '') + '>' + escape(skill.name + '（' + kind + '）') + '</option>';
-    }).join('');
-    return '<div class="prep-card' + (on ? ' is-on' : '') + '">'
-      + '<button type="button" class="prep-pick" data-prep="' + escape(item.name) + '" aria-pressed="' + on + '">'
-      + '<span class="prep-art"><img src="' + escape(item.portrait) + '" alt="" draggable="false"></span>'
-      + '<span class="prep-info"><b>' + escape(item.name) + '</b><small>' + escape(item.cls) + ' · ' + escape(item.branch) + ' · ' + item.cost + ' 费</small><span class="prep-stars">' + '★'.repeat(item.stars) + '</span></span>'
-      + '<span class="prep-check" aria-hidden="true">' + (on ? '✓' : '') + '</span></button>'
-      + (item.basic ? '' : '<label class="prep-skill-row"><span>技能</span><select class="prep-skill-select" data-prep-skill="' + escape(item.name) + '">' + options + '</select></label>')
-      + '</div>';
+  const previous = prepDossier.dataset.character;
+  const scroll = previous === item.name ? prepDossier.scrollTop : 0;
+  prepDossier.dataset.character = item.name;
+  prepDossier.innerHTML = dossierMarkup(item);
+  fitDossierArt(prepDossier);
+  prepDossier.scrollTop = scroll;
+  const chosen = item.skills?.length ? (prepSkills.get(item.name) ?? item.carried ?? 0) : -1;
+  prepSkillButtons.innerHTML = skillButtons(item.skills,{attribute:'data-prep-skill',selected:chosen});
+}
+function reconcilePrepSlots() {
+  for (const team of ['opening','reserve']) {
+    const names = selectedDeckNames.filter(name => openingSelection.has(name) === (team === 'opening'));
+    const slots = prepTeamSlots[team];
+    for (let i=0;i<7;i++) if (!names.includes(slots[i])) slots[i]=null;
+    for (const name of names) if (!slots.includes(name)) {
+      const empty = slots.indexOf(null);
+      if (empty >= 0) slots[empty]=name;
+    }
+  }
+}
+function renderPrepSlots() {
+  if (!prepTeam) return;
+  document.querySelector('#prep-team-popup').setAttribute('aria-label',prepTeam==='opening'?'首发编队':'后备编队');
+  document.querySelector('#prep-team-slots').innerHTML = prepTeamSlots[prepTeam].map((name,index)=>{
+    const item = rosterProfiles.find(item=>item.name===name);
+    return item ? `<div class="prep-team-slot is-filled"><button type="button" data-team-inspect="${escape(item.name)}" aria-label="查看${escape(item.name)}"><img src="${escape(item.portrait)}" alt="" draggable="false"><span>${escape(item.name)}</span></button><button type="button" class="prep-team-remove" data-team-remove="${index}" aria-label="移出${escape(item.name)}">×</button></div>` : `<div class="prep-team-slot"><button type="button" data-team-add="${index}" aria-label="将选中角色加入${prepTeam==='opening'?'首发':'后备'}第${index+1}位">+</button></div>`;
   }).join('');
 }
-function openPrep() {
+function togglePrepTeam(team) {
+  const popup = document.querySelector('#prep-team-popup');
+  const closing = prepTeam === team;
+  const from = getComputedStyle(popup);
+  const start = {opacity:popup.hidden?0:Number(from.opacity),transform:popup.hidden?'translateY(24px)':from.transform};
+  prepTeamAnimation?.cancel();
+  prepTeam = closing ? null : team;
+  for (const button of document.querySelectorAll('[data-prep-team]')) button.setAttribute('aria-expanded',String(button.dataset.prepTeam===prepTeam));
+  if (!closing) { renderPrepSlots();popup.hidden=false;popup.inert=false; }
+  else popup.inert=true;
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) {popup.hidden=closing;return;}
+  const animation = popup.animate([start,{opacity:closing?0:1,transform:closing?'translateY(24px)':'translateY(0)'}],{duration:300,easing:'cubic-bezier(.22,.75,.25,1)',fill:'forwards'});
+  prepTeamAnimation=animation;
+  animation.finished.catch(()=>{}).then(()=>{if(prepTeamAnimation!==animation)return;popup.hidden=closing;animation.cancel();prepTeamAnimation=null;});
+}
+function commitPrepSlots() {
+  selectedDeckNames = [...prepTeamSlots.opening,...prepTeamSlots.reserve].filter(Boolean);
+  openingSelection = new Set(prepTeamSlots.opening.filter(Boolean));
+  syncDeckSelection();
+  saveDeckSelection(selectedDeckNames);
+  renderPrep();
+}
+function openPrep(covered = false) {
   if (busy) return;
+  if (!covered && document.documentElement.classList.contains('page-ready')) { blackTransition(()=>openPrep(true)); return; }
   handDragging = false;
   if (chainMode) closeChainMode();
   closeDebug();
+  openPreview(null);
   refreshPrepData();
   prepOpen = true;
-  prepRoster.hidden = true;
-  prepDeckButton.setAttribute('aria-expanded', 'false');
   prepScreen.hidden = false;
   document.body.classList.add('prep-open');
   renderPrep();
 }
 function closePrep() {
   prepOpen = false;
-  prepRoster.hidden = true;
-  prepDeckButton.setAttribute('aria-expanded', 'false');
   prepScreen.hidden = true;
   document.body.classList.remove('prep-open');
 }
@@ -998,8 +1001,9 @@ function applyPrepSetupToDeck() {
     }
   }
 }
-function startFromPrep() {
+function startFromPrep(covered = false) {
   if (deck.length !== 14 || openingSelection.size !== HAND_LIMIT) return;
+  if (covered !== true) { blackTransition(()=>startFromPrep(true)); return; }
   applyPrepSetupToDeck();
   const front = deck.filter(item => openingSelection.has(item.name));
   const back = deck.filter(item => !openingSelection.has(item.name));
@@ -1026,65 +1030,49 @@ function startFromPrep() {
 prepGrid.addEventListener('click', event => {
   const button = event.target.closest('[data-prep]');
   if (!button) return;
-  const name = button.dataset.prep;
-  if (openingSelection.has(name)) {
-    openingSelection.delete(name);
-  } else if (openingSelection.size >= HAND_LIMIT) {
-    return;
-  } else {
-    openingSelection.add(name);
-  }
+  prepSelectedName = button.dataset.prep;
+  document.querySelector('#prep-message').textContent = '';
   renderPrep();
 });
-prepGrid.addEventListener('change', event => {
-  const select = event.target.closest('[data-prep-skill]');
-  if (!select) return;
-  prepSkills.set(select.dataset.prepSkill, Number(select.value));
-  renderPrep();
+prepSkillButtons.addEventListener('click', event => {
+  const button = event.target.closest('[data-prep-skill]');
+  const item = rosterProfiles.find(item => item.name === prepSelectedName);
+  const index = Number(button?.dataset.prepSkill);
+  if (!button || !item?.skills?.[index]) return;
+  prepSkills.set(item.name,index);
+  applyPrepSetupToDeck();
+  renderPrepDetails();
 });
-if (prepLevels) {
-  prepLevels.addEventListener('click', event => {
-    const button = event.target.closest('[data-level]');
-    if (!button) return;
-    prepLevelId = button.dataset.level;
-    renderPrep();
-  });
-}
-prepDeckButton.addEventListener('click', openRoster);
-prepRosterClose.addEventListener('click', closeRoster);
-prepRosterGrid.addEventListener('click', event => {
-  const card = event.target.closest('[data-roster]');
-  if (!card) return;
-  const name = card.dataset.roster;
-  if (selectedDeckNames.includes(name)) {
-    selectedDeckNames = selectedDeckNames.filter(entry => entry !== name);
-    openingSelection.delete(name);
-    prepRosterMessage.textContent = '';
-    syncDeckSelection();
-    if (selectedDeckNames.length === 14) saveDeckSelection(selectedDeckNames);
-  } else {
-    if (selectedDeckNames.length >= 14) {
-      prepRosterMessage.textContent = '卡组已满 14 人，请先移出一名';
-      return;
-    }
-    selectedDeckNames.push(name);
-    prepRosterMessage.textContent = '';
-    syncDeckSelection();
-    if (selectedDeckNames.length === 14) saveDeckSelection(selectedDeckNames);
-  }
-  renderPrep();
-  renderPrepRoster();
+for (const button of document.querySelectorAll('[data-prep-team]')) button.addEventListener('click',()=>togglePrepTeam(button.dataset.prepTeam));
+document.querySelector('#prep-team-slots').addEventListener('click',event=>{
+  if (!prepTeam) return;
+  const inspect = event.target.closest('[data-team-inspect]');
+  if (inspect) {prepSelectedName=inspect.dataset.teamInspect;renderPrep();return;}
+  const remove = event.target.closest('[data-team-remove]');
+  if (remove) {prepTeamSlots[prepTeam][Number(remove.dataset.teamRemove)]=null;commitPrepSlots();return;}
+  const add = event.target.closest('[data-team-add]');
+  if (!add || !prepSelectedName) return;
+  for (const team of ['opening','reserve']) for (let i=0;i<7;i++) if (prepTeamSlots[team][i]===prepSelectedName) prepTeamSlots[team][i]=null;
+  prepTeamSlots[prepTeam][Number(add.dataset.teamAdd)] = prepSelectedName;
+  document.querySelector('#prep-message').textContent='';
+  commitPrepSlots();
 });
 document.querySelector('#prep-auto').addEventListener('click', () => {
+  // 在已获得角色中补全编队，再推荐兼顾各职业的首发。
+  const available = rosterProfiles.filter(item => collection[item.name] > 0);
+  for (const item of available) if (selectedDeckNames.length < 14 && !selectedDeckNames.includes(item.name)) selectedDeckNames.push(item.name);
+  syncDeckSelection();
   openingSelection = new Set(recommendedOpening());
+  if (selectedDeckNames.length === 14) saveDeckSelection(selectedDeckNames);
   renderPrep();
 });
 document.querySelector('#prep-clear').addEventListener('click', () => {
+  selectedDeckNames = [];
   openingSelection.clear();
+  syncDeckSelection();
   renderPrep();
 });
-prepStart.addEventListener('click', startFromPrep);
-document.querySelector('#prep-close').addEventListener('click', closePrep);
+prepStart.addEventListener('click', ()=>startFromPrep());
 // ---------------------------------------------------------------------------
 // 调试功能菜单（战斗演武场测试用）
 // ---------------------------------------------------------------------------
