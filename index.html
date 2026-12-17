@@ -24,6 +24,7 @@
     </div>
   </div>
   <div class="lobby-tools" role="group" aria-label="快捷工具">
+    <button class="lobby-exit-button" type="button" data-exit aria-label="退出，返回开屏界面"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H5v18h9M9 4l8-2v20l-8-2Z"/><path d="M12 12h.01M18 12h5m-2-2 2 2-2 2"/></svg></button>
     <button class="settings-button" type="button" aria-label="设置"><span aria-hidden="true">⚙</span></button>
     <button type="button" disabled aria-label="公告"><span aria-hidden="true">◉</span></button>
     <button type="button" disabled aria-label="邮件"><span aria-hidden="true">✉</span></button>
@@ -41,34 +42,30 @@
 
     <section class="lobby-destinations" aria-label="大厅入口">
       <nav class="lobby-menu" aria-label="游戏入口">
-        <a class="lobby-tile lobby-tile-primary" href="recruitment.html" data-lobby-view="gacha">
+        <a class="lobby-tile lobby-tile-primary" href="stages.html" data-lobby-view="battle">
+          <strong>开始游戏</strong>
+        </a>
+        <a class="lobby-tile" href="recruitment.html" data-lobby-view="gacha">
+          <span class="lobby-tile-icon" aria-hidden="true">✦</span>
           <strong>干员寻访</strong>
-          <small>寻访凭证 <span id="lobby-ticket-balance">20</span></small>
         </a>
         <a class="lobby-tile lobby-tile-workshop" href="resources.html" data-lobby-view="resources">
           <span class="lobby-tile-icon" aria-hidden="true">◈</span>
           <strong>资源收集</strong>
-          <small>可搜集资源副本</small>
         </a>
         <a class="lobby-tile" href="upgrade.html" data-lobby-view="collection">
           <span class="lobby-tile-icon" aria-hidden="true">▤</span>
           <strong>卡牌提升</strong>
-          <small>已收集 <span id="lobby-operator-count">0</span> 名</small>
         </a>
         <a class="lobby-tile" href="shop.html" data-lobby-view="shop">
           <span class="lobby-tile-icon" aria-hidden="true">▱</span>
           <strong>凭证商店</strong>
-          <small>兑换寻访资源</small>
         </a>
-        <button class="lobby-tile lobby-tile-exit" type="button" data-exit>
-          <span class="lobby-tile-icon" aria-hidden="true">⏻</span>
-          <strong>退出</strong>
-          <small>返回开屏界面</small>
-        </button>
+
       </nav>
     </section>
   </div>
-  <div class="version-label">0.0.0.20261217b</div>
+  <div class="version-label">0.0.0.20261218a</div>
 </section>
 <section id="opening">
 <h1><strong>YesterStellar</strong><small>昨日星河</small></h1>

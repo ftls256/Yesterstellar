@@ -11,8 +11,6 @@ import {installLobbyParallax} from './lobby-parallax.js';
 installLobbyParallax(document.querySelector('#menu'));
 
 const portrait = document.querySelector('#lobby-portrait');
-const ticketBalance = document.querySelector('#lobby-ticket-balance');
-const operatorCount = document.querySelector('#lobby-operator-count');
 
 // 大厅立绘只使用已获得的干员，切换入口在设置的「主界面立绘」页。
 function lobbyOperator() {
@@ -55,10 +53,6 @@ renderLobbyPortrait();
 const topbar = new GameTopbar({getState:()=>state});
 function update() {
   topbar.update();
-  for (const [node,value] of [[ticketBalance,state.tickets],[operatorCount,roster.filter(item => state.collection[item.name]).length]]) {
-    const text = value.toLocaleString('zh-CN');
-    if (node.textContent !== text) node.textContent = text;
-  }
 }
 const cheat = installCheatPanel({getState:()=>state,save,update,
   onReset:()=>{

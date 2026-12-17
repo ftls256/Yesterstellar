@@ -24,6 +24,7 @@ try {
   }
 } catch {}
 const topbar = new GameTopbar({getState: () => resourceState});
+const battleReturnLink = topbar.element.querySelector('.return-home');
 new ResizeObserver(() => {
   document.body.style.setProperty('--battle-topbar-height', topbar.element.offsetHeight + 'px');
 }).observe(topbar.element);
@@ -70,6 +71,8 @@ const previewHealthFill = document.querySelector('#preview-health-fill');
 const previewHealthText = document.querySelector('#preview-health-text');
 let previewHideTimer = 0;
 const prepScreen = document.querySelector('#battle-prep');
+const battleResult = document.querySelector('#battle-result');
+const battleResultTitle = document.querySelector('#result-title');
 const prepGrid = document.querySelector('#prep-grid');
 const prepCount = document.querySelector('#prep-count');
 const prepDeckCount = document.querySelector('#prep-deck-count');
@@ -982,14 +985,34 @@ function openPrep(covered = false) {
   openPreview(null);
   refreshPrepData();
   prepOpen = true;
+  syncBattleReturnLink();
   prepScreen.hidden = false;
   document.body.classList.add('prep-open');
   renderPrep();
 }
 function closePrep() {
   prepOpen = false;
+  syncBattleReturnLink();
   prepScreen.hidden = true;
   document.body.classList.remove('prep-open');
+}
+function syncBattleReturnLink() {
+  if (!battleReturnLink) return;
+  battleReturnLink.textContent = prepOpen ? '关卡列表' : '放弃作战';
+  battleReturnLink.href = prepOpen ? 'stages.html' : '#abandon';
+}
+function showBattleResult(phase) {
+  battle.pendingRecall = null;
+  closeDebug();
+  closeRecallPicker();
+  if (chainMode) closeChainMode();
+  openPreview(null);
+  battleResultTitle.textContent = phase === 'won' ? '胜利' : '失败';
+  battleResult.hidden = false;
+  if (battleReturnLink) {
+    battleReturnLink.textContent = '关卡列表';
+    battleReturnLink.href = 'stages.html';
+  }
 }
 function applyPrepSetupToDeck() {
   for (const item of deck) {
@@ -1159,12 +1182,18 @@ document.querySelector('#debug-add-cost')?.addEventListener('click', () => {
   settle(() => debugAddCost(battle, amount));
 });
 if (openPrepButton) openPrepButton.addEventListener('click', () => { closeDebug(); openPrep(); });
-const resultPrepButton = document.querySelector('#result-prep');
-if (resultPrepButton) {
-  resultPrepButton.addEventListener('click', () => {
-    document.querySelector('#result-dialog').close();
+if (battleReturnLink) {
+  battleReturnLink.addEventListener('click', event => {
+    if (prepOpen) return;
+    event.preventDefault();
+    if (busy || ['won','lost'].includes(battle.phase)) return;
+    battle.phase = 'lost';
+    battle.pendingRecall = null;
     closeDebug();
-    openPrep();
+    closeRecallPicker();
+    if (chainMode) closeChainMode();
+    renderBattle();
+    showBattleResult('lost');
   });
 }
 
@@ -1353,9 +1382,7 @@ async function settle(operation, {keepPreview = false} = {}) {
     renderBattle();
     if(battle.phase==='overflow')updateHint('手牌超限，点击或拖到后备区选择弃置');
     if(['won','lost'].includes(battle.phase)) {
-      document.querySelector('#result-title').textContent=battle.phase==='won'?'战斗胜利':'战斗失败';
-      document.querySelector('#result-description').textContent=battle.phase==='won'?'敌方已全灭 · 第 '+battle.turn+' 回合':'保护目标已被击败';
-      document.querySelector('#result-dialog').showModal();
+      showBattleResult(battle.phase);
     }
   } catch(error) {
     console.error(error);
@@ -1387,8 +1414,6 @@ swapButton.addEventListener('click',()=>{
   if(!card)return;
   settle(()=>swapCard(battle,card.uid));
 });
-
-document.querySelector('#result-retry').addEventListener('click',()=>{document.querySelector('#result-dialog').close();resetBattle();});
 
 // ---------------------------------------------------------------------------
 // 三维战场

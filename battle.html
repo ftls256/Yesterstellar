@@ -85,7 +85,7 @@
 
 <section id="battle-prep" class="battle-prep" aria-labelledby="prep-title" hidden>
   <div class="prep-panel">
-    <header class="prep-head"><a href="stages.html" class="prep-back">← 返回选关</a><div><small id="prep-stage-name"></small><h2 id="prep-title">战前整备</h2></div></header>
+    <header class="prep-head"><a href="stages.html" class="prep-back">关卡列表</a><div><small id="prep-stage-name"></small><h2 id="prep-title">战前整备</h2></div></header>
     <div class="prep-layout">
       <section class="prep-formation" aria-label="拥有的角色">
         <div class="prep-meta"><span>首发 <b id="prep-count">0</b> / 7</span><span>卡组 <b id="prep-deck-count">0</b> / 14</span><span class="prep-owned-count">已获得 <b id="prep-owned">0</b></span><div class="prep-quick"><button type="button" id="prep-auto">推荐首发</button><button type="button" id="prep-clear">清空编队</button></div></div>
@@ -101,7 +101,12 @@
   </div>
 </section>
 
-<dialog id="result-dialog"><h2 id="result-title"></h2><p id="result-description"></p><button type="button" id="result-retry">再来一局</button><button type="button" id="result-prep">返回整备</button><a href="./#menu">返回主界面</a></dialog>
+<section id="battle-result" class="battle-result" role="dialog" aria-modal="true" aria-labelledby="result-title" hidden>
+  <a class="battle-result-continue" href="stages.html" aria-label="继续并返回关卡列表">
+    <h1 id="result-title"></h1>
+    <small>触摸任意区域继续</small>
+  </a>
+</section>
 <aside id="debug-panel" class="debug-panel" hidden aria-label="调试功能">
   <header class="debug-head"><h2>调试功能</h2><button type="button" id="debug-close" aria-label="关闭调试功能">×</button></header>
   <div class="debug-body">

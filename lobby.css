@@ -385,3 +385,15 @@ html[data-screen=menu] #menu.lobby-view{display:flex;flex-direction:column}
 .tilt-permission-prompt small{display:block;color:#e8c6a8;font-size:11px;line-height:1.6;margin-top:8px}
 .tilt-permission-prompt small:empty{display:none}
 @media(prefers-reduced-motion:reduce){.tilt-permission-prompt{animation:none}}
+
+/* 退出与设置并列，使用开门图标区分退出操作。 */
+.lobby-tools .lobby-exit-button{background:#542126;border-color:#9f666b99;color:#f4e6e5}
+.lobby-tools .lobby-exit-button:enabled:hover{background:#713037}
+.lobby-exit-button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+
+/* Reserve the former subtitle line so removing its text preserves card sizing. */
+.lobby-menu .lobby-tile{height:auto}
+.lobby-menu .lobby-tile-primary{height:auto}
+.lobby-menu .lobby-tile::after{content:'M';visibility:hidden;pointer-events:none;font-size:12px;line-height:normal}
+@media(max-width:740px){.lobby-menu .lobby-tile::after{font-size:11px}}
+@media(orientation:landscape) and (max-height:520px){.lobby-menu .lobby-tile::after{font-size:9px}}
