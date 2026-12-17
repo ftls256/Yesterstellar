@@ -7,7 +7,8 @@ export function installLobbyParallax(menu) {
   if (!layers.length) return;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const mobile = matchMedia('(pointer:coarse)').matches && navigator.maxTouchPoints>0;
-  const travel = mobile ? 1.4 : 1;
+  const travel = mobile ? 2.15 : 1;
+  const detailTravel = mobile ? 1.5 : 1;
   const portrait = menu.querySelector('.lobby-stage');
   const tiles = [...menu.querySelectorAll('.lobby-tile')];
   const poles=menu.querySelector('[data-street-poles]');
@@ -29,7 +30,7 @@ export function installLobbyParallax(menu) {
       poles.style.transformOrigin='0 0';
     }
     // Keep menu motion restrained, and independent of button hover transforms.
-    const compact = mobile ? travel : menu.clientHeight < 550 ? .65 : 1;
+    const compact = mobile ? detailTravel : menu.clientHeight < 550 ? .65 : 1;
     if (portrait) portrait.style.translate = `${-x * 18 * compact}px ${-y * 12 * compact}px`;
     tiles.forEach((tile,index)=>{
       const depth = index === 0 ? 1 : .8 + (index % 2) * .1;
