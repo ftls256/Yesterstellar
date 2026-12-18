@@ -1,9 +1,21 @@
-// 每次打开根地址都从开屏界面开始；只有显式带 #menu 的链接才直接进入主界面。
+// 每次进入或刷新游戏都强制从开屏界面开始；只有从游戏内返回大厅才直接进入大厅。
 const home = document.documentElement.dataset.page === 'home';
+const navigationType = performance.getEntriesByType?.('navigation')?.[0]?.type || (performance.navigation?.type === 1 ? 'reload' : '');
+const reloading = navigationType === 'reload';
 let hasSave = false;
 try { hasSave = Boolean(localStorage.getItem('gachamu-v1')); } catch {}
-if (!home && !hasSave) location.replace('index.html');
-let entered = home && hasSave && location.hash === '#menu';
+let cameFromGame = false;
+try { cameFromGame = Boolean(document.referrer) && new URL(document.referrer).origin === location.origin; } catch {}
+if (!home && (reloading || !hasSave || !cameFromGame)) location.replace('index.html');
+let entered = false;
+if (home) {
+  const url = new URL(location.href);
+  if (url.searchParams.get('return') === '1') {
+    if (!reloading) entered = true;
+    url.searchParams.delete('return');
+    history.replaceState(null, '', url.pathname + url.search + (entered ? '#menu' : ''));
+  }
+}
 
 function showHome() {
   if (!entered) document.documentElement.classList.remove('is-entering');
@@ -37,14 +49,16 @@ document.addEventListener('DOMContentLoaded',()=>{
   }));
 });
 
+let firstPageShow = true;
 window.addEventListener('pageshow',()=>{
   if (!home) return;
-  entered = location.hash === '#menu';
+  if (firstPageShow) { firstPageShow = false; return; }
+  entered = false;
   showHome();
 });
 
 window.addEventListener('hashchange',()=>{
   if (!home) return;
-  entered = location.hash === '#menu';
+  entered = false;
   showHome();
 });

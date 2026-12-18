@@ -29,8 +29,8 @@ function lobbyOperator() {
 function renderLobbyPortrait() {
   const operator = lobbyOperator();
   if (!operator) {
-    portrait.src = 'character.webp';
-    portrait.alt = '暂无干员立绘';
+    portrait.removeAttribute('src');
+    portrait.alt = '';
     return;
   }
   let chosen = '';

@@ -1,7 +1,6 @@
 import './mobile.js';
 // 统一加载遮罩：等页面 DOM、字体、图片和首帧布局都稳定后再淡出。
 const LOADER_ID = 'page-loader';
-const MAX_WAIT = 12000;
 const TRANSITION_MS = 250;
 const transitionMs = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : TRANSITION_MS;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -31,16 +30,17 @@ async function waitForFonts() {
 }
 
 async function waitForImages() {
-  const pending = [...document.images].map(img => new Promise(resolve => {
-    if (img.complete) { resolve(); return; }
-    const done = () => resolve();
-    img.addEventListener('load', done, { once: true });
-    img.addEventListener('error', done, { once: true });
-    setTimeout(done, 1500);
-  }).then(() => (typeof img.decode === 'function'
-    ? Promise.race([img.decode().catch(() => {}), sleep(800)])
-    : undefined)));
-  await Promise.all(pending);
+  await Promise.all([...document.images].map(async img => {
+    if (!img.complete) {
+      await new Promise(resolve => {
+        img.addEventListener('load', resolve, {once: true});
+        img.addEventListener('error', resolve, {once: true});
+      });
+    }
+    if (typeof img.decode === 'function') {
+      try { await img.decode(); } catch {}
+    }
+  }));
 }
 
 function finish(node) {
@@ -82,10 +82,6 @@ export async function revealPage({ minimum = 250 } = {}) {
   finish(node);
 }
 
-// 兜底：初始化抛错或卡住时，也不能把用户永久关在加载页。
-if (typeof window !== 'undefined') {
-  window.setTimeout(() => finish(loaderNode()), MAX_WAIT);
-}
 /** 页面内过渡：重新显示遮罩并把进度条走满，用于开屏「Touch To Start」进入大厅。 */
 export async function playLoading({ duration = 620, onCovered } = {}) {
   const node = loaderNode();

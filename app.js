@@ -84,7 +84,7 @@ function changeView(view, hash = view === 'farm' ? '#farm' : '') {
   const back = document.querySelector('.game-topbar .return-home');
   if (back) {
     const farm = view === 'farm';
-    back.href = farm ? 'resources.html' : './#menu';
+    back.href = farm ? 'resources.html' : './?return=1#menu';
     back.textContent = farm ? '← 返回' : '← 返回主界面';
   }
 

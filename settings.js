@@ -1,9 +1,14 @@
-import {roster,operatorPortrait} from './gacha.js';
+import {roster,operatorPortrait,DEFAULT_OPERATOR} from './gacha.js';
 import {avatarMarkup,validPlayerName,DEBUG_PLAYER_NAME} from './player.js';
 import {isAwakened} from './levels.js';
 import {playTone} from './audio.js';
 
 export const LOBBY_PORTRAIT_KEY = 'gachamu-lobby-operator';
+
+function withDefaultOperatorFirst(list) {
+  const starter = list.find(item => item.name === DEFAULT_OPERATOR);
+  return starter ? [starter, ...list.filter(item => item !== starter)] : list;
+}
 
 export class SettingsUI {
   constructor({getState,save,update,onDebug}) {
@@ -111,12 +116,16 @@ export class SettingsUI {
   }
   renderAvatarOptions() {
     const state = this.getState();
-    const options = [{name:'默认头像',avatar:null,index:-1},...roster.filter(item=>state.collection[item.name]).map(item=>({name:item.name,avatar:item.name,index:roster.indexOf(item)}))];
+    const owned = withDefaultOperatorFirst(roster.filter(item=>state.collection[item.name]));
+    const options = [
+      ...owned.map(item=>({name:item.name,avatar:item.name,index:roster.indexOf(item)})),
+      {name:'默认头像',avatar:null,index:-1}
+    ];
     this.dialog.querySelector('#avatar-options').innerHTML = options.map(item=>`<button type="button" data-avatar-index="${item.index}" aria-pressed="${state.player.avatar===item.avatar}">${avatarMarkup(item.avatar)}<span>${item.name}</span></button>`).join('');
   }
   renderPortraitOptions() {
     const state = this.getState();
-    const owned = roster.filter(item=>state.collection[item.name]);
+    const owned = withDefaultOperatorFirst(roster.filter(item=>state.collection[item.name]));
     let current = '';
     try { current = localStorage.getItem(LOBBY_PORTRAIT_KEY) || ''; } catch {}
     if (!current && owned.length) {

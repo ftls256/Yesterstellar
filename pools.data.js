@@ -15,7 +15,7 @@ export const rosterData = [
   { name: '云蛛', englishName: 'Cloud Spider', stars: 6, portrait: 'assets/characters/yunzhu.webp', avatar: 'assets/avatars/yunzhu.webp', awakenedPortrait: 'assets/characters/yunzhu_awakened.webp', role: '织网 / 狙击', quote: '网线尽头，我替你扣下这一发。' },
 
   // ===== 五星（11）=====
-  { name: '小高高', englishName: 'Xiaogaogao', stars: 5, portrait: 'character.webp', avatar: 'assets/avatars/character.webp', role: '游戏 / 冲锋手', quote: '再来一局，这次一定能通关。' },
+  { name: '小高高', englishName: 'Xiaogaogao', stars: 5, portrait: 'assets/characters/xiaogaogao.webp', avatar: 'assets/avatars/character.webp', awakenedPortrait: 'assets/characters/xiaogaogao_awakened.webp', role: '游戏 / 冲锋手', quote: '再来一局，这次一定能通关。' },
   { name: '雷奇&雷迪', englishName: 'Leiqi & Leidi', stars: 5, portrait: 'assets/characters/leiqileidi.webp', avatar: 'assets/avatars/leiqileidi.webp', awakenedPortrait: 'assets/characters/leiqileidi_awakened.webp', role: '双子 / 近卫', quote: '两道影子并肩时，荒野也会让路。' },
   { name: '许馨元的琴房志异', englishName: 'Xu Xinyuan’s Piano Room Tales', stars: 5, role: '异闻 / 辅助' },
   { name: '芯片微光', englishName: 'Chip Glimmer', stars: 5, role: '微光 / 医疗' },
