@@ -1,3 +1,4 @@
+import {isReducedMotion} from './motion-preference.js';
 import {battleRoster} from './gacha.js';
 import {buildProfile} from './battle-data.js';
 import {skillButtons, skillDescription} from './operator-dossier.js';
@@ -202,10 +203,10 @@ export class ProgressionUI {
     meta.inert = open;
     wardrobe.inert = open;
     if (wasOpen === open) {
-      if (!matchMedia('(prefers-reduced-motion:reduce)').matches) content.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],{duration:220,easing:'ease-out'});
+      if (!isReducedMotion()) content.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],{duration:220,easing:'ease-out'});
       return;
     }
-    const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const reduce = isReducedMotion();
     const moving = [layout.querySelector('.detail-identity'),overview.querySelector('h3'),overview.querySelector('.operator-skill-buttons')];
     const before = moving.map(node=>node.getBoundingClientRect());
     const metaRect = meta.getBoundingClientRect();

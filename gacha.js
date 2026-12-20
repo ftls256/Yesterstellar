@@ -45,7 +45,7 @@ export function poolProgress(state, pool = CURRENT_POOL) {
   return state.poolProgress[pool.id] ??= emptyPoolProgress();
 }
 export const DEFAULT_OPERATOR = DEFAULT_OPERATOR_NAME;
-export const initialState = () => ({ total: 0, pity: 0, firstGuarantee: false, collection: { [DEFAULT_OPERATOR]: 1 }, breakthroughs: {}, levels: {}, exchangedTokens: {}, history: [], player: {name:'',avatar:null}, sound: true, economyVersion: 1, tickets: 20, jade: 0, stardust: 0, ordinary: 0, advanced: 0, contracts: 0, deployed: [], farmUpdatedAt: 0, lastLoginAt: 0, jadeRemainder: 0, jadeProduced: 0, shopPurchases: {}, activePoolId:CURRENT_POOL.id, poolProgress: { [CURRENT_POOL.id]: emptyPoolProgress(),[STANDARD_POOL.id]:emptyPoolProgress() }, rewardBackfill: {version:1,ordinary:0,advanced:0,reviewed:0,unrecorded:0,uncertain:0} });
+export const initialState = () => ({ total: 0, pity: 0, firstGuarantee: false, collection: { [DEFAULT_OPERATOR]: 1 }, breakthroughs: {}, levels: {}, exchangedTokens: {}, history: [], player: {name:'',avatar:null,experience:0}, sound: true, economyVersion: 1, tickets: 20, jade: 0, stardust: 0, ordinary: 0, advanced: 0, contracts: 0, deployed: [], farmUpdatedAt: 0, lastLoginAt: 0, jadeRemainder: 0, jadeProduced: 0, shopPurchases: {}, activePoolId:CURRENT_POOL.id, poolProgress: { [CURRENT_POOL.id]: emptyPoolProgress(),[STANDARD_POOL.id]:emptyPoolProgress() }, rewardBackfill: {version:1,ordinary:0,advanced:0,reviewed:0,unrecorded:0,uncertain:0} });
 export function acquisitionReward(stars, count) {
   if (count === 1) return {currency:'advanced',amount:1};
   if (stars <= 2) return {currency:'ordinary',amount:1};
@@ -54,7 +54,7 @@ export function acquisitionReward(stars, count) {
 }
 export function resetProgress(state, mode) {
   if (mode === 'history') return { ...state, history: [] };
-  if (mode === 'all') return { ...initialState(), sound: state.sound, player: {name:state.player?.name || '',avatar:null} };
+  if (mode === 'all') return { ...initialState(), sound: state.sound, player: {name:state.player?.name || '',avatar:null,experience:0} };
   throw new Error('未知的重置方式');
 }
 export const sixRate = pity => Math.min(1, .02 + Math.max(0, pity - 49) * .02);

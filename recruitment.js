@@ -1,3 +1,4 @@
+import {isReducedMotion} from './motion-preference.js';
 import {operatorPortrait} from './gacha.js';
 import { RecruitmentFlow, rarityLight } from './recruitment-flow.js';
 
@@ -32,7 +33,7 @@ export class RecruitmentSequence {
     this.flow = new RecruitmentFlow({
       change: flow => this.render(flow),
       finish: () => { this.releaseDrag(); this.dialog.close(); onFinish(); },
-      reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+      reducedMotion: isReducedMotion(),
     });
     this.dialog.addEventListener('cancel', event => { event.preventDefault(); this.flow.skip(); });
     // 兜底：任何方式意外关闭揭晓弹窗时，也要把这次寻访正常结算，避免卡在 busy 状态。

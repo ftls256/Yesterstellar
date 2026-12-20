@@ -8,11 +8,12 @@
 .settings-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
 .settings-close{display:flex;align-items:center;justify-content:center;padding:0;border:1px solid #718677;border-radius:50%;background:#2b4140;color:#edf1df;font:22px/1 Inter,"Microsoft YaHei",sans-serif;width:34px;height:34px;cursor:pointer;line-height:1}
 .sound-setting{display:flex;justify-content:space-between;align-items:center;padding:16px 0;border-block:1px solid #465e55}
+.sound-setting.motion-setting{border-top:0;padding-top:4px}
 .sound-setting input{width:22px;height:22px;accent-color:#dbf49c;cursor:pointer}
 .avatar-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-height:42dvh;overflow:auto;padding:4px}
-.avatar-options button{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0;padding:12px 6px;background:#243c37;color:#c7d4c8;border:1px solid #526c5f;border-radius:8px;font:12px Inter,"Microsoft YaHei",sans-serif;cursor:pointer}
+.avatar-options button{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0;padding:12px 6px;background:#243c37;color:#c7d4c8;border:1px solid #526c5f;border-radius:12px;font:12px Inter,"Microsoft YaHei",sans-serif;cursor:pointer}
 .avatar-options button[aria-pressed=true]{border-color:#dbf49c;background:#364d37;color:#dbf49c}
-.avatar-options .user-avatar{width:64px;height:64px;flex:none}
+.avatar-options .user-avatar{width:64px;height:64px;flex:none;border-radius:10px}
 .avatar-options button>span:last-child{overflow-wrap:anywhere;line-height:1.6}
 .rename-controls{display:flex;gap:10px;margin:12px 0 20px}.rename-controls input{flex:1;min-width:0;padding:10px;background:#142827;color:#edf1df;border:1px solid #718677;border-radius:6px;font:inherit}.rename-controls button{flex-shrink:0;font-size:12px;padding:8px}
 /* 设置分页：基础 / 头像 / 主界面立绘 */

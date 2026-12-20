@@ -29,3 +29,8 @@ html[data-page="home"] .game-topbar{min-height:0;flex-wrap:wrap}
 .game-topbar .currency-icon.stardust{color:#d9c2ff;font-size:16px;line-height:1;text-shadow:0 0 9px rgba(178,132,255,.6)}
 
 /* 调试注入后的货币警示 */
+
+html[data-page="home"] .game-topbar .home-brand{display:flex;align-items:center;flex:0 0 auto;min-width:0;max-width:38%}
+.home-brand img{display:block;width:auto;height:42px;max-width:100%;object-fit:contain;object-position:left center}
+@media(max-width:560px){.home-brand img{height:34px}}
+@media(orientation:landscape) and (max-height:600px){.home-brand img{height:30px}}

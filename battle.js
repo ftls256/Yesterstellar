@@ -1,4 +1,6 @@
+import {isReducedMotion} from './motion-preference.js';
 import { GameTopbar } from './topbar.js';
+import {createBattleExperienceSettlement} from './battle-player-progress.js';
 import { initialState } from './gacha.js';
 import { operatorPortrait, battleRoster } from './gacha.js';
 import { romanBreakthrough } from './levels.js';
@@ -15,6 +17,7 @@ import {createBattle, playCard, swapCard, discardCards, endTurn, finishOverflow,
 
 const STORAGE_KEY = 'gachamu-v1';
 const DECK_STORAGE_KEY = 'yesterstellar-battle-deck-v1';
+const settlePlayerExperience = createBattleExperienceSettlement();
 
 const resourceState = initialState();
 try {
@@ -227,7 +230,7 @@ function animateHandFold(folded) {
   foldCopies = [];
   document.body.classList.toggle('hand-folded', folded);
   fitCardNames();
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (isReducedMotion()) {
     document.body.classList.remove('hand-transition');
     return;
   }
@@ -315,7 +318,7 @@ const fxLayer = document.createElement('div');
 fxLayer.className = 'fx-layer';
 fxLayer.setAttribute('aria-hidden', 'true');
 stage.append(fxLayer);
-const fxReduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fxReduced = () => isReducedMotion();
 function fxBanner(text, subtitle = '', tone = 'skill', hold = 950) {
   if (fxReduced()) { updateHint(text); return; }
   const node = document.createElement('div');
@@ -699,7 +702,7 @@ function clearOrdinaryExit() {
 }
 function animateOrdinaryDeparture() {
   clearOrdinaryExit();
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return Promise.resolve();
+  if (isReducedMotion()) return Promise.resolve();
   const dock=hand.getBoundingClientRect();
   const cards=[...hand.querySelectorAll('.hand-slot:not(.drag-source)')].filter(card=>{
     const rect=card.getBoundingClientRect();
@@ -721,7 +724,7 @@ function animateOrdinaryDeparture() {
   return Promise.all(animations);
 }
 function animateOrdinaryEntrance() {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (isReducedMotion()) return;
   document.body.classList.add('ordinary-hand-entering');
   const animations=[...hand.querySelectorAll('.hand-slot')].map((card,index)=>{
     const distance=Math.max(90,innerHeight-card.getBoundingClientRect().top+24);
@@ -734,7 +737,7 @@ function animateOrdinaryEntrance() {
   });
 }
 function animateChainEntrance() {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (isReducedMotion()) return;
   const cards = hand.querySelectorAll('.chain-decline,.is-chain-pick');
   cards.forEach((card,index)=>card.animate([
     {translate:'0px 85px',opacity:0},
@@ -747,7 +750,7 @@ function animateChainExit() {
   chainExitCopies=[];
   clearOrdinaryExit();
   document.body.classList.remove('chain-exiting');
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (isReducedMotion()) return;
   document.body.classList.add('chain-exiting');
   const animations=[...hand.querySelectorAll('.chain-decline,.is-chain-pick:not(.drag-source)')].map((card,index)=>{
     const rect=card.getBoundingClientRect();
@@ -792,7 +795,7 @@ function openChainWindow() {
   ++chainExitGeneration;
   chainExitCopies.forEach(copy=>copy.remove());chainExitCopies=[];
   document.body.classList.remove('chain-exiting');
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.body.classList.add('chain-entering');
+  if (!isReducedMotion()) document.body.classList.add('chain-entering');
   handFolded = false;
   hand.scrollLeft = 0;
   document.body.classList.add('chain-mode');
@@ -964,7 +967,7 @@ function togglePrepTeam(team) {
   for (const button of document.querySelectorAll('[data-prep-team]')) button.setAttribute('aria-expanded',String(button.dataset.prepTeam===prepTeam));
   if (!closing) { renderPrepSlots();popup.hidden=false;popup.inert=false; }
   else popup.inert=true;
-  if (matchMedia('(prefers-reduced-motion:reduce)').matches) {popup.hidden=closing;return;}
+  if (isReducedMotion()) {popup.hidden=closing;return;}
   const animation = popup.animate([start,{opacity:closing?0:1,transform:closing?'translateY(24px)':'translateY(0)'}],{duration:300,easing:'cubic-bezier(.22,.75,.25,1)',fill:'forwards'});
   prepTeamAnimation=animation;
   animation.finished.catch(()=>{}).then(()=>{if(prepTeamAnimation!==animation)return;popup.hidden=closing;animation.cancel();prepTeamAnimation=null;});
@@ -1008,6 +1011,24 @@ function showBattleResult(phase) {
   if (chainMode) closeChainMode();
   openPreview(null);
   battleResultTitle.textContent = phase === 'won' ? '胜利' : '失败';
+  const experienceReward = document.querySelector('#player-experience-reward');
+  experienceReward.hidden = true;
+  experienceReward.classList.remove('is-error');
+  if (phase === 'won') {
+    try {
+      const progress = settlePlayerExperience(battle, LEVELS.find(level => level.id === currentLevelId));
+      if (progress) {
+        experienceReward.textContent = progress.gained
+          ? `玩家经验 +${progress.gained}${progress.levelsGained ? ` · Lv.${progress.previousLevel} → Lv.${progress.level}` : ''}`
+          : `Lv.${progress.level} · 玩家等级已满`;
+        experienceReward.hidden = false;
+      }
+    } catch {
+      experienceReward.textContent = '玩家经验保存失败，请检查浏览器存储';
+      experienceReward.classList.add('is-error');
+      experienceReward.hidden = false;
+    }
+  }
   battleResult.hidden = false;
   if (battleReturnLink) {
     battleReturnLink.textContent = '关卡列表';
@@ -2499,7 +2520,7 @@ async function returnDraggedCard(drag) {
     const rect = drag.el.getBoundingClientRect();
     const shift = chainMode ? new DOMMatrix(getComputedStyle(hand).transform).m42 : 0;
     const to = {left:rect.left,top:rect.top-shift,width:rect.width,height:rect.height};
-    const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 520;
+    const duration = isReducedMotion() ? 0 : 520;
     const dx = to.left - from.left;
     const dy = to.top - from.top;
     if (duration > 0) {

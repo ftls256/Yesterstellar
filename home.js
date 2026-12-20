@@ -7,8 +7,12 @@ import {SettingsUI,LOBBY_PORTRAIT_KEY} from './settings.js';
 import {syncClock,trustedNow} from './clock.js';
 import {revealPage,playLoading} from './loading.js';
 import {installLobbyParallax} from './lobby-parallax.js';
+import {installOpeningScene} from './opening-scene.js';
+import {installOpeningLogo} from './opening-logo.js';
 
 installLobbyParallax(document.querySelector('#menu'));
+installOpeningScene(document.querySelector('#opening'));
+installOpeningLogo(document.querySelector('#opening'));
 
 const portrait = document.querySelector('#lobby-portrait');
 

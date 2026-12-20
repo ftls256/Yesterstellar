@@ -346,7 +346,7 @@ dialog:not(#recruitment-dialog){box-sizing:border-box;max-height:calc(100dvh - 2
 #page-loader progress{position:relative;z-index:1;width:100%;height:5px;accent-color:#dbf49c;opacity:0;transition:opacity .25s ease}
 #page-loader.is-showing progress{opacity:1}
 #page-loader.is-entering,#page-loader.is-done{opacity:0;pointer-events:none}
-@media(prefers-reduced-motion:reduce){#page-loader,#page-loader::before,#page-loader progress{transition:none}}
+html[data-reduced-motion="true"] #page-loader,html[data-reduced-motion="true"] #page-loader::before,html[data-reduced-motion="true"] #page-loader progress{transition:none}
 /* 所有页面统一使用大厅同款风暴背景。 */
 body{
   background:
@@ -463,13 +463,11 @@ body{
 
 /* 奖励弹窗：点击空白不关闭 + 中间向外闪光入场 */
 #reward-dialog{transform-origin:center}
-@media (prefers-reduced-motion: no-preference){
-  #reward-dialog[open]{animation:reward-pop .42s cubic-bezier(.2,.8,.25,1)}
-  #reward-dialog[open]::backdrop{animation:reward-backdrop .5s ease-out}
-  #reward-dialog .reward-panel{position:relative;overflow:hidden;border-radius:14px}
-  #reward-dialog .reward-panel::after{content:'';position:absolute;left:50%;top:44%;width:14px;height:14px;border-radius:50%;transform:translate(-50%,-50%) scale(0);opacity:0;pointer-events:none;background:radial-gradient(circle,#ffffffd9,#dbf49c88 38%,transparent 70%)}
-  #reward-dialog[open] .reward-panel::after{animation:reward-shine .72s ease-out .04s}
-}
+html:not([data-reduced-motion="true"]) #reward-dialog[open]{animation:reward-pop .42s cubic-bezier(.2,.8,.25,1)}
+html:not([data-reduced-motion="true"]) #reward-dialog[open]::backdrop{animation:reward-backdrop .5s ease-out}
+html:not([data-reduced-motion="true"]) #reward-dialog .reward-panel{position:relative;overflow:hidden;border-radius:14px}
+html:not([data-reduced-motion="true"]) #reward-dialog .reward-panel::after{content:'';position:absolute;left:50%;top:44%;width:14px;height:14px;border-radius:50%;transform:translate(-50%,-50%) scale(0);opacity:0;pointer-events:none;background:radial-gradient(circle,#ffffffd9,#dbf49c88 38%,transparent 70%)}
+html:not([data-reduced-motion="true"]) #reward-dialog[open] .reward-panel::after{animation:reward-shine .72s ease-out .04s}
 @keyframes reward-pop{0%{opacity:0;transform:scale(.84)}60%{opacity:1;transform:scale(1.02)}100%{opacity:1;transform:scale(1)}}
 @keyframes reward-backdrop{0%{background:rgba(219,244,156,.32)}100%{background:rgba(4,10,9,.78)}}
 @keyframes reward-shine{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}22%{opacity:.95}100%{opacity:0;transform:translate(-50%,-50%) scale(30)}}

@@ -337,6 +337,8 @@ button.unit-label{cursor:pointer}
 .battle-result-continue{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:inherit;text-decoration:none;cursor:pointer;touch-action:manipulation}
 .battle-result-continue h1{margin:0;font-size:clamp(48px,12vw,104px);font-weight:700;letter-spacing:.16em;text-indent:.16em;color:#edf5e4;text-shadow:0 8px 44px #b6d88c55}
 .battle-result-continue small{font-size:clamp(11px,2.8vw,15px);letter-spacing:.18em;color:#aebdaf}
+.battle-result .player-experience-reward{margin:0;padding:0 20px;color:#dbf49c;font-size:clamp(12px,2vw,17px);line-height:1.6;letter-spacing:.06em;text-align:center}
+.battle-result .player-experience-reward.is-error{color:#e8c6a8}
 .battle-result-continue:focus-visible{outline:2px solid var(--accent);outline-offset:-12px}
 
 /* ---------- 战前整备 ---------- */
@@ -611,10 +613,8 @@ button.unit-label{cursor:pointer}
   .prep-panel,.prep-quick button{background-color:rgba(11,25,26,.94)}
 }
 
-@media(prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
-  .hand-scroll{scroll-behavior:auto}
-}
+html[data-reduced-motion="true"] *,html[data-reduced-motion="true"] *::before,html[data-reduced-motion="true"] *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+html[data-reduced-motion="true"] .hand-scroll{scroll-behavior:auto}
 /* Bottom action rail and reversible drag folding. */
 .battle-page .hand-bar{bottom:max(8px,env(safe-area-inset-bottom));gap:2px}
 .battle-page .hand-scroll{order:0}
@@ -861,11 +861,8 @@ button.unit-label{cursor:pointer}
   .fx-banner strong{font-size:22px;letter-spacing:2px}
   .preview-activate{min-height:34px;font-size:11px}
 }
-@media(prefers-reduced-motion: reduce){
-  .fx-banner,.fx-flash,.fx-ripple,.fx-beam,.fx-hand-wave,.fx-pulse,.battle-frame.fx-shake,
-  .hand-chain.is-ready,.hand-special{animation:none!important}
-  .fx-banner{transition:none}
-}
+html[data-reduced-motion="true"] .fx-banner,html[data-reduced-motion="true"] .fx-flash,html[data-reduced-motion="true"] .fx-ripple,html[data-reduced-motion="true"] .fx-beam,html[data-reduced-motion="true"] .fx-hand-wave,html[data-reduced-motion="true"] .fx-pulse,html[data-reduced-motion="true"] .battle-frame.fx-shake,html[data-reduced-motion="true"] .hand-chain.is-ready,html[data-reduced-motion="true"] .hand-special{animation:none!important}
+html[data-reduced-motion="true"] .fx-banner{transition:none}
 
 /* ========== 新整备界面：关卡 + 编队 + 技能选择 ========== */
 .prep-panel{width:min(1200px,100%)}
@@ -1034,9 +1031,7 @@ button.unit-label{cursor:pointer}
 .fx-banner.is-enemy small{color:#e7b0a2}
 .hand-slot.fx-pulse .hand-card{animation:fxCardPulse .88s ease-out}
 @keyframes fxCardPulse{0%{box-shadow:0 14px 30px -14px rgba(0,0,0,.72)}35%{box-shadow:0 20px 40px -16px rgba(0,0,0,.8),0 0 28px rgba(219,244,156,.95);border-color:#dbf49c}100%{box-shadow:0 14px 30px -14px rgba(0,0,0,.72)}}
-@media(prefers-reduced-motion: reduce){
-  .fx-float,.fx-fly-card,.fx-value-pop,.hand-slot.fx-pulse .hand-card{animation:none!important}
-}
+html[data-reduced-motion="true"] .fx-float,html[data-reduced-motion="true"] .fx-fly-card,html[data-reduced-motion="true"] .fx-value-pop,html[data-reduced-motion="true"] .hand-slot.fx-pulse .hand-card{animation:none!important}
 .fx-beam.is-enemy>i{
   background:linear-gradient(90deg,rgba(255,150,120,0),#ffd0b8 25%,#ff7b5e 70%,#fff0dd);
   box-shadow:0 0 18px 5px rgba(255,110,80,.9),0 0 40px 12px rgba(255,70,40,.35);
@@ -1191,9 +1186,7 @@ body.chain-mode .hand-bar{border-color:rgba(143,227,255,.35)}
   .hand-slot.is-chain-pick .hand-card{transform:translateY(-14px) scale(1.05)}
   .chain-prompt{top:8px}
 }
-@media(prefers-reduced-motion: reduce){
-  .hand-slot.is-chain-ready .hand-card,.unit-label.is-skill-ready,.unit-label.is-chain-ready::after{animation:none!important}
-}
+html[data-reduced-motion="true"] .hand-slot.is-chain-ready .hand-card,html[data-reduced-motion="true"] .unit-label.is-skill-ready,html[data-reduced-motion="true"] .unit-label.is-chain-ready::after{animation:none!important}
 /* 连携选择时，场上候选标签需要盖过手牌区才能点击 */
 body.chain-mode #unit-labels{z-index:9}
 .reserve-card.is-cooling{position:relative}
@@ -1332,7 +1325,7 @@ body.chain-entering #hand .hand-slot{opacity:0;pointer-events:none}
 .ordinary-exit-copy{position:fixed;z-index:95;pointer-events:none!important;margin:0;padding:0;border:0;transform:none!important}
 .chain-exit-copy{z-index:95;pointer-events:none!important;margin:0;padding:0;border:0;transform:none!important}
 .chain-exit-copy .hand-card{transform:none!important}
-@media(prefers-reduced-motion:reduce){body.chain-hand-focus .hand-scroll{transition:none}}
+html[data-reduced-motion="true"] body.chain-hand-focus .hand-scroll{transition:none}
 
 /* Availability changes tint a card without changing its scale or adding gold frames. */
 .hand-slot.is-unplayable .hand-card{transform:rotateX(3deg) rotateY(-4deg)}
@@ -1350,7 +1343,7 @@ body.chain-entering #hand .hand-slot{opacity:0;pointer-events:none}
 .hand-card{filter:grayscale(0) brightness(1);transition:transform .26s cubic-bezier(.2,.8,.2,1),filter .3s ease,border-color .3s ease,box-shadow .3s ease}
 .hand-slot .hand-card::before{content:"";position:absolute;inset:-12%;z-index:6;pointer-events:none;border-radius:12px;background:linear-gradient(135deg,transparent 46.8%,rgba(255,92,72,.88) 47.2%,rgba(255,132,106,.92) 50%,rgba(255,92,72,.88) 52.8%,transparent 53.2%);mix-blend-mode:screen;opacity:0;transition:opacity .3s ease}
 .hand-slot.is-unplayable .hand-card::before{opacity:1}
-@media(prefers-reduced-motion:reduce){.hand-card,.hand-slot .hand-card::before{transition:none!important}}
+html[data-reduced-motion="true"] .hand-card,html[data-reduced-motion="true"] .hand-slot .hand-card::before{transition:none!important}
 /* 模板角色：没有技能、连携与天赋，预览只保留基础面板。 */
 .battle-page #operator-inspector.is-template .preview-chain-section,
 .battle-page #operator-inspector.is-template .preview-talent-section{display:none}

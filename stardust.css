@@ -1,31 +1,53 @@
-.stardust-page{margin:0;min-height:100vh;background:linear-gradient(180deg,rgba(8,13,22,.9),rgba(9,16,20,.95)),url('assets/default-background.webp') center / cover fixed no-repeat #080d12;color:#e9f1f3;font-family:'Noto Sans SC','Microsoft YaHei',sans-serif}
-.stardust-main{width:100%;max-width:none;flex:1 1 auto;min-height:0;margin:0;padding:0;overflow:hidden}
-.stardust-playfield{position:relative;width:100%;height:100%;min-height:0;overflow:hidden;touch-action:none;background:radial-gradient(ellipse at 72% 38%,rgba(105,78,180,.3),transparent 52%),radial-gradient(ellipse at 22% 72%,rgba(39,88,104,.36),transparent 55%),#0b141d}
-.stardust-playfield::before{content:'';position:absolute;inset:0;background-image:radial-gradient(circle,rgba(255,255,255,.7) 0 1px,transparent 1.5px),radial-gradient(circle,rgba(196,171,255,.55) 0 1px,transparent 1.5px);background-size:130px 130px,210px 210px;background-position:0 0,60px 80px;opacity:.42;pointer-events:none}
-.stardust-hud{position:absolute;right:clamp(16px,2.4vw,30px);top:16px;z-index:6;display:flex;align-items:center;gap:4px;padding:9px 15px;border:1px solid #5b5470;border-radius:999px;background:rgba(15,20,31,.78);color:#e9f1f3;font-size:14px;backdrop-filter:blur(8px)}
-.stardust-coin{color:#d9c2ff;font-size:17px;text-shadow:0 0 10px rgba(180,132,255,.75)}
-.stardust-hud b{color:#eadbff;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
-.stardust-shards{position:absolute;inset:0;overflow:hidden}
-.stardust-shard{position:absolute;left:0;width:80px;height:80px;padding:0;border:0;background:transparent;line-height:80px;text-align:center;cursor:pointer;will-change:transform,opacity;animation-name:stardust-drift;animation-timing-function:linear;animation-fill-mode:forwards}
-.stardust-shard.variant-1{color:#eadbff;font-size:30px;filter:drop-shadow(0 0 10px rgba(190,140,255,.95))}
-.stardust-shard.variant-2{color:#9fe8ff;font-size:23px;filter:drop-shadow(0 0 11px rgba(110,215,255,.9))}
-.stardust-shard.variant-3{color:#ffd89f;font-size:37px;filter:drop-shadow(0 0 12px rgba(255,187,92,.9))}
-.stardust-shard.variant-4{color:#ffb8e0;font-size:22px;filter:drop-shadow(0 0 10px rgba(255,130,200,.9))}
-.stardust-shard.variant-5{color:#b8ffd9;font-size:33px;filter:drop-shadow(0 0 11px rgba(120,255,190,.85))}
-.stardust-shard:hover{filter:drop-shadow(0 0 18px rgba(255,255,255,.95))}
-.stardust-shard.is-collected{animation:none;opacity:0;transition:opacity .18s ease}
-@keyframes stardust-drift{
- 0%{transform:translate(-60px,0) rotate(0) scale(.9);opacity:0}
- 8%{opacity:1}
- 88%{opacity:1}
- 100%{transform:translate(calc(100vw + 60px),var(--drift-y,0)) rotate(var(--spin,120deg)) scale(1);opacity:0}
-}
-@media(max-width:700px){
- .stardust-hud{right:12px;top:12px;padding:7px 12px;font-size:12px}
- .stardust-coin{font-size:15px}
- .stardust-hud b{font-size:15px}
- .stardust-shard{width:92px;height:92px;line-height:92px}
-}
-
-.stardust-ring{position:absolute;z-index:5;width:10px;height:10px;border:2px solid var(--ring-color,#eadbff);border-radius:50%;pointer-events:none;transform:translate(-50%,-50%) scale(.35);opacity:.95;box-shadow:0 0 12px var(--ring-color,#eadbff);animation:stardust-ring .55s ease-out forwards}
+/* Stardust: the original collection field and drift lifecycle remain intact. */
+.stardust-page{margin:0;min-height:0;background:#080d16;color:#edf2f7;font-family:Inter,'Noto Sans SC','Microsoft YaHei',sans-serif}
+.stardust-page .stardust-main{box-sizing:border-box;width:100%;max-width:none;flex:1 1 0;min-height:0;margin:0;padding:0;overflow:hidden;background:radial-gradient(ellipse at 50% 60%,#20233844,transparent 70%),#080d16}
+.stardust-page .stardust-playfield{position:relative;isolation:isolate;width:100%;height:100%;min-height:0;overflow:hidden;touch-action:none;border:0;background:radial-gradient(ellipse at 56% 54%,#4f387a28,transparent 54%),radial-gradient(ellipse at 38% 85%,#17384b66,transparent 60%),linear-gradient(155deg,#0c1626,#0b1121 55%,#111727)}
+.stardust-playfield::before{content:'';position:absolute;inset:0;background-image:radial-gradient(circle,#d9e8f77a 0 .7px,transparent 1.2px),radial-gradient(circle,#c4acff7a 0 .7px,transparent 1.2px),radial-gradient(circle,#dfe9f729 0 .6px,transparent 1px);background-size:173px 149px,271px 233px,91px 107px;background-position:12px 18px,80px 50px,28px 76px;opacity:.5;pointer-events:none}
+.stardust-playfield::after{content:'';position:absolute;inset:12px;border:1px solid #94bdd00b;clip-path:polygon(0 0,32px 0,32px 1px,calc(100% - 32px) 1px,calc(100% - 32px) 0,100% 0,100% 100%,calc(100% - 32px) 100%,calc(100% - 32px) calc(100% - 1px),32px calc(100% - 1px),32px 100%,0 100%);pointer-events:none}
+.stardust-field-heading{position:absolute;top:clamp(22px,3vw,42px);left:clamp(22px,3vw,42px);z-index:3;pointer-events:none;max-width:55%}
+.stardust-field-heading>p{margin:0 0 12px;color:#94a8bf;font:10px/1.6 ui-monospace,Consolas,monospace;letter-spacing:.16em}
+.stardust-field-heading>p span{margin-left:12px;padding-left:12px;border-left:1px solid #ffffff29;color:#bba8e6;font-family:inherit;letter-spacing:.1em}
+.stardust-field-heading h1{margin:0;font-size:clamp(25px,3.8vw,48px);line-height:1.2;font-weight:500;letter-spacing:.04em;color:#edf2f7}
+.stardust-page .stardust-hud{position:absolute;right:clamp(22px,3vw,42px);top:clamp(22px,3vw,42px);z-index:6;display:flex;flex-direction:column;align-items:flex-end;gap:10px;padding:0;border:0;border-radius:0;background:none;color:#edf2f7;backdrop-filter:none;pointer-events:none}
+.stardust-hud-label{color:#9aaabc;font-size:10px;letter-spacing:.16em}
+.stardust-hud-value{display:flex;align-items:center;gap:10px}
+.stardust-page .stardust-coin{color:#cfbbff;font-size:24px;text-shadow:0 0 14px #be97fa66}
+.stardust-page .stardust-hud b{color:#eee7ff;font-size:clamp(23px,3vw,36px);font-weight:500;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+.stardust-unit{color:#9f8fb9;font-size:10px;align-self:flex-end;padding-bottom:2px}
+.stardust-field-art{position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:.8}
+.stardust-horizon{position:absolute;width:100%;height:80%;left:0;top:35%;border-radius:50%;border-top:1px solid #baa3f13b;box-shadow:0 -14px 60px #b091f00b;transform:rotate(-16deg);background:linear-gradient(#aa8edd04,transparent 50%)}
+.stardust-orbit{position:absolute;border:1px solid #97c4dc10;border-radius:50%;width:110%;height:72%;left:-5%;top:29%;transform:rotate(-16deg)}
+.stardust-orbit-b{width:130%;height:110%;left:-15%;top:15%;border-color:#baa3f110}
+.stardust-orbit-c{width:78%;height:60%;left:10%;top:37%;border-style:dashed;opacity:.6}
+.stardust-axis{position:absolute;left:50%;top:50%;width:9px;height:9px;border:1px solid #a9e9ed44;border-radius:50%}
+.stardust-axis::before,.stardust-axis::after{content:'';position:absolute;background:#a9e9ed33}
+.stardust-axis::before{width:21px;height:1px;left:-7px;top:3px}
+.stardust-axis::after{width:1px;height:21px;left:3px;top:-7px}
+.stardust-shards{position:absolute;inset:0;overflow:hidden;z-index:2}
+.stardust-page .stardust-shard{position:absolute;left:0;width:80px;height:80px;min-width:0;min-height:0;padding:0;border:0;border-radius:50%;background:transparent;line-height:80px;text-align:center;font-family:Georgia,'Times New Roman',serif;cursor:pointer;will-change:transform,opacity;animation-name:stardust-drift;animation-timing-function:linear;animation-fill-mode:forwards;box-shadow:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+.stardust-shard::before{content:'';position:absolute;inset:27%;border:1px solid currentColor;opacity:.15;transform:rotate(45deg);border-radius:2px;pointer-events:none}
+.stardust-page .stardust-shard.variant-1{color:#d8c7ff;font-size:29px;filter:drop-shadow(0 0 9px #bfa0ee77)}
+.stardust-page .stardust-shard.variant-2{color:#a9e9ed;font-size:23px;filter:drop-shadow(0 0 9px #83cdd766)}
+.stardust-page .stardust-shard.variant-3{color:#e4bd79;font-size:36px;filter:drop-shadow(0 0 10px #e4bd7977)}
+.stardust-page .stardust-shard.variant-4{color:#acbdf4;font-size:23px;filter:drop-shadow(0 0 9px #9bade877)}
+.stardust-page .stardust-shard.variant-5{color:#e9e3ff;font-size:32px;filter:drop-shadow(0 0 10px #cab3ef66)}
+.stardust-page .stardust-shard:hover{filter:drop-shadow(0 0 15px #e8edffbb);background:transparent}
+.stardust-shard:focus-visible{outline:1px solid currentColor;outline-offset:-14px;background:#a9e9ed0c}
+.stardust-page .stardust-shard.is-collected{animation:none;opacity:0;transition:opacity .18s ease}
+@keyframes stardust-drift{0%{transform:translate(-60px,0) rotate(0) scale(.9);opacity:0}8%{opacity:1}88%{opacity:1}100%{transform:translate(calc(100vw + 60px),var(--drift-y,0)) rotate(var(--spin,120deg)) scale(1);opacity:0}}
+.stardust-ring{position:absolute;z-index:5;width:10px;height:10px;border:1px solid var(--ring-color,#d8c7ff);border-radius:50%;pointer-events:none;transform:translate(-50%,-50%) scale(.35);opacity:.95;box-shadow:0 0 12px var(--ring-color,#d8c7ff);animation:stardust-ring .55s ease-out forwards}
 @keyframes stardust-ring{0%{transform:translate(-50%,-50%) scale(.35);opacity:.95}70%{opacity:.55}100%{transform:translate(-50%,-50%) scale(3.1);opacity:0}}
+.stardust-field-footer{position:absolute;bottom:22px;left:clamp(22px,3vw,42px);right:clamp(22px,3vw,42px);display:flex;justify-content:space-between;gap:20px;align-items:center;z-index:3;pointer-events:none}
+.stardust-field-footer>p{margin:0;color:#91a5be;font-size:11px;line-height:1.7;letter-spacing:.04em}
+.stardust-field-footer>p>span{color:#c7b4ee;font-size:18px;vertical-align:middle;margin-right:8px}
+.stardust-auto-save{display:flex;align-items:center;gap:7px;flex-shrink:0;color:#829aaf;font-size:10px;letter-spacing:.1em}
+.stardust-auto-save i{width:4px;height:4px;background:#a9e9ed;border-radius:50%}
+@media(max-width:700px){.stardust-field-heading{top:22px;left:20px}.stardust-field-heading>p{font-size:8px;margin-bottom:10px;letter-spacing:.1em}.stardust-field-heading>p span{display:none}.stardust-page .stardust-hud{right:20px;top:22px;gap:9px}.stardust-hud-label{font-size:9px}.stardust-hud-value{gap:7px}.stardust-page .stardust-hud b{font-size:24px}.stardust-page .stardust-coin{font-size:18px}.stardust-unit{display:none}.stardust-page .stardust-shard{width:92px;height:92px;line-height:92px}.stardust-field-footer{left:20px;right:20px;bottom:18px;gap:10px}.stardust-field-footer>p{font-size:10px;max-width:240px}.stardust-field-footer>p>span{display:none}.stardust-auto-save{font-size:9px;letter-spacing:0}}
+@media(max-width:380px){.stardust-field-footer{align-items:flex-end}.stardust-field-footer>p{max-width:170px;font-size:9px}.stardust-field-heading h1{font-size:24px}}
+@media(orientation:landscape) and (max-height:500px){.stardust-field-heading{top:18px;left:22px}.stardust-field-heading h1{font-size:23px}.stardust-field-heading>p{margin-bottom:6px;font-size:8px}.stardust-page .stardust-hud{top:18px;right:22px;gap:6px}.stardust-page .stardust-hud b{font-size:25px}.stardust-field-footer{bottom:12px}.stardust-field-footer>p{font-size:9px}}
+@media(orientation:landscape) and (max-height:600px) and (max-width:1200px){.stardust-page .stardust-shard{width:64px;height:64px;line-height:64px}}
+/* Keep the functional drift animation: its end event disposes collected-field nodes. */
+html[data-reduced-motion="true"] .stardust-page .stardust-shard{filter:none}
+html[data-reduced-motion="true"] .stardust-ring{animation-duration:.12s}
+html[data-reduced-motion="true"] .stardust-page .stardust-shard.is-collected{transition:none}
+.stardust-page .stardust-playfield::after,.stardust-page .stardust-shard::before{content:none}

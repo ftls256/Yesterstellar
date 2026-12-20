@@ -4,7 +4,7 @@
 <script src="navigation.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0b1412">
+<meta name="theme-color" content="#080d16">
 <title>昨日星河 YesterStellar</title>
 <link rel="icon" type="image/x-icon" href="assets/favicon.ico">
 <link rel="stylesheet" href="style.css">
@@ -17,8 +17,10 @@
 <body class="stardust-page">
 <div id="page-loader" role="status" aria-label="正在加载页面"><progress max="1" value="0"></progress></div>
 <main class="stardust-main">
-  <section class="stardust-playfield" id="stardust-playfield" aria-label="星屑漂流采集场">
-    <div class="stardust-hud" aria-live="polite"><span class="stardust-coin" aria-hidden="true">✦</span><b id="stardust-run">0</b></div>
+  <section class="stardust-playfield" id="stardust-playfield" aria-labelledby="stardust-title">
+    <header class="stardust-field-heading"><h1 id="stardust-title">星屑漂流</h1></header>
+    <div class="stardust-hud" role="status" aria-live="polite" aria-atomic="true"><span class="stardust-hud-label">本次采集</span><span class="stardust-hud-value"><span class="stardust-coin" aria-hidden="true">✦</span><b id="stardust-run">0</b><span class="stardust-unit">星屑币</span></span></div>
+    <div class="stardust-field-art" aria-hidden="true"><div class="stardust-horizon"></div><div class="stardust-orbit"></div><div class="stardust-orbit stardust-orbit-b"></div><div class="stardust-orbit stardust-orbit-c"></div><div class="stardust-axis"></div></div>
     <div class="stardust-shards" id="stardust-shards"></div>
   </section>
 </main>

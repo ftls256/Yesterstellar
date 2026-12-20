@@ -65,11 +65,32 @@
       </nav>
     </section>
   </div>
-  <div class="version-label">0.0.0.20261219a</div>
+  <div class="version-label">0.0.0.20261220a</div>
 </section>
-<section id="opening">
-<h1><strong>YesterStellar</strong><small>昨日星河</small></h1>
-<a id="start" href="#menu">Touch To Start</a>
+<section id="opening" aria-label="昨日星河 · 游戏开屏" data-playing="false" data-logo-state="pending">
+  <div class="opening-scene" aria-hidden="true">
+    <div class="opening-street-parallax">
+      <div class="opening-street-camera">
+        <img class="opening-street-image" src="assets/opening-street-daylight.webp" alt="" width="1536" height="1024" fetchpriority="high" draggable="false">
+      </div>
+    </div>
+    <div class="opening-light"></div>
+    <div class="opening-mist opening-mist-far"></div>
+    <div class="opening-mist opening-mist-near"></div>
+    <div class="opening-shade"></div>
+    <div class="opening-grain"></div>
+  </div>
+  <div class="opening-brand">
+    <h1 class="opening-logo" aria-label="昨日星河 YesterStellar">
+      <span class="opening-wordmark-stage"><img class="opening-wordmark" src="assets/opening-wordmark-base.svg" alt="昨日星河" width="740" height="260" draggable="false"></span>
+      <small>YesterStellar</small>
+    </h1>
+  </div>
+  <a id="start" href="#menu" aria-label="点击进入游戏">
+    <span class="opening-start-diamond" aria-hidden="true"></span>
+    <span class="opening-start-label">点击进入</span>
+    <small>TOUCH TO START</small>
+  </a>
 </section>
 </main>
 <script type="module" src="home.js"></script>

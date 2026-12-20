@@ -96,9 +96,7 @@ dialog::backdrop {background:#061313bb;backdrop-filter:blur(12px)}
   .topbar .top-actions {width:100%;justify-content:flex-start;flex-wrap:wrap}
   .sidebar .brand {color:var(--lime)}
 }
-@media(prefers-reduced-motion:reduce) {
-  .nav-item,.return-home,.upgrade-card,.draw-btn,.solid-button {transition:none}
-}
+html[data-reduced-motion="true"] .nav-item,html[data-reduced-motion="true"] .return-home,html[data-reduced-motion="true"] .upgrade-card,html[data-reduced-motion="true"] .draw-btn,html[data-reduced-motion="true"] .solid-button{transition:none}
 /* Retire the previous glass gradients on the shared game surfaces. */
 :root {--lg-fill:#243636;--lg-stroke:#465e55;--lg-sheen:linear-gradient(#243636,#243636);--lg-glow:linear-gradient(transparent,transparent);--lg-caustic:linear-gradient(transparent,transparent);--lg-shadow:0 8px 24px #0002}
 html {background:#101d20}

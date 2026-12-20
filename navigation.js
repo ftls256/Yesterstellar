@@ -1,4 +1,9 @@
 // 每次进入或刷新游戏都强制从开屏界面开始；只有从游戏内返回大厅才直接进入大厅。
+try {
+  document.documentElement.dataset.reducedMotion = localStorage.getItem('gachamu-reduced-motion') === '1' ? 'true' : 'false';
+} catch {
+  document.documentElement.dataset.reducedMotion = 'false';
+}
 const home = document.documentElement.dataset.page === 'home';
 const navigationType = performance.getEntriesByType?.('navigation')?.[0]?.type || (performance.navigation?.type === 1 ? 'reload' : '');
 const reloading = navigationType === 'reload';

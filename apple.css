@@ -689,9 +689,7 @@ button:disabled{opacity:.32}
   .result-grid{grid-template-columns:repeat(2,1fr)}
   .result-actions .again-btn{font-size:10px}
 }
-@media(prefers-reduced-motion:reduce){
-  *{scroll-behavior:auto!important}
-}
+html[data-reduced-motion="true"] *{scroll-behavior:auto!important}
 
 /* ==========================================================================
    Liquid Glass 液态玻璃层
@@ -1018,9 +1016,7 @@ dialog::backdrop{
   .cheat-buttons{width:100%}
   .cheat-buttons button{flex:1;min-width:0;padding:6px 0;font-size:10px}
 }
-@media(prefers-reduced-motion:reduce){
-  #cheat-dialog[open]{animation:none}
-}
+html[data-reduced-motion="true"] #cheat-dialog[open]{animation:none}
 
 /* ==========================================================================
    Liquid Glass 2.0 + 双人卡池封面

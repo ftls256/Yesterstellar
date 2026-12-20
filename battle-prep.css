@@ -15,7 +15,7 @@
 .battle-page .prep-foot{flex:0 0 auto;display:flex;align-items:center;justify-content:flex-end;gap:20px;padding:0;flex-wrap:nowrap}.prep-foot>small{font-size:11px;color:#d3decb}.battle-page #prep-start{width:auto;min-width:180px;min-height:46px;padding:10px 28px;border-radius:5px;font-size:15px}.battle-page #prep-start:disabled{opacity:.45}
 @media(max-width:1000px){.prep-meta{gap:7px}.prep-quick{margin:0}.battle-page .prep-layout{gap:16px}.battle-page .prep-card{padding:8px 28px 8px 6px}.dossier-top{gap:12px}.prep-head{gap:14px}.prep-membership button{padding:6px 10px}.battle-page .prep-owned-count{display:none}}
 @media(max-height:540px){.battle-page .prep-panel{padding:10px 16px;gap:8px}.prep-head h2{font-size:18px}.prep-head small{font-size:9px}.prep-back{padding:7px 12px}.prep-meta{font-size:10px}.prep-meta b{font-size:12px}.battle-page .prep-formation{gap:6px}.battle-page .prep-art{height:60px;width:42px}.battle-page .prep-info{gap:2px}.dossier-top>img{height:170px}.dossier-summary h2{font-size:23px;margin:3px 0}.dossier-summary th,.dossier-summary td{padding:2px}.prep-selection{padding-top:6px;margin-top:6px}.prep-selection h3{margin:6px 0}.operator-skill-buttons button{min-height:36px;font-size:10px;padding:4px}.battle-page #prep-start{min-height:36px;padding:6px 20px;font-size:12px;min-width:130px}.prep-foot>small{font-size:9px}}
-@media(prefers-reduced-motion:reduce){.operator-skill-buttons button{transition:none}}
+html[data-reduced-motion="true"] .operator-skill-buttons button{transition:none}
 /* 底部编队抽屉仅覆盖角色列表的最下一行。 */
 .battle-page .prep-formation{position:relative}
 .prep-team-controls{position:relative;flex:0 0 auto;display:flex;align-items:center;gap:12px;min-height:40px;z-index:3}

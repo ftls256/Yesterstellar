@@ -1,4 +1,5 @@
 import {roster} from './gacha.js';
+import {normalizePlayerExperience} from './player-progression.js';
 
 export const DEBUG_PLAYER_NAME = 'gmggm325325325';
 export function validPlayerName(name) {
@@ -9,7 +10,7 @@ export function normalizePlayer(player, collection) {
   const candidate = typeof player?.name === 'string' ? player.name.trim() : '';
   const name = validPlayerName(candidate) && candidate !== DEBUG_PLAYER_NAME ? candidate : '';
   const avatar = roster.some(item=>item.name===player?.avatar && collection[item.name]) ? player.avatar : null;
-  return {name,avatar};
+  return {name,avatar,experience:normalizePlayerExperience(player?.experience)};
 }
 export function avatarMarkup(name) {
   const item = roster.find(item=>item.name===name);

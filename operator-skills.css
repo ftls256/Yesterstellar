@@ -9,7 +9,7 @@
 .character-screen .detail-meta-ghost{pointer-events:none}
 .character-screen .is-skill-open .character-meta.detail-meta-ghost{position:fixed;visibility:visible;pointer-events:none}
 @media(max-height:540px){.operator-skill-buttons button{min-height:38px;padding:6px 4px;font-size:10px}.character-screen .detail-identity{gap:3px}.character-screen .detail-overview h3{margin:8px 0}.character-screen .character-info{padding-top:48px;padding-bottom:12px}.character-screen .is-skill-open .character-info{padding-top:40px}.character-screen .is-skill-open .detail-identity h2{font-size:26px}.character-screen .is-skill-open .detail-identity .star-mark{width:20px;height:20px}.detail-skill-content .dossier-skill{padding:10px 0}.detail-skill-content p{margin:8px 0;line-height:1.7}.detail-skill-content h4{font-size:18px;margin-bottom:6px}}
-@media(prefers-reduced-motion:reduce){.operator-skill-buttons button,.character-screen .detail-skill-panel{transition:none}}
+html[data-reduced-motion="true"] .operator-skill-buttons button,html[data-reduced-motion="true"] .character-screen .detail-skill-panel{transition:none}
 /* 技能介绍不参与信息组的高度计算，避免收起过程中反复挤动标题与按钮。 */
 .character-screen .character-info:has(.detail-overview){display:block}
 .character-screen .detail-overview{position:relative;top:50%;transform:translateY(-50%)}

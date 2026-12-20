@@ -1,8 +1,9 @@
+import {isReducedMotion} from './motion-preference.js';
 import './mobile.js';
 // 统一加载遮罩：等页面 DOM、字体、图片和首帧布局都稳定后再淡出。
 const LOADER_ID = 'page-loader';
 const TRANSITION_MS = 250;
-const transitionMs = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : TRANSITION_MS;
+const transitionMs = () => isReducedMotion() ? 0 : TRANSITION_MS;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const nextFrame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
@@ -139,7 +140,7 @@ export function blackTransition(change, {navigate = false} = {}) {
     cover.hidden = false;
     cover.style.opacity = '0';
     if (typeof cover.showPopover === 'function') cover.showPopover();
-    const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const reduced = isReducedMotion();
     const duration = reduced ? 0 : TRANSITION_MS;
     try {
       const enter = cover.animate([{opacity:0},{opacity:1}],{duration,easing:'ease',fill:'forwards'});

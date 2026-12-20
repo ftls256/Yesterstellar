@@ -140,9 +140,7 @@
   .cheat-buttons{width:100%}
   .cheat-buttons button{flex:1;min-width:0;padding:6px 0;font-size:10px}
 }
-@media(prefers-reduced-motion:reduce){
-  #cheat-dialog[open]{animation:none}
-}
+html[data-reduced-motion="true"] #cheat-dialog[open]{animation:none}
 
 .cheat-toggle{display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:14px;font-size:12px;color:#eaf7c8;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);cursor:pointer}
 .cheat-toggle input{width:18px;height:18px;accent-color:#dff58a;flex:none;cursor:pointer}

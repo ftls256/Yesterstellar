@@ -1,3 +1,4 @@
+import {isReducedMotion} from './motion-preference.js';
 import {POOLS,activePool,poolOperators} from './gacha.js';
 import {displayPortrait} from './levels.js';
 const $=selector=>document.querySelector(selector);
@@ -22,7 +23,7 @@ export class PoolUI {
     if (!step || this.switching) return;
     const banner = $('.banner');
     const stage = banner?.parentElement;
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const reduce = isReducedMotion();
     if (!banner || !stage || reduce) { this.advancePool(step); return; }
     this.switching = true;
     const direction = step > 0 ? 1 : -1;

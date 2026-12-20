@@ -1,3 +1,4 @@
+import {reducedMotion} from './motion-preference.js';
 import {createRoadParallax} from './lobby-road.js';
 import {screenTilt,deviceScreenAngle} from './tilt-input.js';
 
@@ -5,7 +6,7 @@ export function installLobbyParallax(menu) {
   const layers = [...menu.querySelectorAll('.lobby-parallax [data-depth]')];
   const images = [...menu.querySelectorAll('.lobby-parallax img')];
   if (!layers.length) return;
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const motion = reducedMotion;
   const mobile = matchMedia('(pointer:coarse)').matches && navigator.maxTouchPoints>0;
   const travel = mobile ? 2.15 : 1;
   const detailTravel = mobile ? 1.5 : 1;
@@ -39,7 +40,7 @@ export function installLobbyParallax(menu) {
   }
   function step(now) {
     frame = 0;
-    if (!visible() || motion.matches) return;
+    if (!visible() || motion.matches) {reset();return;}
     const elapsed = lastTime ? Math.min(64, now-lastTime) : 16;
     lastTime = now;
     const ease = 1-Math.exp(-elapsed/150);
@@ -57,7 +58,7 @@ export function installLobbyParallax(menu) {
     targetX=targetY=x=y=0;baseline=null;paint();
   }
   window.addEventListener('pointermove', event => {
-    if (event.pointerType !== 'mouse' || motion.matches) return;
+    if (event.pointerType !== 'mouse' || !visible() || motion.matches) return;
     move(event.clientX/innerWidth*2-1,event.clientY/innerHeight*2-1);
   }, {passive:true});
   document.documentElement.addEventListener('pointerleave', () => move(0,0));

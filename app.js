@@ -242,9 +242,7 @@ $('#reward-dialog').addEventListener('cancel',event=>{event.preventDefault();clo
 $('#reward-again').addEventListener('click',()=>{ closeRecruitmentResults(); startDraw(lastCount); });
 $('#farm-help-open').addEventListener('click',()=>document.querySelector('#farm-help-dialog').showModal());
 poolUI.render();
-const lastSeen = state.lastLoginAt || state.farmUpdatedAt || clockNow();
 const offlineJade = settleProduction(state);
-const offlineMs = Math.max(0, (trustedNow() ?? clockNow()) - lastSeen);
 save();
 update();
 cheatUI = installCheatPanel({ getState: () => state, save, update, onReset: () => {
@@ -256,7 +254,6 @@ cheatUI = installCheatPanel({ getState: () => state, save, update, onReset: () =
 }, replaceState: applyImportedState });
 if(!isSynced())toast('无法校验服务器时间，离线收益会在下次联网时结算');
 else if(showBackfill)toast(`历史奖励已补发：普通凭证 +${state.rewardBackfill.ordinary}，高级凭证 +${state.rewardBackfill.advanced}${offlineJade?`；工坊产出 ${offlineJade} 合成玉`:''}`);
-else if(offlineJade)toast(`欢迎回来。你离线了 ${formatDuration(offlineMs)}，工坊产出 ${offlineJade.toLocaleString('zh-CN')} 合成玉`);
 syncLinkedView();
 // 等寻访页首屏（卡池大图、按钮、记录入口）布局完成后再收起加载遮罩。
 revealPage();

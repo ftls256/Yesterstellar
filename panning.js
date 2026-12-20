@@ -1,3 +1,4 @@
+import {isReducedMotion} from './motion-preference.js';
 // 卡牌视口平移引擎：拖拽 / 滚轮 / 键盘共用同一套速度与回弹模型。
 // 拖拽和惯性都可以越过内容边界（无上限），松手或滑行停止后自动回弹到边界。
 export function enablePanning(viewport, { axis = 'x', onPan } = {}) {
@@ -25,7 +26,7 @@ export function enablePanning(viewport, { axis = 'x', onPan } = {}) {
   let samples = [];
   let suppressTimer = 0;
 
-  const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+  const reducedMotion = () => isReducedMotion() === true;
   const maxOffset = () => Math.max(0, content.scrollWidth - viewport.clientWidth);
   const clampOffset = value => Math.max(0, Math.min(maxOffset(), value));
 

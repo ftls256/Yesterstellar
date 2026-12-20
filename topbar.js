@@ -1,4 +1,5 @@
 import {avatarMarkup} from './player.js';
+import {playerProgress} from './player-progression.js';
 export class GameTopbar {
   constructor({getState}) {
     this.getState = getState;
@@ -20,9 +21,16 @@ export class GameTopbar {
     else document.body.prepend(this.element);
     if (this.home) {
       this.element.querySelector('.return-home').remove();
-      this.identity = document.createElement('div');
-      this.identity.className = 'player-identity';
-      this.element.prepend(this.identity);
+      const brand = document.createElement('div');
+      brand.className = 'home-brand';
+      brand.innerHTML = '<img src="assets/opening-wordmark.svg" alt="昨日星河" width="740" height="260" draggable="false">';
+      this.element.prepend(brand);
+      const lobby = document.querySelector('#menu');
+      this.identity = lobby?.querySelector('.lobby-player-identity') || document.createElement('div');
+      this.identity.className = 'player-identity lobby-player-identity';
+      this.identity.setAttribute('role', 'group');
+      this.identity.setAttribute('aria-label', '玩家信息');
+      (lobby || this.element).prepend(this.identity);
     }
     this.update();
   }
@@ -39,8 +47,18 @@ export class GameTopbar {
       const signature = JSON.stringify(player);
       if (this.identity.dataset.player !== signature) {
         this.identity.dataset.player = signature;
-        this.identity.innerHTML = avatarMarkup(player.avatar) + '<span class="player-name"></span>';
+        const progress = playerProgress(player);
+        this.identity.innerHTML = avatarMarkup(player.avatar) + '<div class="player-nameplate-copy"><span class="player-name"></span><small class="player-level-meta"><span class="player-level"></span><span class="player-experience"></span></small></div><progress class="player-experience-bar" aria-label="玩家升级经验"></progress>';
         this.identity.querySelector('.player-name').textContent = player.name || '新玩家';
+        this.identity.querySelector('.player-level').textContent = `Lv.${progress.level}`;
+        this.identity.querySelector('.player-experience').textContent = progress.maxed
+          ? '已满级' : `${progress.experience.toLocaleString('zh-CN')} / ${progress.required.toLocaleString('zh-CN')} EXP`;
+        const bar = this.identity.querySelector('.player-experience-bar');
+        bar.max = progress.maxed ? 1 : progress.required;
+        bar.value = progress.maxed ? 1 : progress.experience;
+        bar.textContent = `${Math.round(progress.ratio * 100)}%`;
+        bar.setAttribute('aria-valuetext', progress.maxed ? `Lv.${progress.level}，已满级` : `Lv.${progress.level}，经验 ${progress.experience} / ${progress.required}`);
+        bar.title = progress.maxed ? '玩家等级已满' : '通关获得经验，经验满后自动升级';
       }
     }
   }

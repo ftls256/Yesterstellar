@@ -2,6 +2,7 @@ import {roster,operatorPortrait,DEFAULT_OPERATOR} from './gacha.js';
 import {avatarMarkup,validPlayerName,DEBUG_PLAYER_NAME} from './player.js';
 import {isAwakened} from './levels.js';
 import {playTone} from './audio.js';
+import {isReducedMotion, setReducedMotion} from './motion-preference.js';
 
 export const LOBBY_PORTRAIT_KEY = 'gachamu-lobby-operator';
 
@@ -37,6 +38,7 @@ export class SettingsUI {
       <section class="settings-panel" data-settings-panel="general">
         <form id="rename-form"><label for="rename-input">玩家名称</label><div class="rename-controls"><input id="rename-input" required placeholder="3—15 个字符"><button class="profile-primary" type="submit">修改名字</button></div></form>
         <label class="sound-setting"><span>游戏音效</span><input type="checkbox" id="settings-sound"></label>
+        <label class="sound-setting motion-setting"><span>减少动态效果</span><input type="checkbox" id="settings-motion"></label>
       </section>
       <section class="settings-panel" data-settings-panel="avatar" hidden>
         <div id="avatar-options" class="avatar-options"></div>
@@ -54,6 +56,9 @@ export class SettingsUI {
     this.dialog.querySelector('#settings-sound').addEventListener('change',event=>{
       this.getState().sound = event.target.checked;this.save();this.update();
       if (event.target.checked) playTone(3,true);
+    });
+    this.dialog.querySelector('#settings-motion').addEventListener('change',event=>{
+      setReducedMotion(event.target.checked);
     });
     this.dialog.querySelector('#avatar-options').addEventListener('click',event=>{
       const button = event.target.closest('[data-avatar-index]');
@@ -150,6 +155,7 @@ export class SettingsUI {
   open() {
     this.dialog.querySelector('#rename-input').value = this.getState().player.name;
     this.dialog.querySelector('#settings-sound').checked = this.getState().sound;
+    this.dialog.querySelector('#settings-motion').checked = isReducedMotion();
     this.selectTab('general');
     this.renderOptions();
     this.dialog.showModal();
