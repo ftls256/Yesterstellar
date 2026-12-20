@@ -13,6 +13,7 @@ import {createBattle, playCard, swapCard, discardCards, endTurn, finishOverflow,
   resolvePendingRecall, skipPendingRecall,
   debugAddPlay, debugAddSwap, debugAddCost, debugRecallRest, debugRecallField, debugSetSkill,
   entityStatuses, effectiveAtk, effectiveDef, effectiveRes, effectiveCost, playCost,
+  battleUnits, allCards, isStandbyCard, consumesPlayAction,
   MARK_NAMES, CHAIN_POINT_CAP} from './battle-engine.js';
 
 const STORAGE_KEY = 'gachamu-v1';
@@ -33,6 +34,11 @@ new ResizeObserver(() => {
 }).observe(topbar.element);
 
 const stage = document.querySelector('#battle-stage');
+const standbyPanel = document.createElement('aside');
+standbyPanel.id='standby-deployments';standbyPanel.className='battle-hud standby-deployments';standbyPanel.hidden=true;
+standbyPanel.setAttribute('aria-label','不占部署位的待机单位');stage.append(standbyPanel);
+const sharedShieldHud=document.createElement('span');sharedShieldHud.id='shared-shield';sharedShieldHud.hidden=true;
+sharedShieldHud.setAttribute('aria-live','polite');document.querySelector('.battlefield-status').append(sharedShieldHud);
 const battleFrame = document.querySelector('.battle-frame');
 const canvas = document.querySelector('#battle-canvas');
 const stageLoading = document.querySelector('#stage-loading');
@@ -78,6 +84,7 @@ const battleResult = document.querySelector('#battle-result');
 const battleResultTitle = document.querySelector('#result-title');
 const prepGrid = document.querySelector('#prep-grid');
 const prepCount = document.querySelector('#prep-count');
+const prepOpeningLimit = document.querySelector('#prep-opening-limit');
 const prepDeckCount = document.querySelector('#prep-deck-count');
 const prepOwned = document.querySelector('#prep-owned');
 const prepStart = document.querySelector('#prep-start');
@@ -431,7 +438,7 @@ function fxChainDelta(text) {
   fxPulse('#chain-hud');
 }
 function fxUnitLabel(uid) {
-  return document.querySelector('#unit-labels [data-uid="' + uid + '"]');
+  return document.querySelector('#unit-labels [data-uid="' + uid + '"],#standby-deployments [data-uid="' + uid + '"]');
 }
 function fxUnitDelta(uid, text, tone = 'sp') {
   const label = fxUnitLabel(uid);
@@ -500,9 +507,9 @@ const isResidentCard = card => card?.skill?.kind === 'resident' || card?.basic =
 function playableMode(card) {
   if (!card || battle.phase !== 'player' || chainMode) return null;
   if (battle.cost < playCost(card)) return null;
-  if (isResidentCard(card) && !battle.battle.some(unit => !unit)) return null;
+  if (isResidentCard(card) && !isStandbyCard(card) && !battle.battle.some(unit => !unit)) return null;
   if (specialDeployReady(battle, card)) return 'special';
-  return (battle.actions.play || 0) > 0 ? 'normal' : null;
+  return (battle.actions.play || 0) > 0 || !consumesPlayAction(card) ? 'normal' : null;
 }
 function flashHandChanges(changes) {
   if (fxReduced()) {pendingHandFlashes.clear();return;}
@@ -575,7 +582,7 @@ function renderHand() {
     const price = playCost(item);
     const priceBadge = '<span class="deployment-cost' + (price !== item.cost ? ' is-modified' : '') + '" aria-label="部署费用 '+price+'">'+price+'</span>';
     const kind = item.skill?.kind === 'resident' ? 'resident' : 'instant';
-    const kindBadge = item.basic ? '' : '<span class="hand-skill-type is-' + kind + '">' + (kind === 'resident' ? '驻场' : '瞬发') + ((item.skillCd || 0) > 0 ? ' CD' + item.skillCd : '') + '</span>';
+    const kindBadge = item.basic ? '' : '<span class="hand-skill-type is-' + kind + '">' + (kind === 'resident' ? (item.skill?.passive?.autoActivate ? '被动' : '驻场') : '瞬发') + ((item.skillCd || 0) > 0 ? ' CD' + item.skillCd : '') + '</span>';
     return '<button type="button" class="'+classes+'" data-index="'+index+'" data-uid="'+escape(item.uid)+'" style="--i:'+index+'" aria-label="选择'+escape(item.name)+'" aria-pressed="'+(index===selectedIndex || overflowSelection.has(item.uid))+'"><span class="hand-card"><span class="hand-art"><img src="'+escape(item.portrait)+'" alt="" draggable="false"></span>'+priceBadge+'<span class="hand-class">'+escape(item.cls)+' · '+escape(item.branch)+'</span>'+kindBadge+'<span class="hand-meta"><span class="hand-stars">'+'★'.repeat(item.stars)+'</span><span class="hand-name">'+escape(item.name)+'</span></span><span class="hand-breakthrough">'+romanBreakthrough(item.breakthrough)+'</span><span class="hand-level"><i>Lv.</i><b>'+Number(item.level||1)+'</b></span></span></button>';
   }).join('');
   const decline = chainMode
@@ -639,8 +646,28 @@ function selectCard(index) {
   if (selectedIndex >= 0 && matchMedia('(pointer:coarse)').matches) updateHint('点按战场空位或「部署」出牌');
   renderHand();updateHud();updateHint();
 }
+function renderStandby() {
+  const units=battle.standby||[];standbyPanel.hidden=!units.length;
+  standbyPanel.innerHTML=units.length?'<header>待机 · 不占部署位</header>'+units.map(unit=>{
+    const ready=skillReady(battle,unit),chainPick=!!chainMode && chainMode.field.includes(unit.uid);
+    const avatar=battleRoster.find(item=>item.name===unit.name)?.avatar||unit.portrait;
+    const text=chainPick?'点击发动连携':ready.ready?'可开启技能':ready.reasons[0]||'待机中';
+    return '<button type="button" class="standby-unit'+(chainPick?' is-chain-pick':'')+'" data-standby="'+escape(unit.uid)+'" data-uid="'+escape(unit.uid)+'" aria-label="查看'+escape(unit.name)+'待机单位">'
+      +'<img src="'+escape(avatar)+'" alt="" draggable="false"><span class="standby-copy"><b>'+escape(unit.name)+'</b><small>'+escape(text)+'</small>'
+      +unitBarsMarkup(unit,false)+'</span></button>';
+  }).join(''):'';
+  standbyPanel.querySelectorAll('[data-standby]').forEach(button=>button.addEventListener('click',()=>{
+    if(busy)return;
+    const card=(battle.standby||[]).find(unit=>unit.uid===button.dataset.standby);if(!card)return;
+    if(chainMode && chainMode.field.includes(card.uid))activateChain(card.uid);else openPreview(card);
+  }));
+}
 function updateHud() {
   syncHandFold();
+  sharedShieldHud.hidden=!(battle.sharedWard?.amount>0);
+  sharedShieldHud.textContent=battle.sharedWard?.amount>0?'共享护盾 '+battle.sharedWard.amount:'';
+  const statusHud=document.querySelector('.battlefield-status');
+  standbyPanel.style.top=(statusHud.offsetTop+statusHud.offsetHeight+8)+'px';
   deployCount.textContent=String(battle.battle.filter(Boolean).length)+' / 4';
   enemyCount.textContent=battle.enemies.filter(e=>e.hp>0).length + ' / ' + battle.enemies.length;
   document.querySelector('#battle-cost').textContent=battle.cost;
@@ -822,7 +849,7 @@ function activateChain(uid) {
   if (!chainMode.hand.includes(uid) && !fromField) return;
   closeChainMode();
   if (fromField) {
-    const card = battle.battle.find(unit => unit?.uid === uid);
+    const card = battleUnits(battle).find(unit => unit.uid === uid);
     if (card) openPreview(card);
   }
   settle(() => triggerChain(battle, uid), {keepPreview: fromField});
@@ -859,7 +886,7 @@ function skipRecallPick() {
   if (battle.phase === 'player') openChainWindow();
 }
 // ---------------------------------------------------------------------------
-// 战前整备：从 14 名随行干员中选出 7 名进入首发手牌。
+// 战前整备：最多从 14 名随行干员中选出 7 名进入首发手牌；编队不足 7 人时按实际人数首发。
 // ---------------------------------------------------------------------------
 function ownedCharacterCount() {
   return rosterProfiles.filter(item => (collection[item.name] || 0) > 0).length;
@@ -878,6 +905,9 @@ function refreshPrepData() {
     if (!valid.has(name)) openingSelection.delete(name);
   }
   applyPrepSetupToDeck();
+}
+function requiredOpeningCount() {
+  return Math.min(HAND_LIMIT, deck.length);
 }
 function recommendedOpening() {
   const picks = [];
@@ -902,12 +932,16 @@ function syncDeckSelection() {
 function renderPrep() {
   const list = rosterProfiles.filter(item => collection[item.name] > 0);
   if (!list.some(item => item.name === prepSelectedName)) prepSelectedName = list[0]?.name || null;
+  const requiredOpening = requiredOpeningCount();
   prepCount.textContent = String(openingSelection.size);
+  prepOpeningLimit.textContent = String(requiredOpening);
   prepDeckCount.textContent = String(deck.length);
   prepOwned.textContent = String(list.length);
-  prepStart.disabled = deck.length !== 14 || openingSelection.size !== HAND_LIMIT;
+  prepStart.disabled = !deck.length || openingSelection.size !== requiredOpening;
   prepStart.textContent = '开始战斗';
-  document.querySelector('#prep-start-note').textContent = deck.length < 14 ? '请选择 14 名随行干员，再从中选出 7 名首发' : openingSelection.size < HAND_LIMIT ? '请选择 7 名首发干员' : '';
+  document.querySelector('#prep-start-note').textContent = !deck.length
+    ? '请至少选择 1 名随行干员'
+    : openingSelection.size < requiredOpening ? `请选择 ${requiredOpening} 名首发干员` : '';
   const level = LEVELS.find(item => item.id === prepLevelId) || LEVELS[0];
   document.querySelector('#prep-stage-name').textContent = `1-${LEVELS.indexOf(level)+1} / ${level.name}`;
   const scroll = prepGrid.scrollTop;
@@ -1046,7 +1080,7 @@ function applyPrepSetupToDeck() {
   }
 }
 function startFromPrep(covered = false) {
-  if (deck.length !== 14 || openingSelection.size !== HAND_LIMIT) return;
+  if (!deck.length || openingSelection.size !== requiredOpeningCount()) return;
   if (covered !== true) { blackTransition(()=>startFromPrep(true)); return; }
   applyPrepSetupToDeck();
   const front = deck.filter(item => openingSelection.has(item.name));
@@ -1107,7 +1141,7 @@ document.querySelector('#prep-auto').addEventListener('click', () => {
   for (const item of available) if (selectedDeckNames.length < 14 && !selectedDeckNames.includes(item.name)) selectedDeckNames.push(item.name);
   syncDeckSelection();
   openingSelection = new Set(recommendedOpening());
-  if (selectedDeckNames.length === 14) saveDeckSelection(selectedDeckNames);
+  if (selectedDeckNames.length) saveDeckSelection(selectedDeckNames);
   renderPrep();
 });
 document.querySelector('#prep-clear').addEventListener('click', () => {
@@ -1137,15 +1171,15 @@ function renderDebugPanel() {
       + '<button type="button" data-debug-recall-rest="' + escape(card.uid) + '">召回</button></div>').join('') : '<p class="debug-empty">后备区没有角色</p>';
   }
   if (debugFieldList) {
-    const field = battle.battle.filter(Boolean);
+    const field = battleUnits(battle);
     debugFieldList.innerHTML = field.length ? field.map(card =>
       '<div class="debug-row"><span><b>' + escape(card.name) + '</b><small>技力 ' + (card.sp || 0) + '/' + (card.spMax || 0) + ' · ' + skillKindText(card.skill) + '</small></span>'
       + '<button type="button" data-debug-recall-field="' + escape(card.uid) + '">召回</button></div>').join('') : '<p class="debug-empty">场上没有角色</p>';
   }
   if (debugSkillList) {
-    const cards = [...battle.hand, ...battle.rest, ...battle.battle.filter(Boolean)];
+    const cards = allCards(battle);
     debugSkillList.innerHTML = cards.map(card => {
-      const zone = battle.battle.includes(card) ? '场上' : battle.rest.includes(card) ? '后备区' : '手牌区';
+      const zone = (battle.standby||[]).includes(card) ? '待机区' : battle.battle.includes(card) ? '场上' : battle.rest.includes(card) ? '后备区' : '手牌区';
       const skills = card.skills?.length ? card.skills : [card.skill].filter(Boolean);
       const carried = Number.isInteger(card.carried) ? card.carried : 0;
       const options = skills.map((skill, index) =>
@@ -1244,12 +1278,14 @@ function skillKindLabel(skill) {
 }
 function renderPreviewSkills(item) {
   const current = item.skill;
-  const deployed = battle.battle.includes(item);
+  const deployed = battleUnits(battle).includes(item);
   previewSkillName.textContent = current?.name || (item.basic ? '基础单位' : '—');
   const meta = [];
   if (current) meta.push(skillKindLabel(current));
   if (current?.kind === 'resident') {
-    if (deployed) meta.push(`技力 ${item.sp || 0}/${item.spMax || 0}`);
+    if (current.passive?.autoActivate) meta.push('被动 · 自动开启');
+    else if (deployed) meta.push(`技力 ${item.sp || 0}/${item.spMax || 0}`);
+    if ((battle.standby||[]).includes(item)) meta.push('待机 · 不占部署位');
     if (current.spMode === 'hit') meta.push('受击回复');
   }
   if (item.skillActive) meta.push(`持续 ${item.skillActive.turns} 回合`);
@@ -2033,6 +2069,7 @@ function animate(now) {
 function deployHandCard(card, point) {
   const options = specialDeployReady(battle, card) ? {special:true} : {};
   if (!isResidentCard(card)) return playCard(battle, card.uid, 0, options);
+  if (isStandbyCard(card)) return playCard(battle,card.uid,-1,options);
   const slot = battle.battle.findIndex(unit => !unit);
   if (slot < 0) return {ok:false, error:'场上最多同时部署 4 名角色'};
   if (point) unitPositions[slot] = {x:point.x, z:point.z};
@@ -2148,6 +2185,7 @@ function createBattleObjects(){
   protectionMesh.position.set(-5.2,1,1);scene.add(protectionMesh);
 }
 function renderMarkers(){
+  renderStandby();
   if(!labels)return;
   labels.innerHTML=battle.battle.map((unit,i)=>{
     if(!unit)return '';
@@ -2243,7 +2281,7 @@ function fxTargetScreen(target, rects) {
   return null;
 }
 function cardNameByUid(uid) {
-  return [...battle.hand, ...battle.rest, ...battle.battle.filter(Boolean)].find(card => card.uid === uid)?.name || '角色';
+  return allCards(battle).find(card => card.uid === uid)?.name || '角色';
 }
 async function animateEvents(events, {rects = new Map()} = {}) {
   for (const e of events) {
@@ -2666,9 +2704,9 @@ function highlightDropSlot(x, y) {
   const point = canAct && !zone.reserve && !zone.cost && !zone.blockedUi ? battlefieldPointAt(x, y, pointerDrag?.pointerType !== 'mouse') : null;
   if (!point) { dropPreviewRing.visible = false; return; }
   const canDeploy = battle.phase === 'player'
-    && ((battle.actions.play || 0) > 0 || specialDeployReady(battle, card))
+    && ((battle.actions.play || 0) > 0 || !consumesPlayAction(card) || specialDeployReady(battle, card))
     && battle.cost >= playCost(card)
-    && (card.skill?.kind !== 'resident' || battle.battle.some(unit => !unit));
+    && (card.skill?.kind !== 'resident' || isStandbyCard(card) || battle.battle.some(unit => !unit));
   dropPreviewRing.visible = true;
   dropPreviewRing.position.set(point.x, .04, point.z);
   dropPreviewRing.material.color.setHex(canDeploy ? 0xdcff91 : 0xff786c);

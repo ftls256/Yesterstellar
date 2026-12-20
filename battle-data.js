@@ -1,5 +1,6 @@
 import {battleRoster} from './gacha.js';
 import {maxLevelFor, displayPortrait} from './levels.js';
+import {CHARACTER_REWORKS} from './character-reworks.data.js';
 
 // ============================================================================
 // 卡牌战斗数据源：职业、分支、天赋、技能、连携技与敌人配置。
@@ -49,8 +50,9 @@ export const BRANCH_PATTERN = {
 };
 
 export const BRANCH_OVERRIDES = {
-  复律: '策士',
-  烬桢: '守护者',
+  复律: '铁卫',
+  烬桢: '护佑者',
+  超人族: '策士',
   闲凌: '调度者',
   蔓迪: '指挥员',
   云蛛: '近卫',
@@ -65,10 +67,11 @@ export const BRANCH_OVERRIDES = {
 const DECK_CLASSES = ['先锋','突击','重装','辅助','突击','特种','重装','先锋','突击','辅助','重装','特种','突击','先锋'];
 
 const CLASS_OVERRIDES = {
-  '烬桢': '重装',
+  '烬桢': '辅助',
   '闲凌': '特种',
   '蔓迪': '先锋',
-  '复律': '先锋',
+  '复律': '重装',
+  '超人族': '先锋',
   '云蛛': '突击',
 };
 
@@ -497,11 +500,12 @@ const BRANCH_DATA = {
 };
 
 // ---------------------------------------------------------------------------
-// 角色专属设计：蔓迪（六星 / 先锋 / 指挥员 / 星校教师组）
+// 角色专属设计（重做角色数据见 character-reworks.data.js）
 // 完整重做：独立数值、两个天赋、三个技能与专属连携。
 // ---------------------------------------------------------------------------
 
 export const CHARACTER_DATA = {
+  ...CHARACTER_REWORKS,
   闲凌: {
     cls: '特种',
     branch: '调度者',
@@ -756,6 +760,12 @@ export function buildProfile(item, index, progress = {}) {
 }
 
 // 角色职业/分支按其在完整 roster 中的原始序号决定，不能随卡组位置漂移。
+// 新标记的常规来源：守护者/铁卫保留原连携，并额外产生坚守。
+for (const name of ['守护者','铁卫']) {
+  const chain = BRANCH_DATA[name].chain;
+  chain.text += ' 额外产生「坚守」标记 +1。';
+  chain.effect = {type:'multi',effects:[chain.effect,{type:'mark',mark:'坚守',amount:1}]};
+}
 const ROSTER_BY_NAME = new Map(battleRoster.map((item, index) => [item.name, {item, index}]));
 
 // 未指定名单时：优先使用已获得角色，不足 14 人时按星级从高到低补齐。

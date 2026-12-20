@@ -1,0 +1,68 @@
+// User-designed character reworks. Base statistics are exact, without branch scaling.
+export const CHARACTER_REWORKS = {
+  超人族: {
+    cls:'先锋', branch:'策士', cost:3, maxHp:990, atk:390, def:175, res:0, spMax:4, cooldown:2,
+    talents:[{name:'傲慢',desc:'舍弃自身卡牌时获得 3 点费用。',mod:{},script:'chaorenPride'}],
+    skills:[
+      {name:'谎言',kind:'instant',cooldown:2,tags:['瞬发','冷却2'],
+        text:'立刻更换所有手牌；比较前后各职业数量，每张发生职业变化的手牌获得 1.5 点费用，合计向下取整。下一回合每次换牌失去 1 点费用。整手更换不消耗换牌次数，优先换入已冷却后备牌；不足时强制换入冷却牌并清除冷却。',
+        effect:{type:'script',script:'chaorenLie'}},
+      {name:'谐谑',kind:'resident',spMode:'auto',spCost:4,initialSp:0,duration:3,cooldown:5,sustained:true,
+        passive:{noPlayCount:true,standbyWhenIdle:true},tags:['驻场','自动回复','回转4','持续3','冷却5'],
+        text:'被动：部署自身不消耗出牌次数。技能未开启时不攻击、不成为敌人攻击目标且不占部署位；部署位不足时无法开启。主动：期间每次更换手牌获得 2 点费用，更换 3 次后改为获得 4 点费用。',
+        effect:{type:'script',script:'chaorenJest'}},
+    ],
+    chain:{name:'宣扬',cooldown:2,conditions:[],cost:[
+      {marks:{迅捷:1},label:'消耗 1 点迅捷'}, {marks:{灵巧:1},label:'消耗 1 点灵巧'},
+    ],text:'消耗 1 点迅捷或灵巧；产生连携点 +1 与「战术」「灵巧」标记 +1。下一次换牌获得 2 点费用，下一次弃置手牌获得 3 点费用。',
+      effect:{type:'multi',effects:[{type:'points',amount:1},{type:'mark',mark:'战术',amount:1},{type:'mark',mark:'灵巧',amount:1},{type:'script',script:'chaorenProclaim'}]}},
+  },
+  复律: {
+    cls:'重装',branch:'铁卫',cost:7,maxHp:1850,atk:330,def:500,res:0,spMax:5,cooldown:3,
+    talents:[
+      {name:'主题曲',desc:'受到的治疗效果降低 50%，更容易被敌人攻击。技能结束后获得 200 点生命上限，并使防御力 +50%；此效果只保留一层。',mod:{},script:'fulvTheme'},
+      {name:'回旋曲',desc:'更容易被敌人攻击，分担友方单位 30% 的伤害，分担时立刻触发主题曲；每回合恢复 5% 生命值。',mod:{},script:'fulvRondo'},
+    ],
+    skills:[
+      {name:'坚毅',kind:'resident',spMode:'passive',spCost:0,initialSp:0,duration:3,cooldown:3,sustained:true,
+        passive:{autoActivate:true,cooldownAfterEnd:true,deployCost:-4},tags:['驻场','被动','持续3','冷却3'],
+        text:'部署费用 -4。技能自动开启，期间防御力 +100%，每回合恢复 20% 生命值；结束后冷却 3 回合，再次自动开启。',
+        effect:{type:'script',script:'fulvResolve'}},
+      {name:'五度鸣奏曲',kind:'resident',spMode:'auto',spCost:5,initialSp:3,duration:4,cooldown:6,sustained:true,
+        tags:['驻场','自动回复','回转5','初动3','持续4','冷却6'],
+        text:'防御力 +70%，受攻击后反弹所受伤害 50% 的伤害。若反弹伤害大于所受伤害的 40%，立刻触发主题曲并获得 400 点共享护盾，可吸收自身和队友受到的伤害，不叠加；每 3 回合最多触发一次。',
+        effect:{type:'script',script:'fulvFifth'}},
+      {name:'移动编排',kind:'resident',spMode:'auto',spCost:7,initialSp:4,duration:5,cooldown:6,sustained:true,
+        tags:['驻场','自动回复','回转7','初动4','持续5','冷却6'],
+        text:'选取另两名防御力最高的已部署友方：自身与其防御力 +50%、生命上限 +100%。每回合重新分配血量，每名单位单次净转移最多 200；任一成员生命低于 50% 时，立刻恢复其生命上限 25% 并再次分配，每回合限一次。保护目标受攻击时，对攻击者造成 3 次攻击力 50% 伤害，每次向其他敌人溅射攻击力 10% 伤害；溅射实际伤害大于主伤害 5% 的目标防御力降低 250，同名不叠加。',
+        effect:{type:'script',script:'fulvEnsemble'}},
+    ],
+    chain:{name:'字识',cooldown:0,cost:{marks:{坚守:1}},conditions:[{requires:'allyBelowHalf',text:'场上有我方单位生命值低于 50%'}],
+      text:'消耗 1 点坚守且场上有我方单位生命低于 50%；产生连携点 +1 与「治愈」「灵巧」「战术」标记 +1。下一次敌人伤害转移至复律，该次受击时防御力 +40%。',
+      effect:{type:'multi',effects:[{type:'points',amount:1},{type:'mark',mark:'治愈',amount:1},{type:'mark',mark:'灵巧',amount:1},{type:'mark',mark:'战术',amount:1},{type:'script',script:'fulvRecognize'}]}},
+  },
+  烬桢: {
+    cls:'辅助',branch:'护佑者',cost:5,maxHp:1080,atk:330,def:150,res:0,spMax:3,cooldown:3,
+    talents:[
+      {name:'双烬奥术',desc:'技能期间普攻改为治疗。技能未开启时，对单个敌人造成攻击力 120% 的法术伤害，并以实际伤害 50% 治疗生命值最低的一名友方单位。',mod:{},script:'jinzhenArcana'},
+      {name:'医治宿愿',desc:'部署时所有我方单位生命上限 +10%。治疗生命低于 50% 的单位时治疗量为 110%，并有 30% 概率额外治疗另一名单位，治疗量为本次实际治疗量 20%。',mod:{},script:'jinzhenWish'},
+    ],
+    skills:[
+      {name:'余烬',kind:'resident',spMode:'passive',spCost:0,initialSp:0,duration:3,cooldown:3,sustained:true,
+        passive:{autoActivate:true,cooldownAfterEnd:true},tags:['驻场','被动','持续3','冷却3'],
+        text:'技能自动开启，期间攻击力 +10%，每次普攻对两名友方单位造成攻击力 120% 的治疗；结束后冷却 3 回合，再次自动开启。',
+        effect:{type:'script',script:'jinzhenEmber'}},
+      {name:'木质化',kind:'resident',spMode:'auto',spCost:3,initialSp:3,duration:1,cooldown:6,sustained:true,
+        tags:['驻场','自动回复','回转3','初动3','持续1','冷却6'],
+        text:'持续 1 回合：当前生命最高的敌人受到的法术伤害变为 150%。立即以攻击力 250% 治疗三名友方单位，并令其受到的伤害变为 80%，受攻击时反弹所受伤害 50% 的法术伤害，持续 1 回合。',
+        effect:{type:'script',script:'jinzhenWood'}},
+      {name:'烈焰',kind:'resident',spMode:'auto',spCost:7,initialSp:3,duration:4,cooldown:6,sustained:true,
+        tags:['驻场','自动回复','回转7','初动3','持续4','冷却6'],
+        text:'治疗目标数 +1，每回合普攻两次。第二次治疗时，医治宿愿对所有目标生效，溅射概率升至 70%，并有 30% 概率再溅射一个目标。每次成功恢复友方生命时，对当前生命最高的敌人造成攻击力 150% 的法术伤害；本回合累计伤害超过该敌人生命上限 8% 时，额外造成攻击力 200% 伤害和对其他敌人攻击力 100% 的溅射伤害，同一目标每回合触发一次。',
+        effect:{type:'script',script:'jinzhenFlames'}},
+    ],
+    chain:{name:'灰烬',cooldown:0,cost:{marks:{治愈:1}},conditions:[{requires:'allyBelowHalf',text:'场上有我方单位生命值低于 50%'}],
+      text:'消耗 1 点治愈且场上有我方单位生命低于 50%；产生连携点 +1 与「灵巧」标记 +1。以攻击力 50% 治疗全体友方单位，下一回合自身攻击力 +20%。',
+      effect:{type:'multi',effects:[{type:'points',amount:1},{type:'mark',mark:'灵巧',amount:1},{type:'script',script:'jinzhenAsh'}]}},
+  },
+};

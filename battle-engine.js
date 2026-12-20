@@ -1,4 +1,5 @@
 import {ENEMIES, ENEMY_TYPES} from './battle-data.js';
+import {createCharacterRules} from './battle-character-rules.js';
 
 // ============================================================================
 // 卡牌战斗引擎 · 规则实现
@@ -12,7 +13,7 @@ export const BATTLE_SLOTS = 4;
 export const CHAIN_POINT_CAP = 3;   // 连携点上限
 export const CHAIN_PER_TURN_CAP = 3; // 每回合可发动的连携技次数上限
 export const MARK_CAP = 3;          // 每种连携标记上限
-export const MARK_NAMES = ['战术', '迅捷', '灵巧', '星校教师组'];
+export const MARK_NAMES = ['战术', '迅捷', '灵巧', '星校教师组', '治愈', '坚守'];
 
 const alive = list => list.filter(item => item && item.hp > 0);
 
@@ -31,7 +32,7 @@ function pick(list, rng) {
 }
 
 export function allCards(state) {
-  const cards = [...state.hand, ...state.rest, ...state.battle.filter(Boolean)];
+  const cards = [...state.hand, ...state.rest, ...state.battle.filter(Boolean), ...(state.standby || [])];
   if (state.resolvingCard && !cards.includes(state.resolvingCard)) cards.push(state.resolvingCard);
   return cards;
 }
@@ -48,20 +49,30 @@ export function findMandy(state) {
 // ---------------------------------------------------------------------------
 
 export function battleUnits(state) {
-  return state.battle.filter(Boolean);
+  return [...state.battle.filter(Boolean), ...(state.standby || [])];
 }
 
 export function aliveEnemies(state) {
   return state.enemies.filter(enemy => enemy.hp > 0);
 }
 
+export const isStandbyCard = card => !!card?.skill?.passive?.standbyWhenIdle && !card.skillActive;
+export const consumesPlayAction = card => !card?.skill?.passive?.noPlayCount;
+export const targetableUnits = state => battleUnits(state).filter(unit => unit.hp > 0 && !isStandbyCard(unit));
+function removeDeployment(state, card) {
+  const slot = state.battle.indexOf(card);
+  if (slot >= 0) state.battle[slot] = null;
+  const standby = (state.standby || []).indexOf(card);
+  if (standby >= 0) state.standby.splice(standby, 1);
+  return slot;
+}
 export function tauntTarget(state) {
-  const marked = battleUnits(state).filter(unit => unit.hp > 0 && hasStatusFlag(unit, 'targetUp'));
+  const marked = targetableUnits(state).filter(unit => unit.hp > 0 && hasStatusFlag(unit, 'targetUp'));
   if (marked.length) return {unit: pick(marked, state.rng)};
-  const tanks = battleUnits(state).filter(unit => unit.cls === '重装' && unit.hp > 0);
+  const tanks = targetableUnits(state).filter(unit => unit.cls === '重装' && unit.hp > 0);
   if (tanks.length) return {unit: pick(tanks, state.rng)};
   if (state.protection.hp > 0) return {protection: true};
-  const available = battleUnits(state).filter(unit => unit.hp > 0);
+  const available = targetableUnits(state).filter(unit => unit.hp > 0);
   const hidden = available.filter(unit => !hasStatusFlag(unit, 'targetDown'));
   const unit = pick(hidden.length ? hidden : available, state.rng);
   return unit ? {unit} : null;
@@ -74,6 +85,8 @@ export function findCard(state, uid) {
   if (inRest) return {zone: 'rest', card: inRest};
   const inBattle = state.battle.find(card => card && card.uid === uid);
   if (inBattle) return {zone: 'battle', card: inBattle};
+  const inStandby = (state.standby || []).find(card => card.uid === uid);
+  if (inStandby) return {zone: 'battle', card: inStandby};
   return {zone: null, card: null};
 }
 
@@ -157,7 +170,7 @@ function incomingDamage(entity, raw, damageType = '物理') {
     const arts = raw * (1 - Math.min(95, res) / 100);
     value = (physical + arts) / 2;
   } else value = raw - Math.floor(def / 2);
-  value *= 1 + vulnerability(entity, damageType);
+  value *= (1 + vulnerability(entity, damageType)) * CHARACTER_RULES.friendlyDamageMultiplier(entity);
   return Math.max(1, Math.round(value));
 }
 
@@ -177,7 +190,7 @@ function mitigateAgainstEnemy(enemy, raw, damageType = '物理') {
   if (fortify && enemy.hp < enemy.maxHp * (fortify.hpBelow ?? .5)) {
     value *= 1 - (fortify.reduction ?? 0);
   }
-  value *= 1 + vulnerability(enemy, damageType);
+  value *= (1 + vulnerability(enemy, damageType)) * CHARACTER_RULES.enemyDamageMultiplier(enemy, damageType);
   return Math.max(1, Math.round(value));
 }
 
@@ -221,7 +234,7 @@ export function costOf(card, {ignoreAura = false} = {}) {
   if (!card) return 0;
   const mods = card.costMods || [];
   let base = Number(card.cost) || 0;
-  let sum = 0;
+  let sum = Number(card.skill?.passive?.deployCost) || 0;
   for (const mod of mods) {
     if (ignoreAura && String(mod.source || '').startsWith('aura')) continue;
     if (mod.set != null) base = mod.set;
@@ -298,6 +311,7 @@ export function refreshAuras(state) {
       card.statuses = card.statuses.filter(status => !String(status.source || '').startsWith('aura'));
     }
   }
+  CHARACTER_RULES.refreshAuras(state);
   const mandy = mandyCard(state);
   if (!mandy) return;
   const zone = state.hand.includes(mandy) ? 'hand'
@@ -420,6 +434,7 @@ function xiaogaogaoDamage(state, dealer, damage, ctx) {
 function damageEnemy(state, enemy, amount, ctx = {}) {
   if (!enemy || enemy.hp <= 0 || amount <= 0) return;
   const final = mitigateAgainstEnemy(enemy, amount, ctx.damageType || '物理');
+  const previousHp = enemy.hp;
   enemy.hp = Math.max(0, enemy.hp - final);
   log(state, `对 ${enemy.name} 造成 ${final} 点伤害。`);
   emit(state, {type: 'hit', target: {enemy: enemy.uid}, amount: final});
@@ -452,90 +467,87 @@ function damageEnemy(state, enemy, amount, ctx = {}) {
       && (ctx.dealerActive || state.battle.includes(dealer) || state.hand.includes(dealer))) {
     runTalentTriggers(state, dealer, 'damageDealt', {});
   }
+  CHARACTER_RULES.afterEnemyDamage(state, enemy, previousHp - enemy.hp, ctx);
   return final;
 }
 
 function defeatUnit(state, unit) {
   if (unit.skillActive) endActiveSkill(state, unit, {silent: true});
-  const slot = state.battle.indexOf(unit);
-  if (slot >= 0) state.battle[slot] = null;
+  removeDeployment(state, unit);
   unit.hp = 0;
   unit.sp = 0;
   unit.cd = Math.max(0, unit.cooldown || 0);
   state.rest.push(unit);
   log(state, `${unit.name} 被击倒，冷却 ${unit.cd} 回合。`);
   emit(state, {type: 'defeat', unit: unit.uid});
+  refreshAuras(state);
 }
 
-function damageUnit(state, unit, amount, attacker, damageType = '物理') {
+function damageUnit(state, unit, amount, attacker, damageType = '物理', options = {}) {
   if (!unit || amount <= 0 || unit.hp <= 0) return;
-  if (dodgeChance(unit, damageType) > 0 && state.rng() < dodgeChance(unit, damageType)) {
+  if (!options.shared && dodgeChance(unit, damageType) > 0 && state.rng() < dodgeChance(unit, damageType)) {
     log(state, `${unit.name} 闪避了 ${attacker?.name || '攻击'}。`);
-    emit(state, {type: 'dodge', target: {unit: unit.uid}, name: unit.name});
-    triggerWeaponCounter(state, unit, attacker);
-    return;
+    emit(state, {type:'dodge',target:{unit:unit.uid},name:unit.name});
+    triggerWeaponCounter(state, unit, attacker); return;
   }
-  // 护盾优先吸收伤害。
-  let remaining = amount;
+  let remaining = CHARACTER_RULES.beforeUnitDamage(state, unit, amount, attacker, damageType, options);
   for (const shield of entityStatuses(unit).filter(status => status.flag === 'shield' && (status.amount || 0) > 0)) {
     if (remaining <= 0) break;
     const absorbed = Math.min(remaining, shield.amount || 0);
-    shield.amount = (shield.amount || 0) - absorbed;
-    remaining -= absorbed;
-    log(state, `${unit.name} 的护盾吸收 ${absorbed} 点伤害。`);
-    emit(state, {type: 'shieldAbsorb', target: {unit: unit.uid}, amount: absorbed});
+    shield.amount -= absorbed; remaining -= absorbed;
+    emit(state, {type:'shieldAbsorb',target:{unit:unit.uid},amount:absorbed});
   }
-  for (let i = entityStatuses(unit).length - 1; i >= 0; i -= 1) {
-    const status = entityStatuses(unit)[i];
-    if (status.flag === 'shield' && (status.amount || 0) <= 0) entityStatuses(unit).splice(i, 1);
+  for (let index=entityStatuses(unit).length-1;index>=0;index--) {
+    const status=entityStatuses(unit)[index];
+    if(status.flag==='shield' && status.amount<=0)entityStatuses(unit).splice(index,1);
   }
-  if (remaining <= 0) {
-    triggerWeaponCounter(state, unit, attacker);
-    return;
-  }
-  const beforeHp = unit.hp;
-  unit.hp -= remaining;
-  const lost = Math.max(0, beforeHp - unit.hp);
+  if (remaining <= 0) {if(!options.shared)triggerWeaponCounter(state,unit,attacker);return;}
+  const beforeHp=unit.hp; unit.hp=Math.max(0,unit.hp-remaining); const lost=beforeHp-unit.hp;
   log(state, `${unit.name} 受到 ${remaining} 点伤害。`);
-  emit(state, {type: 'hit', target: {unit: unit.uid}, amount: remaining});
-  // 反弹：状态或天赋可在受击时反震攻击者，垂死一击同样生效。
-  const reflect = entityStatuses(unit).find(status => status.flag === 'reflect');
-  if (attacker && reflect && attacker.hp > 0) {
-    const bounced = Math.max(1, Math.round(remaining * (reflect.ratio ?? .5)));
-    damageEnemy(state, attacker, bounced, {source: 'reflect'});
+  emit(state,{type:'hit',target:{unit:unit.uid},amount:remaining});
+  const reflect=entityStatuses(unit).find(status=>status.flag==='reflect');
+  if(!options.shared && attacker?.hp>0 && reflect)
+    damageEnemy(state,attacker,Math.max(1,Math.round(remaining*(reflect.ratio??.5))),{source:'reflect'});
+  CHARACTER_RULES.afterUnitDamage(state,unit,lost,attacker,damageType,options);
+  xianlingLoopLostHp(state,unit,lost);
+  if(unit.hp<=0){defeatUnit(state,unit);return;}
+  if(options.shared)return;
+  triggerWeaponCounter(state,unit,attacker);
+  if(unit.spMax>0 && unit.skill?.kind==='resident' && ['hit','both'].includes(unit.skill.spMode)) {
+    const before=unit.sp||0;unit.sp=Math.min(unit.spMax,before+1);
+    if(unit.sp>before)emit(state,{type:'sp',target:{unit:unit.uid},amount:unit.sp-before});
   }
-  xianlingLoopLostHp(state, unit, lost);
-  if (unit.hp <= 0) {
-    defeatUnit(state, unit);
-    return;
-  }
-  triggerWeaponCounter(state, unit, attacker);
-  // 受击回复：仅受击回复型驻场技能的技力 +1。
-  if (unit.spMax > 0 && unit.skill?.kind === 'resident'
-      && (unit.skill.spMode === 'hit' || unit.skill.spMode === 'both')) {
-    const before = unit.sp || 0;
-    unit.sp = Math.min(unit.spMax, before + 1);
-    if (unit.sp > before) emit(state, {type: 'sp', target: {unit: unit.uid}, amount: unit.sp - before});
-  }
-  runTalentTriggers(state, unit, 'hit', {damage: remaining, attacker});
+  runTalentTriggers(state,unit,'hit',{damage:remaining,attacker});
 }
 
-function healUnit(state, unit, amount) {
-  if (!unit || unit.hp <= 0 || amount <= 0) return;
-  const before = unit.hp;
-  unit.hp = Math.min(unit.maxHp, unit.hp + amount);
-  const healed = unit.hp - before;
-  if (healed > 0) {
-    log(state, `${unit.name} 回复 ${healed} 点。`);
-    emit(state, {type: 'heal', target: {unit: unit.uid}, amount: healed});
+function healUnit(state, unit, amount, ctx = {}) {
+  if (!unit || unit.hp <= 0 || amount <= 0) return 0;
+  const targetWasLow=unit.hp<unit.maxHp*.5;
+  amount=Math.max(0,Math.round(amount*CHARACTER_RULES.healingMultiplier(state,unit,ctx)));
+  const before=unit.hp;unit.hp=Math.min(unit.maxHp,unit.hp+amount);const healed=unit.hp-before;
+  if(healed>0){
+    log(state,`${unit.name} 回复 ${healed} 点。`);
+    emit(state,{type:'heal',target:{unit:unit.uid},amount:healed});
+    CHARACTER_RULES.afterHeal(state,unit,healed,{...ctx,targetWasLow});
   }
+  return healed;
 }
 
-function damageProtection(state, amount) {
+function damageProtection(state, amount, attacker = null) {
   if (amount <= 0 || state.protection.hp <= 0) return;
-  state.protection.hp = Math.max(0, state.protection.hp - amount);
-  log(state, `保护目标受到 ${amount} 点伤害。`);
-  emit(state, {type: 'hit', target: {protection: true}, amount});
+  state.protection.hp=Math.max(0,state.protection.hp-amount);
+  log(state,`保护目标受到 ${amount} 点伤害。`);
+  emit(state,{type:'hit',target:{protection:true},amount});
+  CHARACTER_RULES.protectionHit(state,attacker);
+}
+function applyEnemyHit(state,target,enemy,raw,damageType='物理') {
+  const routed=CHARACTER_RULES.redirectEnemyTarget(state,target);
+  try {
+    if(routed.target.protection)damageProtection(state,raw,enemy);
+    else if(routed.target.unit?.hp>0 && !isStandbyCard(routed.target.unit))
+      damageUnit(state,routed.target.unit,incomingDamage(routed.target.unit,raw,damageType),enemy,damageType);
+  } finally {routed.cleanup();}
+  checkEnd(state);
 }
 
 function healProtection(state, amount) {
@@ -928,7 +940,7 @@ function chooseEnemySkill(enemy) {
 }
 
 function randomUnitExcluding(state, excludeUid) {
-  const pool = battleUnits(state).filter(unit => unit.hp > 0 && unit.uid !== excludeUid);
+  const pool = targetableUnits(state).filter(unit => unit.hp > 0 && unit.uid !== excludeUid);
   return pool.length ? pick(pool, state.rng) : null;
 }
 
@@ -971,21 +983,21 @@ function enemyExecuteAttack(state, enemy, attack) {
 
   if (style === 'aoe') {
     log(state, `${enemy.name} 发动群体攻击。`);
-    const targets = battleUnits(state).map(unit => ({unit}));
+    const targets = targetableUnits(state).map(unit => ({unit}));
     emit(state, {type: 'enemyAttack', enemy: enemy.uid, style: 'aoe', targets: [...targets.map(targetKey), {protection: true}]});
-    for (const unit of [...battleUnits(state)]) {
-      if (unit.hp > 0) damageUnit(state, unit, incomingDamage(unit, raw, damageType), enemy, damageType);
+    for (const unit of [...targetableUnits(state)]) {
+      if (unit.hp > 0) applyEnemyHit(state, {unit}, enemy, raw, damageType);
       if (state.phase !== 'enemy') return;
     }
-    damageProtection(state, Math.round(baseAtk * (attack.protectionMult ?? .5)));
+    applyEnemyHit(state, {protection:true}, enemy, Math.round(baseAtk * (attack.protectionMult ?? .5)), damageType);
     return;
   }
   if (style === 'aoeUnits') {
     log(state, `${enemy.name} 发动群体攻击（角色）。`);
-    emit(state, {type: 'enemyAttack', enemy: enemy.uid, style: 'aoeUnits', targets: battleUnits(state).map(unit => targetKey({unit}))});
-    for (const unit of [...battleUnits(state)]) {
+    emit(state, {type: 'enemyAttack', enemy: enemy.uid, style: 'aoeUnits', targets: targetableUnits(state).map(unit => targetKey({unit}))});
+    for (const unit of [...targetableUnits(state)]) {
       if (unit.hp <= 0) continue;
-      damageUnit(state, unit, incomingDamage(unit, raw, damageType), enemy, damageType);
+      applyEnemyHit(state, {unit}, enemy, raw, damageType);
       if (state.phase !== 'enemy') return;
     }
     return;
@@ -993,24 +1005,24 @@ function enemyExecuteAttack(state, enemy, attack) {
   if (style === 'splash' || (style === 'single' && attack.target === 'protection')) {
     log(state, `${enemy.name} 发动溅射攻击，命中保护目标。`);
     emit(state, {type: 'enemyAttack', enemy: enemy.uid, style: 'splash', targets: [{protection: true}]});
-    damageProtection(state, raw);
+    applyEnemyHit(state, {protection:true}, enemy, raw, damageType);
     return;
   }
   if (style === 'split') {
     if (state.rng() < (attack.protection ?? .5)) {
       log(state, `${enemy.name} 的第 2 段溅射保护目标。`);
       emit(state, {type: 'enemyAttack', enemy: enemy.uid, style: 'splash', targets: [{protection: true}]});
-      damageProtection(state, raw);
+      applyEnemyHit(state, {protection:true}, enemy, raw, damageType);
     } else {
       const excluded = tauntTarget(state)?.unit?.uid;
       const unit = randomUnitExcluding(state, excluded);
       if (!unit) {
-        damageProtection(state, raw);
+        applyEnemyHit(state, {protection:true}, enemy, raw, damageType);
         emit(state, {type: 'enemyAttack', enemy: enemy.uid, style: 'splash', targets: [{protection: true}]});
       } else {
         log(state, `${enemy.name} 的第 2 段随机命中 ${unit.name}。`);
         emit(state, {type: 'enemyAttack', enemy: enemy.uid, style: 'random', targets: [{unit: unit.uid}]});
-        damageUnit(state, unit, incomingDamage(unit, raw, damageType), enemy, damageType);
+        applyEnemyHit(state, {unit}, enemy, raw, damageType);
       }
     }
     return;
@@ -1019,13 +1031,13 @@ function enemyExecuteAttack(state, enemy, attack) {
     const excluded = tauntTarget(state)?.unit?.uid;
     let unit = randomUnitExcluding(state, excluded);
     if (!unit) {
-      const pool = battleUnits(state).filter(item => item.hp > 0);
+      const pool = targetableUnits(state).filter(item => item.hp > 0);
       unit = pool.length ? pick(pool, state.rng) : null;
     }
     if (!unit) return;
     log(state, `${enemy.name} 的随机段命中 ${unit.name}。`);
     emit(state, {type: 'enemyAttack', enemy: enemy.uid, style: 'random', targets: [{unit: unit.uid}]});
-    damageUnit(state, unit, incomingDamage(unit, raw, damageType), enemy, damageType);
+    applyEnemyHit(state, {unit}, enemy, raw, damageType);
     return;
   }
   // 默认：单体遵守嘲讽。
@@ -1033,8 +1045,8 @@ function enemyExecuteAttack(state, enemy, attack) {
   if (!target) return;
   log(state, `${enemy.name} 发动单体攻击。`);
   emit(state, {type: 'enemyAttack', enemy: enemy.uid, style: 'single', targets: [targetKey(target)]});
-  if (target.protection) damageProtection(state, raw);
-  else damageUnit(state, target.unit, incomingDamage(target.unit, raw, damageType), enemy, damageType);
+  if (target.protection) applyEnemyHit(state, {protection:true}, enemy, raw, damageType);
+  else applyEnemyHit(state, target, enemy, raw, damageType);
 }
 
 function enemyAct(state, enemy) {
@@ -1065,7 +1077,7 @@ function enemyAct(state, enemy) {
   const debuffTarget = skill?.debuffs?.length ? tauntTarget(state) : null;
   const attacks = skill?.attacks?.length ? skill.attacks : enemy.attacks;
   for (const attack of attacks) {
-    if (state.phase !== 'enemy') break;
+    if (state.phase !== 'enemy' || enemy.hp <= 0) break;
     enemyExecuteAttack(state, enemy, attack);
     if (state.phase === 'won' || state.phase === 'lost') break;
   }
@@ -1082,7 +1094,7 @@ export function createBattle(deck, {enemies = ENEMIES, protectionHp = 6000, star
   const cards = deck.map((profile, index) => {
     const skill = profile.skill || profile.skills?.[0] || null;
     const resident = skill?.kind === 'resident' || profile.basic === true;
-    const spMax = profile.basic ? 0 : (resident ? Math.max(1, skill.spCost ?? profile.spMax ?? 4) : 0);
+    const spMax = profile.basic || skill?.passive?.autoActivate ? 0 : (resident ? Math.max(1, skill.spCost ?? profile.spMax ?? 4) : 0);
     return {
       ...profile,
       uid: `card-${index}`,
@@ -1122,6 +1134,7 @@ export function createBattle(deck, {enemies = ENEMIES, protectionHp = 6000, star
     hand: cards.slice(0, HAND_LIMIT),
     rest: cards.slice(HAND_LIMIT),
     battle: Array.from({length: BATTLE_SLOTS}, () => null),
+    standby: [],
     protection: {hp: protectionHp, maxHp: protectionHp},
     enemies: enemies.map(normalizeEnemy),
     enemySeq: enemies.length,
@@ -1150,8 +1163,7 @@ export function createBattle(deck, {enemies = ENEMIES, protectionHp = 6000, star
 
 function bounceCard(state, card) {
   if (card.skillActive) endActiveSkill(state, card, {silent: true});
-  const slot = state.battle.indexOf(card);
-  if (slot >= 0) state.battle[slot] = null;
+  removeDeployment(state, card);
   const restIndex = state.rest.indexOf(card);
   if (restIndex >= 0) state.rest.splice(restIndex, 1);
   if (!state.hand.includes(card)) state.hand.push(card);
@@ -1249,13 +1261,19 @@ function endActiveSkill(state, card, {manual = false, silent = false} = {}) {
   const active = card.skillActive;
   removeStatusesBySource(card, 'active:' + (active.script || ''));
   if (active.script === 'xianlingLoop') {
-    card.maxHp = card.baseMaxHp || card.maxHp;
-    card.hp = Math.min(card.hp, card.maxHp);
+    CHARACTER_RULES.setMaxHpModifier(card, 'xianling-loop', null);
     if (state.handLimit === 10) state.handLimit = HAND_LIMIT;
     card.hpLossTracked = 0;
     card.hpLossMax = 0;
   }
   card.skillActive = null;
+  CHARACTER_RULES.skillEnd(state, card, active);
+  if(card.skill?.passive?.cooldownAfterEnd){
+    card.skillCd=card.skill.cooldown||0;card.skillCds??={};card.skillCds[card.carried??0]=card.skillCd;
+  }
+  if(card.hp>0 && card.skill?.passive?.standbyWhenIdle && state.battle.includes(card)){
+    removeDeployment(state,card);state.standby.push(card);
+  }
   if (!silent) {
     log(state, `${card.name} 的「${active.name}」${manual ? '手动关闭' : '结束'}。`);
     emit(state, {type: 'skillEnd', unit: card.uid, name: active.name, manual});
@@ -1294,20 +1312,21 @@ export function playCard(state, uid, slot = 0, options = {}) {
   refreshAuras(state);
   if (state.phase !== 'player') return {ok: false, error: '当前不是你的行动阶段'};
   const special = !!options.special;
-  if (!special && (state.actions.play || 0) <= 0) return {ok: false, error: '本回合的出牌机会已经用完'};
   const index = state.hand.findIndex(card => card.uid === uid);
   if (index < 0) return {ok: false, error: '这张牌不在手牌区'};
   const card = state.hand[index];
+  if (!special && consumesPlayAction(card) && (state.actions.play || 0) <= 0) return {ok:false,error:'本回合的出牌机会已经用完'};
+  const standby = isStandbyCard(card);
   const price = playCost(card);
   if (state.cost < price) return {ok: false, error: '费用不足'};
   const skill = card.skill || null;
   const resident = skill?.kind === 'resident' || card.basic === true;
   if (special) {
     if (!(state.specialDeploys || []).includes(uid)) return {ok: false, error: '当前没有可用的特殊部署'};
-    if (resident && (slot < 0 || slot >= BATTLE_SLOTS || state.battle[slot])) {
+    if (resident && !standby && (slot < 0 || slot >= BATTLE_SLOTS || state.battle[slot])) {
       return {ok: false, error: '没有可用的部署位置'};
     }
-  } else if (resident) {
+  } else if (resident && !standby) {
     if (slot < 0 || slot >= BATTLE_SLOTS) return {ok: false, error: '部署位置无效'};
     if (state.battle[slot]) return {ok: false, error: '该位置已经被占用'};
   }
@@ -1315,20 +1334,21 @@ export function playCard(state, uid, slot = 0, options = {}) {
   // 「部署时不消耗费用」在支付时消耗。
   if (hasFreeDeploy(card)) card.deployEffects = (card.deployEffects || []).filter(effect => effect.kind !== 'freeDeploy');
   if (special) state.specialDeploys = state.specialDeploys.filter(item => item !== uid);
-  else state.actions.play = (state.actions.play || 0) - 1;
+  else if (consumesPlayAction(card)) state.actions.play = (state.actions.play || 0) - 1;
   state.hand.splice(index, 1);
-  emit(state, {type: 'play', card: card.uid, name: card.name, slot: resident ? slot : -1, kind: resident ? 'resident' : 'instant', special});
+  emit(state, {type: 'play', card: card.uid, name: card.name, slot: resident && !standby ? slot : -1, kind: resident ? 'resident' : 'instant', special});
   const ctx = {specialDeploy: special};
   if (resident) {
     card.hp = card.maxHp;
-    card.spMax = card.basic ? 0 : Math.max(1, skill?.spCost ?? card.baseSpMax ?? 4);
+    card.spMax = card.basic || skill?.passive?.autoActivate ? 0 : Math.max(1, skill?.spCost ?? card.baseSpMax ?? 4);
     card.sp = card.basic ? 0 : Math.min(card.spMax, skill?.initialSp ?? 0);
     card.attackCharge = 0;
-    state.battle[slot] = card;
+    if(standby)state.standby.push(card);else state.battle[slot] = card;
     log(state, `${card.name} 部署到第 ${slot + 1} 格${card.basic ? '（基础单位）' : `（驻场技能，技力 ${card.sp}/${card.spMax}）`}。`);
     if (card.hp > 0) runTalentTriggers(state, card, 'play', ctx);
     applyDeployEffects(state, card);
     if (card.hp <= 0) defeatUnit(state, card);
+    else if (skill?.passive?.autoActivate && battleUnits(state).includes(card)) activateSkill(state,card.uid,{automatic:true});
   } else {
     log(state, `${card.name} 打出（瞬发技能），结算后进入后备区域。`);
     card.hp = card.maxHp;
@@ -1372,6 +1392,7 @@ export function swapCard(state, uid) {
   state.actions.swap = (state.actions.swap || 0) - 1;
   log(state, `弃置 ${card.name}，从休整区换入 ${incoming.name}。`);
   runTalentTriggers(state, card, 'swapOut', {});
+  CHARACTER_RULES.handOperation(state,'swap',card);
   refreshAuras(state);
   return {ok: true};
 }
@@ -1387,6 +1408,7 @@ export function discardCards(state, uids = []) {
     state.rest.push(card);
     log(state, `弃置 ${card.name} 进入休整区。`);
     runTalentTriggers(state, card, 'discard', {});
+    CHARACTER_RULES.handOperation(state,'discard',card);
   }
   refreshAuras(state);
   return {ok: true};
@@ -1413,15 +1435,23 @@ export function setCarriedSkill(state, uid, index, {force = false} = {}) {
   card.carried = index;
   card.skillCd = card.skillCds[index] || 0;
   if (skill.kind === 'resident') {
-    card.spMax = Math.max(1, skill.spCost ?? card.baseSpMax ?? 4);
+    card.spMax = skill.passive?.autoActivate ? 0 : Math.max(1, skill.spCost ?? card.baseSpMax ?? 4);
     card.sp = Math.min(card.spMax, skill.initialSp ?? 0);
   } else {
     card.spMax = 0;
     card.sp = 0;
   }
+  if ((state.standby || []).includes(card) && !isStandbyCard(card)) {
+    removeDeployment(state,card);state.hand.push(card);
+    emit(state,{type:'bounce',unit:card.uid,name:card.name});
+  } else if (state.battle.includes(card) && isStandbyCard(card)) {
+    removeDeployment(state,card);state.standby.push(card);
+  }
   log(state, `${card.name} 改携技能：${skill.name}。`);
   emit(state, {type: 'carry', unit: card.uid, name: skill.name});
   refreshAuras(state);
+  if (battleUnits(state).includes(card) && skill.passive?.autoActivate && !card.skillActive && !(card.skillCd > 0))
+    activateSkill(state,card.uid,{automatic:true});
   return {ok: true};
 }
 
@@ -1430,6 +1460,8 @@ export function skillReady(state, card) {
   if (!card?.skill) return {ready: false, reasons: ['没有技能']};
   if (card.skillActive) return {ready: false, reasons: [`技能持续中（还需 ${card.skillActive.turns} 回合）`]};
   if (card.skill.kind !== 'resident') return {ready: false, reasons: ['瞬发技能在出牌时自动发动']};
+  if (card.skill.passive?.autoActivate) return {ready:false,reasons:['被动技能自动发动']};
+  if ((state.standby||[]).includes(card) && !state.battle.some(unit=>!unit)) reasons.push('部署位不足，无法开启技能');
   const found = findCard(state, card.uid);
   if (found.zone !== 'battle') reasons.push('驻场技能需要先部署');
   if ((card.skillCd || 0) > 0) reasons.push(`技能冷却中（还需 ${card.skillCd} 回合）`);
@@ -1438,7 +1470,7 @@ export function skillReady(state, card) {
 }
 
 // 驻场技能：部署后由玩家在技能回转完成时手动开启；不消耗出牌机会。
-export function activateSkill(state, uid) {
+export function activateSkill(state, uid, options = {}) {
   refreshAuras(state);
   if (state.phase !== 'player') return {ok: false, error: '当前不是你的行动阶段'};
   const found = findCard(state, uid);
@@ -1450,12 +1482,17 @@ export function activateSkill(state, uid) {
   }
   if (card.skillActive) return {ok: false, error: `技能持续中（还需 ${card.skillActive.turns} 回合）`};
   if (zone !== 'battle') return {ok: false, error: '驻场技能需要先部署'};
+  if (skill.passive?.autoActivate && !options.automatic) return {ok:false,error:'被动技能自动发动'};
+  if ((state.standby||[]).includes(card) && !state.battle.some(unit=>!unit)) return {ok:false,error:'部署位不足，无法开启技能'};
   if ((card.skillCd || 0) > 0) return {ok: false, error: `技能冷却中（还需 ${card.skillCd} 回合）`};
   if ((card.spMax || 0) > 0 && (card.sp || 0) < card.spMax) {
     return {ok: false, error: `技力不足（${card.sp || 0}/${card.spMax}）`};
   }
+  if((state.standby||[]).includes(card)){
+    const slot=state.battle.findIndex(unit=>!unit);removeDeployment(state,card);state.battle[slot]=card;
+  }
   card.sp = 0;
-  card.skillCd = skill.cooldown || 0;
+  card.skillCd = skill.passive?.cooldownAfterEnd ? 0 : skill.cooldown || 0;
   card.skillCds = card.skillCds || {};
   card.skillCds[card.carried ?? 0] = card.skillCd;
   if (skill.sustained) {
@@ -1476,6 +1513,7 @@ export function activateSkill(state, uid) {
 
 // 连携条件（battle-data.js 中以 requires 引用，界面据此高亮）。
 export const CHAIN_CONDITIONS = {
+  allyBelowHalf: state => battleUnits(state).some(unit=>unit.hp>0 && unit.hp<unit.maxHp*.5),
   hasAlly: state => battleUnits(state).length >= 2,
   allyHurt: state => state.protection.hp < state.protection.maxHp
     || battleUnits(state).some(unit => unit.hp < unit.maxHp),
@@ -1545,7 +1583,7 @@ export function chainCandidates(state) {
     if (card.skill?.kind !== 'instant') continue;
     if (chainReady(state, card).ready) hand.push(card);
   }
-  for (const card of state.battle) {
+  for (const card of battleUnits(state)) {
     if (!card || card.skill?.kind !== 'resident') continue;
     if (chainReady(state, card).ready) field.push(card);
   }
@@ -1678,6 +1716,7 @@ function beginTurn(state) {
     if (unit.sp > before) emit(state, {type: 'sp', target: {unit: unit.uid}, amount: unit.sp - before});
   }
   for (const unit of battleUnits(state)) runTalentTriggers(state, unit, 'turnStart', {});
+  CHARACTER_RULES.turnStart(state);
   refreshAuras(state);
   checkEnd(state);
 }
@@ -1703,10 +1742,11 @@ function xiaogaogaoNetworkAttack(state, unit) {
 // 每名已部署的驻场角色每回合可普攻 1 次；迟滞会降低其攻击速度（用充能体现）。
 function playerBasicAttacks(state) {
   for (const unit of [...battleUnits(state)]) {
-    if (unit.hp <= 0 || !isResidentCard(unit)) continue;
+    if (unit.hp <= 0 || !isResidentCard(unit) || isStandbyCard(unit)) continue;
     unit.attackCharge = (unit.attackCharge || 0) + effectiveSpeed(unit);
     if (unit.attackCharge < 1) continue;
     unit.attackCharge -= 1;
+    if (CHARACTER_RULES.basicAttack(state, unit)) {checkEnd(state);if(state.phase==='won')break;continue;}
     if (unit.skillActive?.script === 'xiaogaogaoNetwork') {
       log(state, `${unit.name} 同时攻击 2 个目标。`);
       xiaogaogaoNetworkAttack(state, unit);
@@ -1758,8 +1798,7 @@ export function retreatCard(state, uid) {
   if (found.zone !== 'battle') return {ok: false, error: '只有已部署的角色可以撤退'};
   const card = found.card;
   if (card.skillActive) endActiveSkill(state, card, {silent: true});
-  const slot = state.battle.indexOf(card);
-  state.battle[slot] = null;
+  const slot = removeDeployment(state, card);
   card.hp = Math.max(1, card.hp);
   card.sp = 0;
   card.attackCharge = 0;
@@ -1808,11 +1847,10 @@ export function debugRecallRest(state, uid) {
 }
 
 export function debugRecallField(state, uid) {
-  const card = state.battle.find(item => item?.uid === uid);
+  const card = battleUnits(state).find(item => item?.uid === uid);
   if (!card) return {ok: false, error: '该角色不在场上'};
   if (card.skillActive) endActiveSkill(state, card, {silent: true});
-  const slot = state.battle.indexOf(card);
-  state.battle[slot] = null;
+  const slot = removeDeployment(state, card);
   card.hp = card.maxHp;
   card.sp = 0;
   card.attackCharge = 0;
@@ -1840,6 +1878,8 @@ export function finishOverflow(state, uids = []) {
     card.cd = Math.ceil(Math.max(0, card.cooldown || 0) * 1.5);
     state.rest.push(card);
     log(state, `超限弃置 ${card.name}，冷却 ${card.cd} 回合。`);
+    runTalentTriggers(state,card,'discard',{overflow:true});
+    CHARACTER_RULES.handOperation(state,'discard',card);
   }
   state.overflow = false;
   refreshAuras(state);
@@ -1977,11 +2017,7 @@ function xianlingEnumeration(state, card) {
   emit(state, {type: 'buff', target: {unit: card.uid}, name: '枚举法·双闪避'});
 }
 function xianlingLoop(state, card) {
-  card.baseMaxHp = card.baseMaxHp || card.maxHp;
-  const oldMax = card.maxHp;
-  const nextMax = Math.round(card.baseMaxHp * 3.5);
-  card.maxHp = nextMax;
-  if (nextMax > oldMax) card.hp = Math.min(nextMax, card.hp + (nextMax - oldMax));
+  CHARACTER_RULES.setMaxHpModifier(card, 'xianling-loop', {pct:2.5});
   const source = activeSkillSource(card);
   addStatStatus(card, {
     key: 'xianling-loop-def', name: '循环遍历·防御 +100%', stat: 'def', mode: 'pct',
@@ -2064,7 +2100,10 @@ function xiaogaogaoChain(state, card) {
   log(state, `${card.name} 的「服务器宣传」获得 ${gain} 点费用。`);
 }
 
+const CHARACTER_RULES = createCharacterRules({allCards,battleUnits,aliveEnemies,effectiveAtk,effectiveDef,entityStatuses,
+  addStatStatus,removeStatusesBySource,addCost,damageEnemy,damageUnit,healUnit,activateSkill,runTalentTriggers,emit,log});
 const MANDY_SCRIPTS = {
+  ...CHARACTER_RULES.scripts,
   mandyEmergency,
   mandyParallel,
   mandyVoice,

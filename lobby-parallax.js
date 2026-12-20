@@ -12,6 +12,7 @@ export function installLobbyParallax(menu) {
   const detailTravel = mobile ? 1.5 : 1;
   const portrait = menu.querySelector('.lobby-stage');
   const tiles = [...menu.querySelectorAll('.lobby-tile')];
+  let playerIdentity = null;
   const poles=menu.querySelector('[data-street-poles]');
   let renderRoad=null;
   let targetX = 0, targetY = 0, x = 0, y = 0, frame = 0, lastTime = 0;
@@ -33,6 +34,8 @@ export function installLobbyParallax(menu) {
     // Keep menu motion restrained, and independent of button hover transforms.
     const compact = mobile ? detailTravel : menu.clientHeight < 550 ? .65 : 1;
     if (portrait) portrait.style.translate = `${-x * 18 * compact}px ${-y * 12 * compact}px`;
+    if (!playerIdentity?.isConnected) playerIdentity = menu.querySelector('.lobby-player-identity');
+    if (playerIdentity) playerIdentity.style.translate = `${-x * 6 * compact}px ${-y * 4 * compact}px`;
     tiles.forEach((tile,index)=>{
       const depth = index === 0 ? 1 : .8 + (index % 2) * .1;
       tile.style.translate = `${-x * 12 * depth * compact}px ${-y * 9 * depth * compact}px`;

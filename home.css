@@ -58,8 +58,15 @@ html[data-screen=menu] #opening{display:none}
   background:linear-gradient(90deg,#060e13b8, #08151a85 25%,#0b1c2040 48%,transparent 72%),
     linear-gradient(0deg,#102d265c,transparent 28%,transparent 80%,#43645a08);
 }
-.opening-rain,.opening-rain-drops,.opening-rain-impacts{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.opening-rain-drop::before,.opening-rain-strike::before{
+.opening-rain,.opening-rain-drops,.opening-rain-impacts,.opening-rain-atmosphere{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.opening-rain-clip-defs{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
+.opening-rain-air-drop{
+  position:absolute;left:var(--air-rain-x);top:-60px;
+  width:var(--air-rain-width);height:var(--air-rain-length);opacity:var(--air-rain-opacity);
+  animation:opening-air-rain-fall var(--air-rain-duration) var(--air-rain-delay) linear infinite;
+  animation-play-state:var(--opening-play-state);
+}
+.opening-rain-drop::before,.opening-rain-strike::before,.opening-rain-air-drop::before{
   content:'';position:absolute;inset:0;
   background:linear-gradient(180deg,transparent,#dce7e4b3 75%,#f0f4e6);
   transform:rotate(10deg);transform-origin:top center;border-radius:50%;
@@ -150,6 +157,10 @@ html[data-screen=menu] #opening{display:none}
   0%,100%{transform:translate3d(-7%,2%,0)}
   50%{transform:translate3d(7%,-2%,0)}
 }
+@keyframes opening-air-rain-fall{
+  from{transform:translate3d(0,-80px,0)}
+  to{transform:translate3d(var(--air-rain-wind),var(--air-rain-fall),0)}
+}
 @keyframes opening-impact-fall{
   0%{transform:translate3d(var(--impact-wind),calc(-1 * var(--impact-fall)),0);opacity:0}
   4%,71.9%{opacity:.68}
@@ -203,5 +214,6 @@ html[data-screen=menu] #opening{display:none}
 html[data-reduced-motion="true"] .opening-street-camera,html[data-reduced-motion="true"] .opening-mist,html[data-reduced-motion="true"] .opening-light,html[data-reduced-motion="true"] .opening-start-label,html[data-reduced-motion="true"] .opening-rain-drop,html[data-reduced-motion="true"] .opening-rain-ripple,html[data-reduced-motion="true"] .opening-rain-strike,html[data-reduced-motion="true"] .opening-rain-spray,html[data-reduced-motion="true"] .opening-rain-impact::before{animation:none;will-change:auto}
 html[data-reduced-motion="true"] .opening-street-parallax{transform:none;will-change:auto}
 html[data-reduced-motion="true"] .opening-mist{translate:none}
-html[data-reduced-motion="true"] .opening-rain,html[data-reduced-motion="true"] .opening-rain-impacts{display:none}
+html[data-reduced-motion="true"] .opening-rain,html[data-reduced-motion="true"] .opening-rain-impacts,html[data-reduced-motion="true"] .opening-rain-atmosphere{display:none}
+html[data-reduced-motion="true"] .opening-rain-air-drop{animation:none}
 html[data-reduced-motion="true"] #start::before,html[data-reduced-motion="true"] #start::after{transition:none}

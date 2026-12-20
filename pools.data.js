@@ -8,13 +8,13 @@ export const DEFAULT_OPERATOR = '雷奇&雷迪';
 
 export const rosterData = [
   // ===== 六星（5）=====
-  { name: '复律', englishName: 'Second Composition', stars: 6, portrait: 'assets/characters/second-compose.webp', avatar: 'assets/avatars/second-compose.webp', awakenedPortrait: 'assets/characters/second-compose_awakened.webp', role: '复调 / 作曲家', quote: 'G Bb C G —— 让世界跟着这一拍重新编译。' },
-  { name: '烬桢', englishName: 'Ember Matriarch', stars: 6, portrait: 'assets/characters/fireshadow.webp', avatar: 'assets/avatars/fireshadow.webp', awakenedPortrait: 'assets/characters/fireshadow_awakened.webp', role: '余烬 / 近卫', quote: '火光散尽之前，我仍在这里。' },
+  { name: '复律', englishName: 'Second Composition', stars: 6, portrait: 'assets/characters/second-compose.webp', avatar: 'assets/avatars/second-compose.webp', awakenedPortrait: 'assets/characters/second-compose_awakened.webp', role: '复调 / 铁卫', quote: 'G Bb C G —— 让世界跟着这一拍重新编译。' },
+  { name: '烬桢', englishName: 'Ember Matriarch', stars: 6, portrait: 'assets/characters/fireshadow.webp', avatar: 'assets/avatars/fireshadow.webp', awakenedPortrait: 'assets/characters/fireshadow_awakened.webp', role: '余烬 / 护佑者', quote: '火光散尽之前，我仍在这里。' },
   { name: '闲凌', englishName: 'Xianling', stars: 6, theme: 'programming', portrait: 'assets/characters/yuan-minglong.webp', avatar: 'assets/avatars/yuan-minglong.webp', awakenedPortrait: 'assets/characters/yuan-minglong_awakened.webp', role: '调度 / 星校教师', quote: '在编译之前，世界只是一段无人命名的源码。' },
   { name: '蔓迪', englishName: 'Mandi', stars: 6, portrait: 'assets/characters/xu-xinyuan.webp', avatar: 'assets/avatars/xu-xinyuan.webp', awakenedPortrait: 'assets/characters/xu-xinyuan_awakened.webp', role: '乐理 / 指挥员', quote: '乐理不是束缚，是让世界与你共振的语法。' },
   { name: '云蛛', englishName: 'Cloud Spider', stars: 6, portrait: 'assets/characters/yunzhu.webp', avatar: 'assets/avatars/yunzhu.webp', awakenedPortrait: 'assets/characters/yunzhu_awakened.webp', role: '织网 / 狙击', quote: '网线尽头，我替你扣下这一发。' },
 
-  // ===== 五星（11）=====
+  // ===== 五星（12）=====
   { name: '小高高', englishName: 'Xiaogaogao', stars: 5, portrait: 'assets/characters/xiaogaogao.webp', avatar: 'assets/avatars/character.webp', awakenedPortrait: 'assets/characters/xiaogaogao_awakened.webp', role: '游戏 / 冲锋手', quote: '再来一局，这次一定能通关。' },
   { name: '雷奇&雷迪', englishName: 'Leiqi & Leidi', stars: 5, portrait: 'assets/characters/leiqileidi.webp', avatar: 'assets/avatars/leiqileidi.webp', awakenedPortrait: 'assets/characters/leiqileidi_awakened.webp', role: '双子 / 近卫', quote: '两道影子并肩时，荒野也会让路。' },
   { name: '许馨元的琴房志异', englishName: 'Xu Xinyuan’s Piano Room Tales', stars: 5, role: '异闻 / 辅助' },
@@ -63,6 +63,9 @@ export const rosterData = [
   { name: '许馨元的铅笔头', englishName: 'Xu Xinyuan’s Pencil Stub', stars: 3, role: '铅笔 / 术师' },
   { name: '许馨元的五线谱', englishName: 'Xu Xinyuan’s Staff Paper', stars: 3, role: '谱纸 / 辅助' },
 
+  // 新增五星单独追加，保留旧档案的职业分支与产量索引。
+  { name: '超人族', englishName: 'Superian', stars: 5, productionBase: 500, portrait: 'assets/characters/chaorenzu.webp', avatar: 'assets/avatars/chaorenzu.webp', awakenedPortrait: 'assets/characters/chaorenzu_awakened.webp', role: '手牌 / 策士', quote: '你看到的那一面，只是我选择留下的窗口。' },
+
   // ===== 四星基础模板（每个职业/分支一名；无技能、无天赋）=====
   { name: '执旗手', stars: 4, template: true, cls: '先锋', branch: '执旗手', portrait: 'character.webp', avatar: 'assets/avatars/character.webp', role: '基础模板' },
   { name: '策士', stars: 4, template: true, cls: '先锋', branch: '策士', portrait: 'character.webp', avatar: 'assets/avatars/character.webp', role: '基础模板' },
@@ -105,6 +108,7 @@ export const poolData = [
     '蔓迪',
     '云蛛',
     '小高高',
+    '超人族',
     '许馨元的琴房志异',
     '芯片微光',
     '棍木·终场安可',

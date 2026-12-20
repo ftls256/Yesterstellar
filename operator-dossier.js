@@ -11,7 +11,9 @@ export function skillDescription(skill) {
   if (!skill) return '';
   const meta = [skill.kind === 'resident' ? '驻场技能' : '瞬发技能'];
   if (skill.spCost) meta.push(`技力 ${skill.initialSp || 0} / ${skill.spCost}`);
-  if (skill.spMode) meta.push(skill.spMode === 'hit' ? '受击回复' : '自动回复');
+  if (skill.spMode) meta.push(skill.spMode === 'passive' ? '被动 · 自动开启' : skill.spMode === 'hit' ? '受击回复' : '自动回复');
+  if (skill.duration) meta.push(`持续 ${skill.duration} 回合`);
+  if (skill.cooldown) meta.push(`冷却 ${skill.cooldown} 回合`);
   return `<article class="dossier-skill"><h4>${escapeHtml(skill.name)}</h4><small>${escapeHtml(meta.join(' · '))}</small><p>${escapeHtml(skill.text || '暂无技能介绍')}</p></article>`;
 }
 

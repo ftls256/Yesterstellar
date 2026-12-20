@@ -430,17 +430,19 @@ html[data-reduced-motion="true"] .tilt-permission-prompt{animation:none}
   color:#bed2b4;font-size:10px;font-weight:400;line-height:1.2;white-space:nowrap;
   font-variant-numeric:tabular-nums;
 }
-.lobby-player-identity .player-level{color:#dbf49c}
+.lobby-player-identity .player-level{color:#dbf49c;font-size:1.15em;font-weight:700}
 .lobby-player-identity .player-experience-bar{
-  position:absolute;left:0;top:calc(100% + 5px);
+  position:absolute;left:0;top:calc(100% + 1px);
   display:block;width:calc(100% - var(--profile-avatar-size) / 2 - 8px);height:4px;
   padding:0;border:0;border-radius:999px;overflow:hidden;appearance:none;
-  background:#0d221bdd;color:#dbf49c;accent-color:#dbf49c;
+  background:linear-gradient(90deg,#b2d890 0 4px,#0d221bdd 4px 100%);color:#dbf49c;accent-color:#dbf49c;
   box-shadow:0 1px 3px #041b13aa,0 0 0 1px #8dac7440;
 }
-.player-experience-bar::-webkit-progress-bar{background:#0d221bdd;border-radius:999px}
+.player-experience-bar::-webkit-progress-bar{background:linear-gradient(90deg,#b2d890 0 4px,#0d221bdd 4px 100%);border-radius:999px}
 .player-experience-bar::-webkit-progress-value{background:linear-gradient(90deg,#87bd86,#dbf49c);border-radius:999px}
 .player-experience-bar::-moz-progress-bar{background:linear-gradient(90deg,#87bd86,#dbf49c);border-radius:999px}
+.has-parallax .lobby-player-identity{will-change:translate}
+html[data-reduced-motion="true"] .has-parallax .lobby-player-identity{will-change:auto;translate:0px!important}
 /* Keep the portrait tall: the nameplate must not reserve a full header row. */
 #menu .lobby-layout{max-width:1600px;padding-top:0}
 #menu .lobby-assistant{padding-top:12px}

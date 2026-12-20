@@ -13,20 +13,22 @@ await mkdir('.tmp', {recursive: true});
 
 async function open(options = {}, noWebgl = false) {
   const context = await browser.newContext({viewport: {width: 1440, height: 900}, ...options});
+  const reduced = options.reducedMotion === 'reduce';
   const page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));
   page.on('response', response => {
     if (response.status() >= 400 && /opening|home|index/.test(response.url())) failedAssets.push(response.url());
   });
-  await page.addInitScript(({save, noWebgl}) => {
+  await page.addInitScript(({save, noWebgl, reduced}) => {
     localStorage.setItem('gachamu-v1', JSON.stringify(save));
+    localStorage.setItem('gachamu-reduced-motion', reduced ? '1' : '0');
     if (noWebgl) {
       const getContext = HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext = function(type, ...args) {
         return type === 'webgl' ? null : getContext.call(this, type, ...args);
       };
     }
-  }, {save: state, noWebgl});
+  }, {save: state, noWebgl, reduced});
   await page.goto(origin);
   await page.locator('html.page-ready').waitFor();
   return {context, page};
@@ -90,9 +92,42 @@ async function assertRoadRain(page) {
   assert.ok(result.far < result.near - .025, 'Rain must extend across the actual visible road depth');
   assert.ok(result.error < 1.5, `Rain must track the street projection: ${JSON.stringify(summary)}`);
 }
+async function assertAirRain(page) {
+  const result = await page.evaluate(() => {
+    const air = document.querySelector('.opening-rain-atmosphere');
+    const camera = document.querySelector('.opening-street-camera');
+    const shape = document.querySelector('.opening-air-rain-cutout');
+    const plane = document.querySelector('.opening-rain-impacts');
+    const width = camera.clientWidth, height = camera.clientHeight;
+    const cameraBox = camera.getBoundingClientRect(), airBox = air.getBoundingClientRect();
+    const inside = (x, y) => shape.isPointInFill(new DOMPoint(x, y));
+    const shiftX = parseFloat(plane.style.getPropertyValue('--street-shift-x')) || 0;
+    const shiftY = parseFloat(plane.style.getPropertyValue('--street-shift-y')) || 0;
+    let roadLeaks = 0;
+    for (const impact of plane.children) {
+      if (impact.hidden) continue;
+      const depth = parseFloat(impact.style.getPropertyValue('--impact-depth'));
+      const x = parseFloat(impact.style.left) + shiftX * depth, y = parseFloat(impact.style.top) + shiftY * depth;
+      if (x < 0 || x > width || y < 0 || y > height) continue;
+      if (inside(x, y)) roadLeaks++;
+    }
+    return {count: air.childElementCount,
+      spansCamera: Math.abs(airBox.width - cameraBox.width) < 1 && Math.abs(airBox.height - cameraBox.height) < 1,
+      topLeft: inside(width * .15, height * .15), topRight: inside(width * .85, height * .15),
+      roadLeaks, splashOutsideRoadLayer: air.querySelectorAll('.opening-rain-impact,.opening-rain-ripple,.opening-rain-spray').length,
+      ignoresPointer: getComputedStyle(air).pointerEvents === 'none'};
+  });
+  assert.ok(result.count >= 48, JSON.stringify(result));
+  assert.equal(result.spansCamera, true);
+  assert.equal(result.topLeft, true, JSON.stringify(result));
+  assert.equal(result.topRight, true, JSON.stringify(result));
+  assert.equal(result.roadLeaks, 0, JSON.stringify(result));
+  assert.equal(result.splashOutsideRoadLayer, 0);
+  assert.equal(result.ignoresPointer, true);
+}
 async function assertPaused(page) {
   assert.equal(await page.locator('.opening-street-camera').evaluate(node => getComputedStyle(node).animationPlayState), 'paused');
-  assert.equal(await page.locator('.opening-rain-drop, .opening-rain-ripple, .opening-rain-strike, .opening-rain-spray').evaluateAll(nodes => nodes.every(node =>
+  assert.equal(await page.locator('.opening-rain-air-drop, .opening-rain-drop, .opening-rain-ripple, .opening-rain-strike, .opening-rain-spray').evaluateAll(nodes => nodes.every(node =>
     getComputedStyle(node).animationPlayState === 'paused')), true);
   assert.equal(await page.locator('.opening-rain-impact').evaluateAll(nodes => nodes.every(node =>
     getComputedStyle(node, '::before').animationPlayState === 'paused')), true);
@@ -134,6 +169,11 @@ try {
   await assertRoadRain(page);
   await page.mouse.move(720, 450);
   const rain = page.locator('.opening-rain');
+  await assertAirRain(page);
+  const airDrop = page.locator('.opening-rain-air-drop').first();
+  const airBefore = await airDrop.evaluate(node => getComputedStyle(node).transform);
+  await page.waitForTimeout(120);
+  assert.notEqual(await airDrop.evaluate(node => getComputedStyle(node).transform), airBefore, 'Air rain must fall across the scene');
   assert.ok(await page.locator('.opening-rain-drop').count() >= 58);
   assert.ok(await page.locator('.opening-rain-impact.is-far').count() >= 24);
   assert.ok(await page.locator('.opening-rain-impact.is-mid').count() >= 12);
@@ -194,6 +234,7 @@ try {
   assert.ok(Math.abs(impactPhases.hit.flightBottom) < 1 && Math.abs(impactPhases.hit.tipXError) < 1, 'Droplet tip and splash must meet at the exact same ground point');
   assert.ok(impactPhases.hit.ring > .6 && impactPhases.hit.flash > .6 && impactPhases.hit.spray > .7);
   assert.ok(impactPhases.spread.echo > .1 && impactPhases.spread.sprayTop < -3, 'Impact must send droplets upward and expand a second ring');
+  await page.waitForFunction(() => document.querySelector('#opening').dataset.logoState === 'complete');
   await page.screenshot({path: '.tmp/opening-street-desktop.png'});
 
   await page.evaluate(() => {
@@ -201,6 +242,19 @@ try {
     document.dispatchEvent(new Event('visibilitychange'));
   });
   await playing(page, false); await assertPaused(page);
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.screenshot({path: '.tmp/air-rain-visible.png'});
+  await page.locator('.opening-rain-atmosphere').evaluate(node => {node.style.visibility = 'hidden';});
+  await page.screenshot({path: '.tmp/air-rain-hidden.png'});
+  const projection = await page.evaluate(() => {
+    const camera = document.querySelector('.opening-street-camera'), image = document.querySelector('.opening-street-image');
+    const rect = camera.getBoundingClientRect(), scale = Math.max(camera.clientWidth / image.naturalWidth, camera.clientHeight / image.naturalHeight);
+    const drawWidth = image.naturalWidth * scale, drawHeight = image.naturalHeight * scale;
+    return {left: rect.left, top: rect.top, scaleX: rect.width / camera.clientWidth, scaleY: rect.height / camera.clientHeight,
+      drawWidth, drawHeight, offsetX: (camera.clientWidth - drawWidth) * .5, offsetY: (camera.clientHeight - drawHeight) * .55};
+  });
+  await writeFile('.tmp/air-rain-projection.json', JSON.stringify(projection));
+  await page.locator('.opening-rain-atmosphere').evaluate(node => node.style.removeProperty('visibility'));
   await page.evaluate(() => {delete document.hidden; document.dispatchEvent(new Event('visibilitychange'));});
   await playing(page, true);
   await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
@@ -208,13 +262,14 @@ try {
   await page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
   await playing(page, true);
 
-  await page.emulateMedia({reducedMotion: 'reduce'});
+  await page.evaluate(async () => (await import('./motion-preference.js')).setReducedMotion(true));
   await playing(page, false);
   assert.equal(await camera.evaluate(node => getComputedStyle(node).animationName), 'none');
   assert.equal(await rain.isVisible(), false);
+  assert.equal(await page.locator('.opening-rain-atmosphere').isVisible(), false);
   assert.equal(await page.locator('.opening-rain-impacts').isVisible(), false);
   assert.equal(await page.locator('.opening-street-parallax').evaluate(node => getComputedStyle(node).transform), 'none');
-  await page.emulateMedia({reducedMotion: 'no-preference'});
+  await page.evaluate(async () => (await import('./motion-preference.js')).setReducedMotion(false));
   await playing(page, true);
   for (const [width, height] of [[1920,1080], [1280,720], [1024,600], [768,1024], [390,844], [320,568], [844,390], [667,375], [568,320]]) {
     await page.setViewportSize({width, height});
@@ -228,6 +283,7 @@ try {
     assert.equal(await page.locator('.opening-rain-drops').count(), 1);
     await assertFits(page);
     await assertRoadRain(page);
+    await assertAirRain(page);
   }
   await page.setViewportSize({width: 1440, height: 900});
   await page.locator('#start').focus();
@@ -269,6 +325,7 @@ try {
   await fallback.page.waitForTimeout(180);
   assert.equal(await fallback.page.locator('#opening').evaluate(node => parseFloat(node.style.getPropertyValue('--opening-parallax-x'))), 0);
   await assertRoadRain(fallback.page);
+  await assertAirRain(fallback.page);
   await fallback.context.close();
   const reduced = await open({reducedMotion: 'reduce'});
   await playing(reduced.page, false);
@@ -279,6 +336,7 @@ try {
   await playing(mobile.page, true);
   await assertFits(mobile.page);
   await assertRoadRain(mobile.page);
+  await assertAirRain(mobile.page);
   await mobile.page.locator('#opening').dispatchEvent('pointermove', {pointerType: 'touch', clientX: 760, clientY: 220, pressure: .5});
   await mobile.page.waitForFunction(() => parseFloat(document.querySelector('#opening').style.getPropertyValue('--opening-parallax-x')) < -12);
   await mobile.page.screenshot({path: '.tmp/opening-street-mobile.png'});
@@ -291,5 +349,5 @@ try {
   await writeFile('.tmp/opening-road-samples.json', JSON.stringify(roadSamples));
   assert.deepEqual(errors, []);
   assert.deepEqual(failedAssets, []);
-  console.log('通过：大厅背景/立绘/按钮鼠标视差已恢复，开屏仅自动街景与雨效、Logo 无倒影、真实路面落点和水波、后台暂停、九档视口及进入退出，无页面错误。');
+  console.log('通过：全屏空中雨幕覆盖、路面裁切随景深同步、仅路面生成水花与涟漪、冻结截图可见性、后台暂停、游戏内减少动态效果、九档视口、触屏与无 WebGL 回退，无页面错误。');
 } finally { await browser.close(); }

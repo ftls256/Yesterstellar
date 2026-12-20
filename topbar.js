@@ -48,7 +48,7 @@ export class GameTopbar {
       if (this.identity.dataset.player !== signature) {
         this.identity.dataset.player = signature;
         const progress = playerProgress(player);
-        this.identity.innerHTML = avatarMarkup(player.avatar) + '<div class="player-nameplate-copy"><span class="player-name"></span><small class="player-level-meta"><span class="player-level"></span><span class="player-experience"></span></small></div><progress class="player-experience-bar" aria-label="玩家升级经验"></progress>';
+        this.identity.innerHTML = avatarMarkup(player.avatar) + '<div class="player-nameplate-copy"><span class="player-name"></span><small class="player-level-meta"><span class="player-experience"></span><span class="player-level"></span></small></div><progress class="player-experience-bar" aria-label="玩家升级经验"></progress>';
         this.identity.querySelector('.player-name').textContent = player.name || '新玩家';
         this.identity.querySelector('.player-level').textContent = `Lv.${progress.level}`;
         this.identity.querySelector('.player-experience').textContent = progress.maxed

@@ -74,7 +74,10 @@ async function verifyProfile(page) {
       metaBelowName: meta.top >= name.bottom && meta.bottom <= box.bottom,
       metaBottomGap: box.bottom - meta.bottom,
       metaSmall: parseFloat(getComputedStyle(identity.querySelector('.player-level-meta')).fontSize) < fontSize,
-      barBelowFrame: bar.top > box.bottom && bar.height > 0,
+      metaOrder: identity.querySelector('.player-experience').getBoundingClientRect().right <= identity.querySelector('.player-level').getBoundingClientRect().left,
+      levelLarger: parseFloat(getComputedStyle(identity.querySelector('.player-level')).fontSize) > parseFloat(getComputedStyle(identity.querySelector('.player-experience')).fontSize),
+      barBelowFrame: bar.top >= box.bottom - .5 && bar.height > 0,
+      barGap: bar.top - box.bottom,
       barClear: !overlap(bar, avatarBox),
       nameCapacity: name.width / fontSize,
       nameUnclipped: nameNode.scrollWidth <= nameNode.clientWidth + 1 && nameStyle.textOverflow !== 'ellipsis',
@@ -100,7 +103,10 @@ async function verifyProfile(page) {
   assert.equal(result.metaBelowName, true, JSON.stringify(result));
   assert.ok(result.metaBottomGap >= 0 && result.metaBottomGap <= 2.5, JSON.stringify(result));
   assert.equal(result.metaSmall, true);
+  assert.equal(result.metaOrder, true);
+  assert.equal(result.levelLarger, true);
   assert.equal(result.barBelowFrame, true);
+  assert.ok(Math.abs(result.barGap) <= .75, JSON.stringify(result));
   assert.equal(result.barClear, true);
   assert.ok(result.nameCapacity >= 9.98 && result.nameCapacity <= 15.05, JSON.stringify(result));
   assert.equal(result.nameUnclipped, true, JSON.stringify(result));
@@ -132,6 +138,11 @@ try {
   assert.equal(await page.locator('.lobby-player-identity .player-name').textContent(), state.player.name);
   assert.equal(await page.locator('.player-level').textContent(), 'Lv.1');
   assert.equal(await page.locator('.player-experience-bar').evaluate(node => node.value), 0);
+  const zeroBar = await page.locator('.player-experience-bar').boundingBox();
+  await page.screenshot({path: '.tmp/player-experience-zero.png', clip: {
+    x: Math.floor(zeroBar.x), y: Math.floor(zeroBar.y), width: Math.ceil(zeroBar.width), height: Math.ceil(zeroBar.height),
+  }});
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('gachamu-v1')).player.experience), 0);
   const reward = await page.evaluate(async () => {
     const {createBattleExperienceSettlement} = await import('./battle-player-progress.js');
     const {LEVELS} = await import('./battle-data.js');
@@ -197,6 +208,24 @@ try {
   assert.equal(await page.locator('.player-experience').textContent(), '80 / 150 EXP');
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('gachamu-v1')).player.avatar), alternate.name);
   await verifyProfile(page);
+  await page.evaluate(async () => (await import('./motion-preference.js')).setReducedMotion(false));
+  await page.mouse.move(100, 200);
+  await page.waitForFunction(() => parseFloat(document.querySelector('.lobby-player-identity').style.translate) > 1);
+  const leftShift = await page.locator('.lobby-player-identity').evaluate(node => parseFloat(node.style.translate));
+  await page.mouse.move(1340, 700);
+  await page.waitForFunction(() => parseFloat(document.querySelector('.lobby-player-identity').style.translate) < -1);
+  const moving = await page.locator('.lobby-player-identity').evaluate(node => {
+    const box = node.getBoundingClientRect(), bar = node.querySelector('.player-experience-bar').getBoundingClientRect();
+    const avatar = node.querySelector('.user-avatar').getBoundingClientRect();
+    return {shift: parseFloat(node.style.translate), barOffset: bar.left - box.left,
+      barGap: bar.top - box.bottom, avatarEdge: avatar.left + avatar.width / 2 - box.right,
+      visible: avatar.right <= innerWidth && box.left >= 0};
+  });
+  assert.ok(leftShift > 1 && moving.shift < -1);
+  assert.ok(Math.abs(moving.barOffset - 1) <= .5 && Math.abs(moving.barGap) <= .75 && Math.abs(moving.avatarEdge) <= 1.5);
+  assert.equal(moving.visible, true);
+  await page.evaluate(async () => (await import('./motion-preference.js')).setReducedMotion(true));
+  await page.waitForFunction(() => Math.abs(parseFloat(document.querySelector('.lobby-player-identity').style.translate)) < .01);
   await page.locator('[data-exit]').click();
   await page.locator('html[data-screen="opening"]').waitFor();
   await assertOpeningClean(page);
@@ -238,5 +267,5 @@ try {
   assert.equal(toast.includes('欢迎回来') || toast.includes('你离线了'), false, 'Offline welcome toast must be removed');
   await offline.context.close();
   assert.deepEqual(errors, []);
-  console.log('通过：右侧出框头像、十至十五字完整名称、名字下方等级经验、框下升级进度条、旧存档兼容、通关经验和防重复、刷新保存与满级显示、九档窗口及手机横屏，无页面错误。');
+  console.log('通过：玩家名牌随鼠标视差、经验左侧/Lv右侧且字号更大、进度条紧贴框底、零经验数值真实、完整名称和升级同步、九档窗口及手机横屏，无页面错误。');
 } finally {await browser.close();}

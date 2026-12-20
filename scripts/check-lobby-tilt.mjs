@@ -54,7 +54,9 @@ async function neutral(page) {
     const layer = document.querySelector('.lobby-parallax [data-depth]');
     const matrix = new DOMMatrix(layer.style.transform || undefined);
     const portrait = document.querySelector('.lobby-stage');
-    return Math.abs(matrix.m41) + Math.abs(matrix.m42) < .01 && Math.abs(parseFloat(portrait.style.translate) || 0) < .01;
+    const identity = document.querySelector('.lobby-player-identity');
+    return Math.abs(matrix.m41) + Math.abs(matrix.m42) < .01 && Math.abs(parseFloat(portrait.style.translate) || 0) < .01 &&
+      Math.abs(parseFloat(identity.style.translate) || 0) < .01;
   });
 }
 async function assertTilt(page, sign) {
@@ -62,8 +64,10 @@ async function assertTilt(page, sign) {
     const layers = [...document.querySelectorAll('.lobby-parallax [data-depth]')];
     const portrait = document.querySelector('.lobby-stage');
     const tiles = [...document.querySelectorAll('.lobby-tile')];
+    const identity = document.querySelector('.lobby-player-identity');
     return layers.every(layer => new DOMMatrix(layer.style.transform || undefined).m41 * sign > 1) &&
       parseFloat(portrait.style.translate) * sign > 2 &&
+      parseFloat(identity.style.translate) * sign > 1 &&
       tiles.every(tile => parseFloat(tile.style.translate) * sign > 1);
   }, sign);
 }
@@ -89,10 +93,10 @@ async function exerciseSensors(page) {
   await send(page, 30, 0); await neutral(page);
   await send(page, 38, 8); await assertTilt(page, -1);
 
-  await page.emulateMedia({reducedMotion: 'reduce'});
+  await page.evaluate(async () => (await import('./motion-preference.js')).setReducedMotion(true));
   await neutral(page);
   await send(page, 45, 14); await neutral(page);
-  await page.emulateMedia({reducedMotion: 'no-preference'});
+  await page.evaluate(async () => (await import('./motion-preference.js')).setReducedMotion(false));
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await send(page, 30, 0); await neutral(page);
   await send(page, 38, 8); await assertTilt(page, -1);
@@ -136,5 +140,5 @@ try {
   await send(retry.page, 38, 8); await assertTilt(retry.page, 1);
   await retry.context.close();
   assert.deepEqual(errors, []);
-  console.log('通过：大厅移动端陀螺仪仍驱动背景/立绘/全部入口，Android 已授权、iOS 手势授权及拒绝后重试、两个横屏方向、后台恢复、减少动画和重新进入大厅均正常。');
+  console.log('通过：陀螺仪同时驱动背景/立绘/入口/玩家名牌，Android 和 iOS 授权、横屏翻转、后台恢复、游戏内减少动态效果及重进大厅均正常。');
 } finally {await browser.close();}

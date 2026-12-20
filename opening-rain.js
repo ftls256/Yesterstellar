@@ -1,8 +1,10 @@
 import {OPENING_ROAD, fitRoadFootprint} from './opening-road-surface.js';
+import {installAirRain} from './opening-rain-air.js';
 
-// Every visible rain line belongs to a ground impact. There is no independent
-// screen-space rain stream continuing through the asphalt after contact.
+// The air curtain covers the whole scene, with the road cut out. Road-bound
+// drops keep their precise contact points, splashes and ripple footprints.
 export function installOpeningRain(opening, camera, image) {
+  const air = installAirRain(camera);
   const impacts = document.createElement('div');
   impacts.className = 'opening-rain opening-rain-drops opening-rain-impacts';
   impacts.setAttribute('aria-hidden', 'true');
@@ -55,6 +57,7 @@ export function installOpeningRain(opening, camera, image) {
     lastX = x; lastY = y;
     impacts.style.setProperty('--street-shift-x', `${x * .024 * drawWidth / 2}px`);
     impacts.style.setProperty('--street-shift-y', `${-y * .019 * drawHeight / 2}px`);
+    air.paint(x, y);
   }
 
   function resize() {
@@ -67,6 +70,7 @@ export function installOpeningRain(opening, camera, image) {
     drawWidth = artWidth * scale; drawHeight = artHeight * scale;
     const offsetX = (cameraWidth - drawWidth) * .5;
     const offsetY = (cameraHeight - drawHeight) * .55;
+    air.resize({width: cameraWidth, height: cameraHeight, drawWidth, drawHeight, offsetX, offsetY});
     const cameraRect = camera.getBoundingClientRect(), view = opening.getBoundingClientRect();
     const scaleX = cameraRect.width / cameraWidth, scaleY = cameraRect.height / cameraHeight;
     // Account for overscan and the currently visible crop, not the full hidden
@@ -104,8 +108,9 @@ export function installOpeningRain(opening, camera, image) {
       const meshDepth = .15 + side * side * .5 + ground * ground * .65;
       const fall = groundY + 75;
       impact.dataset.sourceX = String(sourceX); impact.dataset.sourceY = String(sourceY);
-      impact.dataset.sourceRadiusX = String(fitted.radiusX);
-      impact.dataset.sourceRadiusY = String(fitted.radiusY);
+      // Validation samples the rendered 1.9x ripple, not the extra fitting gutter.
+      impact.dataset.sourceRadiusX = String(Math.max(fitted.size, 2) * .95 / drawWidth);
+      impact.dataset.sourceRadiusY = String(Math.max(fitted.size * .24, 2) * .95 / drawHeight);
       impact.style.left = `${groundX}px`; impact.style.top = `${groundY}px`;
       const properties = {
         '--impact-depth': meshDepth,
@@ -131,6 +136,6 @@ export function installOpeningRain(opening, camera, image) {
   image.addEventListener('load', resize);
   resize();
   return {paint, resize, destroy() {
-    observer.disconnect(); image.removeEventListener('load', resize); impacts.remove();
+    observer.disconnect(); image.removeEventListener('load', resize); impacts.remove(); air.destroy();
   }};
 }
