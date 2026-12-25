@@ -102,6 +102,17 @@ export function branchFor(item, index) {
   return pattern[Math.max(0, ordinal) % pattern.length];
 }
 
+export function roleLabelFor(item) {
+  const name = typeof item === 'string' ? item : item?.name;
+  const index = battleRoster.findIndex(entry => entry.name === name);
+  const current = index >= 0 ? battleRoster[index] : item;
+  if (!current || typeof current !== 'object') return '职业待确认';
+  const override = CHARACTER_DATA[current.name];
+  const cls = current.template ? current.cls : (override?.cls || classFor(current, Math.max(0,index)));
+  const branch = current.template ? current.branch : (override?.branch || branchFor(current, Math.max(0,index)));
+  return `${cls}·${branch}`;
+}
+
 // ---------------------------------------------------------------------------
 // 通用模板
 // ---------------------------------------------------------------------------
@@ -891,32 +902,32 @@ export const ENEMY_TYPES = {
 
 export const LEVELS = [
   {
-    id: 'normal-1', name: '城郊巡游', kind: '普通关',
+    id: 'normal-1', environment: 'old-town', name: '城郊巡游', kind: '普通关',
     description: '2 巡游哨兵 + 1 掷矛手 + 1 群聚虫。稳妥的基础压力，练习嘲讽与多段。',
     enemies: ['巡游哨兵', '巡游哨兵', '掷矛手', '群聚虫'],
   },
   {
-    id: 'normal-2', name: '哨卡高压', kind: '普通关',
+    id: 'normal-2', environment: 'blue-hour', name: '哨卡高压', kind: '普通关',
     description: '3 巡游哨兵 + 1 掷矛手。哨兵数量更多，保护目标会受到散射压力。',
     enemies: ['巡游哨兵', '巡游哨兵', '巡游哨兵', '掷矛手'],
   },
   {
-    id: 'elite-1', name: '重盾突破', kind: '精英关',
+    id: 'elite-1', environment: 'glass-arcade', name: '重盾突破', kind: '精英关',
     description: '重盾督察 + 2 巡游哨兵。盾击会削弱嘲讽目标，半血后减伤拉长战斗。',
     enemies: ['重盾督察', '巡游哨兵', '巡游哨兵'],
   },
   {
-    id: 'elite-2', name: '咒术查封', kind: '精英关',
+    id: 'elite-2', environment: 'violet-arcade', name: '咒术查封', kind: '精英关',
     description: '咒术监工 + 掷矛手 + 群聚虫。法术压力与保护目标溅射，注意法抗。',
     enemies: ['咒术监工', '掷矛手', '群聚虫'],
   },
   {
-    id: 'elite-3', name: '群虫召集', kind: '精英关',
+    id: 'elite-3', environment: 'school-garden', name: '群虫召集', kind: '精英关',
     description: '召集者 + 2 群聚虫。召集者会补充群聚虫，适合练习召回与手牌调度。',
     enemies: ['召集者', '群聚虫', '群聚虫'],
   },
   {
-    id: 'boss-1', name: '星校督学 · 赫连', kind: 'Boss关',
+    id: 'boss-1', environment: 'school-nocturne', name: '星校督学 · 赫连', kind: 'Boss关',
     description: '赫连 + 2 巡游哨兵。分卷批改、课堂点名、紧急复核与增援将同时考验承伤与转火。',
     enemies: ['星校督学·赫连', '巡游哨兵', '巡游哨兵'],
   },

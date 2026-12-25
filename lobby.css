@@ -431,16 +431,28 @@ html[data-reduced-motion="true"] .tilt-permission-prompt{animation:none}
   font-variant-numeric:tabular-nums;
 }
 .lobby-player-identity .player-level{color:#dbf49c;font-size:1.15em;font-weight:700}
-.lobby-player-identity .player-experience-bar{
-  position:absolute;left:0;top:calc(100% + 1px);
-  display:block;width:calc(100% - var(--profile-avatar-size) / 2 - 8px);height:4px;
-  padding:0;border:0;border-radius:999px;overflow:hidden;appearance:none;
-  background:linear-gradient(90deg,#b2d890 0 4px,#0d221bdd 4px 100%);color:#dbf49c;accent-color:#dbf49c;
-  box-shadow:0 1px 3px #041b13aa,0 0 0 1px #8dac7440;
+/* The experience shadow is a translated copy of the exact nameplate contour.
+   An opaque face covers its upper portion, leaving only the shared lower rim. */
+.lobby-view .lobby-player-identity{isolation:isolate}
+.lobby-player-identity::before{
+  content:'';position:absolute;inset:-1px;z-index:0;pointer-events:none;
+  border:1px solid #a6c38b9c;border-radius:inherit;
+  background:linear-gradient(110deg,#29483d,#142c28);
+  box-shadow:inset 0 1px 0 #ffffff0d;
 }
-.player-experience-bar::-webkit-progress-bar{background:linear-gradient(90deg,#b2d890 0 4px,#0d221bdd 4px 100%);border-radius:999px}
-.player-experience-bar::-webkit-progress-value{background:linear-gradient(90deg,#87bd86,#dbf49c);border-radius:999px}
-.player-experience-bar::-moz-progress-bar{background:linear-gradient(90deg,#87bd86,#dbf49c);border-radius:999px}
+.lobby-player-identity .player-nameplate-copy{position:relative;z-index:1}
+.lobby-player-identity .user-avatar{z-index:2}
+.lobby-player-identity .player-experience-bar{
+  position:absolute;left:-1px;top:-1px;z-index:-1;transform:translateY(5px);
+  display:block;box-sizing:border-box;width:calc(100% + 2px);height:calc(100% + 2px);
+  margin:0;padding:0;border:0;border-radius:inherit;overflow:hidden;appearance:none;
+  background:linear-gradient(90deg,#97ba86 0 4px,#10251f 4px 100%);
+  color:#97ba86;accent-color:#97ba86;pointer-events:none;
+  box-shadow:0 7px 16px #07171366;
+}
+.player-experience-bar::-webkit-progress-bar{background:linear-gradient(90deg,#97ba86 0 4px,#10251f 4px 100%);border-radius:inherit}
+.player-experience-bar::-webkit-progress-value{background:linear-gradient(180deg,#97ba86,#668a6a);border-radius:0}
+.player-experience-bar::-moz-progress-bar{background:linear-gradient(180deg,#97ba86,#668a6a);border-radius:0}
 .has-parallax .lobby-player-identity{will-change:translate}
 html[data-reduced-motion="true"] .has-parallax .lobby-player-identity{will-change:auto;translate:0px!important}
 /* Keep the portrait tall: the nameplate must not reserve a full header row. */

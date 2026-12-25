@@ -1,6 +1,7 @@
 import {isReducedMotion} from './motion-preference.js';
 import {POOLS,activePool,poolOperators} from './gacha.js';
 import {displayPortrait} from './levels.js';
+import {roleLabelFor} from './battle-data.js';
 const $=selector=>document.querySelector(selector);
 const escape=value=>String(value).replace(/[&<>"]/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[char]));
 export class PoolUI {
@@ -11,7 +12,43 @@ export class PoolUI {
       this.switchPool(Number(button.dataset.poolStep));
     }));
     if (POOLS.length < 2) document.querySelectorAll('[data-pool-step]').forEach(button=>button.hidden = true);
-    $('#preview-grid').addEventListener('click',event=>{if(event.target.closest('[data-preview]'))this.openRoster(6);});
+    $('.banner').addEventListener('click',event=>{
+      if(event.target.closest('[data-encounter]')){
+        this.openRoster(6);
+        const title=$('#pool-dialog h2');
+        if(title)title.textContent='本期相逢';
+      }
+    });
+    $('#pool-position-track')?.addEventListener('click',event=>{
+      const button=event.target.closest('[data-pool-position]');
+      if(!button || button.getAttribute('aria-current')==='true')return;
+      const current=POOLS.findIndex(pool=>pool.id===activePool(this.getState()).id);
+      this.switchPool(Number(button.dataset.poolPosition)-current);
+    });
+    this.encounterResize = new ResizeObserver(()=>this.fitEncounterCards());
+    this.encounterResize.observe($('.banner'));
+    const pity=$('.pity-overlay');
+    if(pity)this.encounterResize.observe(pity);
+    document.fonts?.ready.then(()=>this.fitEncounterCards());
+    window.addEventListener('resize',()=>this.fitEncounterCards());
+  }
+  fitEncounterCards() {
+    const banner=$('.banner'),cards=banner?.querySelector('.character-art.pair'),pity=$('.pity-overlay');
+    if(!banner || !cards || !pity || !banner.clientHeight)return;
+    banner.classList.remove('encounter-tight');
+    const contentBottom=()=>Math.max(banner.getBoundingClientRect().top+42,
+      ...[...banner.querySelectorAll('.hero-copy>*')].filter(node=>node.getBoundingClientRect().height>0)
+        .map(node=>node.getBoundingClientRect().bottom));
+    let lower=pity.getBoundingClientRect().top-12;
+    let room=lower-contentBottom()-12;
+    if(room<76){banner.classList.add('encounter-tight');room=lower-contentBottom()-12;}
+    const style=getComputedStyle(cards),ratio=Number(style.getPropertyValue('--encounter-ratio'))||1.35;
+    const card=cards.querySelector('.pair-card');
+    if(!card)return;
+    const captionHeight=Math.max(...[...cards.querySelectorAll('.pair-caption')].map(node=>node.getBoundingClientRect().height));
+    const natural=card.getBoundingClientRect().width/ratio+captionHeight+2;
+    cards.style.height=`${Math.max(0,Math.min(natural,room))}px`;
+    cards.style.bottom=`${banner.getBoundingClientRect().bottom-lower-1}px`;
   }
   advancePool(step) {
     const current = POOLS.findIndex(pool=>pool.id===activePool(this.getState()).id);
@@ -71,10 +108,10 @@ export class PoolUI {
       const generic=portrait.endsWith('character.webp')?' data-art="generic"':'';
       const badge=pool.upNames.includes(item.name)?'UP':'';
       const badgeMarkup=badge?`<span class="pair-badge">${badge}</span>`:'';
-      return `<figure class="pair-card pair-${index%2}" style="--i:${index}"${generic}>
+      return `<button type="button" class="pair-card pair-${index%2}" data-encounter="${escape(item.name)}" aria-label="本期相逢：${escape(item.name)}，查看六星干员" aria-haspopup="dialog" aria-controls="pool-dialog" style="--i:${index}"${generic}>
         <div class="pair-frame"><img src="${portrait}" alt="${escape(item.name)}立绘">${badgeMarkup}</div>
-        <figcaption><span class="pair-stars">★★★★★★</span><strong>${escape(item.name)}</strong><small>${escape(item.role)}</small></figcaption>
-      </figure>`;
+        <span class="pair-caption"><span class="pair-stars">★★★★★★</span><strong>${escape(item.name)}</strong><small>${escape(roleLabelFor(item))}</small></span>
+      </button>`;
     }).join('');
     const backdrop = banner.background
       ? `<div class="banner-bg" style="background-image:url('${escape(banner.background)}')"></div><div class="banner-shade" aria-hidden="true"></div>`
@@ -92,10 +129,18 @@ export class PoolUI {
     const banner=$('.banner');banner.innerHTML=this.bannerMarkup(pool);
     banner.classList.toggle('programming-banner',pool.theme==='programming');
     banner.classList.toggle('resonance-banner',pool.theme==='resonance');
-    const six=poolOperators(pool).filter(x=>x.stars===6);
-    const previews=six.slice(0,5);
-    $('#preview-grid').innerHTML=previews.map((item,i)=>`<button class="operator-preview" data-preview="${i}"><div class="mini-portrait portrait-${i}"><img src="${displayPortrait(this.getState(), item)}" alt=""></div><div class="operator-info"><span>★★★★★★</span><h3>${escape(item.name)}</h3><p>${escape(item.role)} · 六星均分概率</p></div><span class="preview-arrow">↗</span></button>`).join('');
+    const track=$('#pool-position-track');
+    if(track){
+      const selected=POOLS.findIndex(item=>item.id===pool.id);
+      track.setAttribute('aria-label',`卡池 ${selected+1} / ${POOLS.length}`);
+      track.innerHTML=POOLS.map((item,index)=>`<button type="button" class="pool-position-dot${item.id===pool.id?' is-selected':''}" data-pool-position="${index}" aria-label="第 ${index+1} 个卡池：${escape(item.name)}" ${item.id===pool.id?'aria-current="true"':''}></button>`).join('');
+    }
     banner.setAttribute('aria-label',pool.name);
+    this.encounterResize.disconnect();
+    this.encounterResize.observe(banner);
+    this.encounterResize.observe($('.pity-overlay'));
+    this.encounterResize.observe(banner.querySelector('.hero-copy'));
+    this.fitEncounterCards();
   }
   openRules(){
     const pool=activePool(this.getState()),operators=poolOperators(pool),six=operators.filter(x=>x.stars===6);

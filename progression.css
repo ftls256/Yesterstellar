@@ -19,3 +19,13 @@
 @keyframes upgrade-dot-pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.78);opacity:.7}}
 @media(max-width:700px){.upgrade-dot{top:-6px;right:-6px;width:12px;height:12px}}
 html[data-reduced-motion="true"] .upgrade-dot{animation:none}
+/* Same dark outlined profession badge as the battle hand, kept inside the card. */
+.upgrade-screen .upgrade-card .card-class-label{
+ position:absolute;left:8px;top:8px;z-index:4;max-width:calc(100% - 28px);
+ display:block;box-sizing:border-box;margin:0;padding:4px 6px;border:1px solid #dbf49c73;
+ border-radius:7px;background:#091616db;color:#dbf49c;font-size:10px;font-weight:700;
+ line-height:1.2;white-space:nowrap;text-shadow:0 1px 6px #000;pointer-events:none;
+}
+@media(max-height:600px), (max-width:700px){
+ .upgrade-screen .upgrade-card .card-class-label{left:5px;top:5px;padding:3px 4px;font-size:8px;border-radius:5px}
+}

@@ -76,9 +76,9 @@ async function verifyProfile(page) {
       metaSmall: parseFloat(getComputedStyle(identity.querySelector('.player-level-meta')).fontSize) < fontSize,
       metaOrder: identity.querySelector('.player-experience').getBoundingClientRect().right <= identity.querySelector('.player-level').getBoundingClientRect().left,
       levelLarger: parseFloat(getComputedStyle(identity.querySelector('.player-level')).fontSize) > parseFloat(getComputedStyle(identity.querySelector('.player-experience')).fontSize),
-      barBelowFrame: bar.top >= box.bottom - .5 && bar.height > 0,
-      barGap: bar.top - box.bottom,
-      barClear: !overlap(bar, avatarBox),
+      barBelowFrame: Math.abs(bar.bottom-box.bottom-5)<.75,
+      barGap: bar.bottom - box.bottom,
+      barClear: Math.abs(bar.left-box.left)<.75 && Math.abs(bar.width-box.width)<.75 && getComputedStyle(experienceBar).borderRadius===getComputedStyle(identity).borderRadius,
       nameCapacity: name.width / fontSize,
       nameUnclipped: nameNode.scrollWidth <= nameNode.clientWidth + 1 && nameStyle.textOverflow !== 'ellipsis',
       nameInsideFrame: name.right <= box.right - .5,
@@ -106,7 +106,7 @@ async function verifyProfile(page) {
   assert.equal(result.metaOrder, true);
   assert.equal(result.levelLarger, true);
   assert.equal(result.barBelowFrame, true);
-  assert.ok(Math.abs(result.barGap) <= .75, JSON.stringify(result));
+  assert.ok(Math.abs(result.barGap-5) <= .75, JSON.stringify(result));
   assert.equal(result.barClear, true);
   assert.ok(result.nameCapacity >= 9.98 && result.nameCapacity <= 15.05, JSON.stringify(result));
   assert.equal(result.nameUnclipped, true, JSON.stringify(result));
@@ -140,7 +140,7 @@ try {
   assert.equal(await page.locator('.player-experience-bar').evaluate(node => node.value), 0);
   const zeroBar = await page.locator('.player-experience-bar').boundingBox();
   await page.screenshot({path: '.tmp/player-experience-zero.png', clip: {
-    x: Math.floor(zeroBar.x), y: Math.floor(zeroBar.y), width: Math.ceil(zeroBar.width), height: Math.ceil(zeroBar.height),
+    x: Math.floor(zeroBar.x), y: Math.floor(zeroBar.y+zeroBar.height-5), width: Math.ceil(zeroBar.width), height: 5,
   }});
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('gachamu-v1')).player.experience), 0);
   const reward = await page.evaluate(async () => {
@@ -218,11 +218,11 @@ try {
     const box = node.getBoundingClientRect(), bar = node.querySelector('.player-experience-bar').getBoundingClientRect();
     const avatar = node.querySelector('.user-avatar').getBoundingClientRect();
     return {shift: parseFloat(node.style.translate), barOffset: bar.left - box.left,
-      barGap: bar.top - box.bottom, avatarEdge: avatar.left + avatar.width / 2 - box.right,
+      barGap: bar.bottom - box.bottom, avatarEdge: avatar.left + avatar.width / 2 - box.right,
       visible: avatar.right <= innerWidth && box.left >= 0};
   });
   assert.ok(leftShift > 1 && moving.shift < -1);
-  assert.ok(Math.abs(moving.barOffset - 1) <= .5 && Math.abs(moving.barGap) <= .75 && Math.abs(moving.avatarEdge) <= 1.5);
+  assert.ok(Math.abs(moving.barOffset) <= .5 && Math.abs(moving.barGap-5) <= .75 && Math.abs(moving.avatarEdge) <= 1.5);
   assert.equal(moving.visible, true);
   await page.evaluate(async () => (await import('./motion-preference.js')).setReducedMotion(true));
   await page.waitForFunction(() => Math.abs(parseFloat(document.querySelector('.lobby-player-identity').style.translate)) < .01);

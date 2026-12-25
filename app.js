@@ -2,7 +2,9 @@ import {GameTopbar} from './topbar.js';
 import {playTone} from './audio.js';
 import { roster, initialState, sixRate, poolProgress, activePool, poolPity, poolFirstGuarantee, POOLS } from './gacha.js';
 import { displayPortrait } from './levels.js';
+import {roleLabelFor} from './battle-data.js';
 import { RecruitmentSequence } from './recruitment.js';
+import { RecruitmentConfirmation } from './recruitment-confirmation.js';
 import { restoreState, settleProduction, paidDraw, drawCost } from './economy.js';
 import { EconomyUI } from './economy-ui.js';
 import { PoolUI } from './pool-ui.js';
@@ -150,8 +152,8 @@ function showResults() {
   lastResults = results;
   lastExchange = pendingSource === 'exchange';
   $('#result-content').innerHTML = single
-    ? `<div class="single-result" style="--accent:${accent(results[0].stars)}"><div class="result-portrait"><img src="${displayPortrait(state, results[0])}" alt="干员共鸣插画"></div><div>${results[0].isNew?'<div class="single-new">初次相遇</div>':''}<div class="stars">${stars(results[0].stars)}</div><h2>${results[0].name}</h2><p>${results[0].role}${results[0].limited?' · 限定干员':''}</p><p>「${results[0].quote || '新的回响，正从你的指尖开始。'}」</p></div></div>`
-    : `<div class="result-grid">${results.map((x,i)=>`<article class="result-card portrait-${i%4}" style="--accent:${accent(x.stars)};--i:${i}">${x.isNew?'<span class="new-badge">初次相遇</span>':''}<img src="${displayPortrait(state, x)}" alt="干员共鸣插画"><div class="result-name"><div class="stars">${stars(x.stars)}</div><h3>${x.name}</h3><div class="result-role">${x.role}${x.limited?' · 限定':''}</div></div></article>`).join('')}</div>`;
+    ? `<div class="single-result" style="--accent:${accent(results[0].stars)}"><div class="result-portrait"><img src="${displayPortrait(state, results[0])}" alt="干员共鸣插画"></div><div>${results[0].isNew?'<div class="single-new">初次相遇</div>':''}<div class="stars">${stars(results[0].stars)}</div><h2>${results[0].name}</h2><p>${roleLabelFor(results[0])}${results[0].limited?' · 限定干员':''}</p><p>「${results[0].quote || '新的回响，正从你的指尖开始。'}」</p></div></div>`
+    : `<div class="result-grid">${results.map((x,i)=>`<article class="result-card portrait-${i%4}" style="--accent:${accent(x.stars)};--i:${i}">${x.isNew?'<span class="new-badge">初次相遇</span>':''}<img src="${displayPortrait(state, x)}" alt="干员共鸣插画"><div class="result-name"><div class="stars">${stars(x.stars)}</div><h3>${x.name}</h3><div class="result-role">${roleLabelFor(x)}${x.limited?' · 限定':''}</div></div></article>`).join('')}</div>`;
   resultOpenedAt = performance.now();
   if (!$('#result-dialog').open) $('#result-dialog').showModal();
   tone(highest);
@@ -212,7 +214,15 @@ economyUI = new EconomyUI({getState:()=>state,save,update,toast,onExchange:item=
   recruitment.start([item],{revealOnly:true,source:'exchange'});
 }});
 poolUI = new PoolUI({getState:()=>state,save,update,openRoster:filter=>economyUI.openPool(filter)});
-document.querySelectorAll('[data-pull]').forEach(button=>button.addEventListener('click',()=>startDraw(Number(button.dataset.pull))));
+const drawConfirmation = new RecruitmentConfirmation({getState:()=>state,onConfirm:startDraw,onError:toast});
+function requestDraw(count) {
+  if(busy)return;
+  closeRecruitmentResults();
+  settleProduction(state);
+  update();
+  drawConfirmation.request(count);
+}
+document.querySelectorAll('[data-pull]').forEach(button=>button.addEventListener('click',()=>requestDraw(Number(button.dataset.pull))));
 document.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{changeView(button.dataset.view);button.closest('dialog')?.close();}));
 document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>button.closest('dialog').close()));
 document.querySelectorAll('dialog').forEach(dialog=>dialog.addEventListener('click',event=>{
@@ -234,12 +244,12 @@ $('#history-next').addEventListener('click',()=>{
   if ((historyPage+1)*HISTORY_PAGE_SIZE < state.history.filter(item => roster.some(entry => entry.name === item.name)).length) {historyPage++;renderHistory();}
 });
 $('#rules-btn').addEventListener('click',()=>poolUI.openRules());
-$('#all-roster-btn').addEventListener('click',()=>economyUI.openPool());
+$('#all-roster-btn')?.addEventListener('click',()=>economyUI.openPool());
 $('#result-dialog').addEventListener('click', openReward);
 $('#result-dialog').addEventListener('cancel',event=>event.preventDefault());
 $('#reward-back').addEventListener('click', closeRecruitmentResults);
 $('#reward-dialog').addEventListener('cancel',event=>{event.preventDefault();closeRecruitmentResults();});
-$('#reward-again').addEventListener('click',()=>{ closeRecruitmentResults(); startDraw(lastCount); });
+$('#reward-again').addEventListener('click',()=>{ requestDraw(lastCount); });
 $('#farm-help-open').addEventListener('click',()=>document.querySelector('#farm-help-dialog').showModal());
 poolUI.render();
 const offlineJade = settleProduction(state);

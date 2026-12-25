@@ -6,6 +6,7 @@ import { operatorPortrait, battleRoster } from './gacha.js';
 import { romanBreakthrough } from './levels.js';
 import { revealPage, blackTransition } from './loading.js';
 import {buildDeck, buildProfile, ENEMY_TYPES, LEVELS} from './battle-data.js';
+import {createBattleEnvironment} from './battle-environment.js';
 import {dossierMarkup, skillButtons, fitDossierArt} from './operator-dossier.js';
 import {unitBarsMarkup, changedHandFields} from './battle-ui.js';
 import {createBattle, playCard, swapCard, discardCards, endTurn, finishOverflow, HAND_LIMIT,
@@ -1091,6 +1092,7 @@ function startFromPrep(covered = false) {
   saveDeckSelection(selectedDeckNames);
   clearDeployedUnits();
   currentLevelId = prepLevelId;
+  syncEnvironment();
   battle = createBattle(deck, {...BATTLE_CONFIG, enemies: enemiesForLevel(currentLevelId)});
   selectedIndex = -1;
   overflowSelection.clear();
@@ -1477,6 +1479,19 @@ swapButton.addEventListener('click',()=>{
 // ---------------------------------------------------------------------------
 let THREE = null;
 let renderer = null;
+let environment = null;
+let environmentAway = false, environmentStamp = 0;
+const compactEnvironment = matchMedia('(pointer:coarse)').matches || innerWidth <= 900;
+function pauseEnvironment() {
+  environmentAway=true;
+  stage.dataset.environmentPlaying='false';
+}
+window.addEventListener('pagehide',pauseEnvironment);
+window.addEventListener('pageshow',()=>{environmentAway=false;lastFrame=performance.now();});
+document.addEventListener('visibilitychange',()=>{
+  lastFrame=performance.now();
+  if(document.hidden)stage.dataset.environmentPlaying='false';
+});
 let scene = null;
 let camera = null;
 let raycaster = null;
@@ -1728,9 +1743,21 @@ function syncEnemies() {
   renderMarkers();
 }
 
+function syncEnvironment() {
+  if (!environment) return;
+  const level=LEVELS.find(level=>level.id===currentLevelId) || LEVELS[0];
+  environment.setLevel(level);
+  const info=environment.stats;
+  stage.dataset.environment=info.id;stage.dataset.environmentFamily=info.family;
+  stage.dataset.environmentInstances=String(info.instances);
+  stage.dataset.environmentBatches=String(info.staticBatches);
+  canvas.setAttribute('aria-label',`${level.name} · ${info.name} · 三维战斗场景`);
+  stage.dataset.environmentQuality=compactEnvironment?'compact':'full';
+  environmentStamp=0;
+}
 function initScene() {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: !compactEnvironment, alpha: false, powerPreference:'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compactEnvironment ? 1.25 : 1.75));
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1739,7 +1766,7 @@ function initScene() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x0a1716, 0.022);
+  // Lighting, ground and atmospheric depth belong to the selected environment.
 
   camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
   camera.position.set(0, 7.4, 11.8);
@@ -1748,75 +1775,8 @@ function initScene() {
   raycaster = new THREE.Raycaster();
   groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
-  scene.add(new THREE.HemisphereLight(0xa6d6c2, 0x07110f, 1.25));
-
-  const key = new THREE.DirectionalLight(0xf1ffd0, 2.1);
-  key.position.set(6, 12, 7);
-  key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024);
-  key.shadow.camera.left = -14;
-  key.shadow.camera.right = 14;
-  key.shadow.camera.top = 14;
-  key.shadow.camera.bottom = -14;
-  key.shadow.camera.near = 1;
-  key.shadow.camera.far = 42;
-  key.shadow.bias = -0.0006;
-  scene.add(key);
-
-  const rim = new THREE.PointLight(0x59ffcf, 55, 28);
-  rim.position.set(-2, 4.2, -5);
-  scene.add(rim);
-
-  const warm = new THREE.PointLight(0xff9460, 34, 22);
-  warm.position.set(5.4, 2.4, -6);
-  scene.add(warm);
-
-  const ground = new THREE.Mesh(
-    new THREE.CircleGeometry(30, 64),
-    new THREE.MeshStandardMaterial({ color: 0x0e211f, roughness: 0.95, metalness: 0.12 })
-  );
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  scene.add(ground);
-
-  const grid = new THREE.GridHelper(46, 46, 0x4e7a63, 0x24413a);
-  grid.position.y = 0.012;
-  for (const material of (Array.isArray(grid.material) ? grid.material : [grid.material])) {
-    material.transparent = true;
-    material.opacity = 0.3;
-  }
-  scene.add(grid);
-
-  const arena = new THREE.Mesh(
-    new THREE.RingGeometry(7.4, 7.54, 96),
-    new THREE.MeshBasicMaterial({
-      color: 0xdbf49c,
-      transparent: true,
-      opacity: 0.26,
-      side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
-    })
-  );
-  arena.rotation.x = -Math.PI / 2;
-  arena.position.y = 0.02;
-  scene.add(arena);
-
-  const starPositions = new Float32Array(240 * 3);
-  for (let i = 0; i < 240; i += 1) {
-    starPositions[i * 3] = (Math.random() - 0.5) * 44;
-    starPositions[i * 3 + 1] = 1.5 + Math.random() * 13;
-    starPositions[i * 3 + 2] = (Math.random() - 0.5) * 44;
-  }
-  const starGeometry = new THREE.BufferGeometry();
-  starGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
-  scene.add(new THREE.Points(starGeometry, new THREE.PointsMaterial({
-    color: 0xbfe3c8,
-    size: 0.09,
-    transparent: true,
-    opacity: 0.55,
-    depthWrite: false
-  })));
+  environment = createBattleEnvironment(THREE, scene, {compact:compactEnvironment});
+  syncEnvironment();
 
   createBattleObjects();
   syncEnemies();
@@ -1976,11 +1936,24 @@ function animate(now) {
   const delta = Math.min(0.05, (now - lastFrame) / 1000);
   lastFrame = now;
   const elapsed = now / 1000;
+  const environmentActive=!document.hidden && !environmentAway && !prepOpen && battleResult.hidden;
+  const reduced=isReducedMotion();
+  environment?.update(delta,{active:environmentActive,reducedMotion:reduced});
+  stage.dataset.environmentPlaying=String(environmentActive && !reduced);
+  if(now-environmentStamp>750 || !environmentStamp) {
+    const info=environment?.stats;
+    if(info)stage.dataset.environmentTime=info.elapsed.toFixed(3);
+    stage.dataset.sceneDrawCalls=String(renderer.info.render.calls);
+    stage.dataset.sceneTriangles=String(renderer.info.render.triangles);
+    environmentStamp=now;
+  }
+  // The prep screen covers the renderer; background tabs must not spend GPU work.
+  if(document.hidden || environmentAway || prepOpen)return;
   resizeRenderer();
 
   // 相机随鼠标轻微视差。
-  camera.position.x += (pointer.x * 0.9 - camera.position.x) * Math.min(1, delta * 2.2);
-  camera.position.y += (7.4 + pointer.y * 0.35 - camera.position.y) * Math.min(1, delta * 2.2);
+  camera.position.x += ((reduced ? 0 : pointer.x) * 0.9 - camera.position.x) * Math.min(1, delta * 2.2);
+  camera.position.y += (7.4 + (reduced ? 0 : pointer.y) * 0.35 - camera.position.y) * Math.min(1, delta * 2.2);
   // 手牌展开时把战场抬到牌面上方；收牌后平滑回到全屏构图。
   const targetLift = document.body.classList.contains('hand-folded') ? 0 : .38;
   cameraLift += (targetLift - cameraLift) * Math.min(1, delta * 7);
@@ -2663,7 +2636,7 @@ function battlefieldPointAt(x, y, clamp = false) {
     if (Math.hypot(point.x, point.z) > 7 || point.z > 4.8) return null;
     return point;
   }
-  // 手机上光阵常被手牌遮住，点按落点超出光阵时吸附到阵内，避免“点哪里都出不了牌”。
+  // 手机点按超出可部署区域时吸附到中央区域；周围建筑只负责场景布置。
   const radius = Math.hypot(point.x, point.z);
   const maxRadius = 6.6;
   if (radius > maxRadius) {

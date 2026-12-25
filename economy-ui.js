@@ -1,5 +1,6 @@
 import { roster, CURRENT_POOL, activePool, poolOperators } from './gacha.js';
 import { displayPortrait } from './levels.js';
+import {roleLabelFor} from './battle-data.js';
 import { enablePanning } from './panning.js';
 import { productionRate, productionDetails, collaborations, totalRate, deploy, purchase, shopOffers, drawCost, exchangeSixStar, exchangeSixStarBatch, remainingLimit } from './economy.js';
 import { tokenCount } from './progression.js';
@@ -241,7 +242,7 @@ export class EconomyUI {
   operatorCard(item,index,mask=false) {
     const owned=Boolean(this.getState().collection[item.name]);
     const up=activePool(this.getState()).upNames.includes(item.name);
-    return `<div class="operator-preview"><div class="mini-portrait portrait-${index%4}"><img src="${displayPortrait(this.getState(), item)}" alt=""></div><div class="operator-info"><span>${'★'.repeat(item.stars)}</span><h3>${item.name}</h3><p>${up?'本期 UP · 概率提升':item.role} · ${owned?'已获得':'未获得'}</p></div></div>`;
+    return `<div class="operator-preview"><div class="mini-portrait portrait-${index%4}"><img src="${displayPortrait(this.getState(), item)}" alt=""></div><div class="operator-info"><span>${'★'.repeat(item.stars)}</span><h3>${item.name}</h3><p>${roleLabelFor(item)}${up?' · 本期 UP · 概率提升':''} · ${owned?'已获得':'未获得'}</p></div></div>`;
   }
   openPool(filter=0) { this.poolFilter=filter;this.renderPool();$('#pool-dialog').showModal(); }
   renderPool() {

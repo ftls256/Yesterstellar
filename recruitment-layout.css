@@ -1,0 +1,191 @@
+/* Banner-first recruitment layout. Scoped and loaded after existing mobile rules. */
+body.recruitment-page .app-shell>main{padding:0;max-width:none}
+body.recruitment-page #gacha-view{display:grid;grid-template-rows:minmax(0,1fr) clamp(30px,4.5dvh,46px);gap:0;height:100%;min-height:0;overflow:hidden}
+body.recruitment-page .pool-stage{padding:0;min-height:0;overflow:hidden;isolation:isolate}
+body.recruitment-page .pool-stage .banner{height:100%;width:100%;max-width:none;min-height:0;border:0;border-radius:0;margin:0}
+body.recruitment-page .pool-stage .banner-top{top:22px;left:26px;right:auto;max-width:36%}
+body.recruitment-page .pool-draw-actions{position:absolute;z-index:8;top:20px;right:max(24px,env(safe-area-inset-right));display:flex;align-items:stretch;gap:12px;margin:0;padding:0}
+body.recruitment-page .pool-draw-actions .draw-btn{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:6px;box-sizing:border-box;width:clamp(136px,13vw,200px);min-width:0;height:clamp(62px,9dvh,82px);padding:12px 18px;border-radius:8px;overflow:hidden;white-space:nowrap;box-shadow:0 6px 22px #071a1855;cursor:pointer}
+body.recruitment-page .pool-draw-actions .draw-btn>span{font-size:clamp(15px,1.5vw,21px);line-height:1.2;letter-spacing:.06em}
+body.recruitment-page .pool-draw-actions .draw-btn>small{font-size:10px;line-height:1.3;max-width:100%}
+body.recruitment-page .pool-draw-actions .draw-btn em{display:none}
+body.recruitment-page .pool-draw-actions .draw-btn.single{background:#1b3432ed;color:#e4efd8;border:1px solid #a9bc9677}
+body.recruitment-page .pool-draw-actions .draw-btn.ten{background:#d8edaa;color:#1a3026;border:1px solid #e8f6c9}
+body.recruitment-page .pool-draw-actions .draw-btn:disabled{cursor:not-allowed;opacity:.5}
+body.recruitment-page .pool-stage .hero-copy{inset:0 auto auto 0;width:39%;padding:clamp(96px,16dvh,160px) 0 0 4%;pointer-events:none}
+body.recruitment-page .pool-stage .hero-copy h2{white-space:normal;overflow-wrap:anywhere;font-size:clamp(28px,4.1vw,66px);line-height:1.18}
+body.recruitment-page .pool-stage .character-art.pair{inset:clamp(114px,17dvh,168px) 3% 12% auto;width:57%;height:auto;gap:clamp(6px,1vw,16px);pointer-events:none;align-items:stretch}
+body.recruitment-page .pool-stage .pair-card{position:relative;appearance:none;pointer-events:auto;cursor:pointer;flex:1 1 0;min-width:0;max-width:none;height:100%;margin:0;padding:0;border:1px solid #c4d6bd55;border-radius:8px;overflow:hidden;background:#142a28a6;color:#edf4df;transform:none;font:inherit;text-align:left;box-shadow:0 8px 25px #06191730;transition:transform .2s,border-color .2s}
+body.recruitment-page .pool-stage .pair-card:hover{transform:translateY(-5px);border-color:#d9efb3}
+body.recruitment-page .pool-stage .pair-card:focus-visible{outline:3px solid #e5f5bd;outline-offset:-4px}
+body.recruitment-page .pool-stage .pair-frame{position:absolute;inset:0;width:100%;height:100%;min-height:0;aspect-ratio:auto;border:0;border-radius:0;pointer-events:none}
+body.recruitment-page .pool-stage .pair-frame img{width:100%;height:100%;object-fit:cover;object-position:center 18%}
+body.recruitment-page .pool-stage .pair-caption{position:absolute;z-index:3;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:5px;padding:clamp(8px,1.2vw,20px);color:#f1f5e8;text-shadow:0 2px 10px #071816;pointer-events:none;background:linear-gradient(transparent,#10231ee6)}
+body.recruitment-page .pool-stage .pair-caption strong{font-size:clamp(12px,1.2vw,19px);line-height:1.35;overflow-wrap:anywhere}
+body.recruitment-page .pool-stage .pair-caption small{font-size:clamp(8px,.7vw,11px);line-height:1.4;color:#c9d9c4}
+body.recruitment-page .pool-stage .pair-stars{font-size:clamp(7px,.7vw,10px);letter-spacing:.02em}
+body.recruitment-page .pool-stage .pity-overlay{left:24px;bottom:18px;right:auto;max-width:calc(100% - 48px);z-index:8}
+body.recruitment-page .pool-stage .compact-pity{appearance:none;text-align:left;font:inherit;color:inherit;cursor:pointer;min-width:0}
+body.recruitment-page .pool-stage .compact-pity:focus-visible{outline:2px solid #dbefb2;outline-offset:3px}
+body.recruitment-page .pool-position{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:0;padding:0 12px env(safe-area-inset-bottom);box-sizing:border-box;background:#11282577}
+body.recruitment-page .pool-position-track{display:flex;align-items:center;justify-content:center;gap:9px}
+body.recruitment-page .pool-position-dot{appearance:none;display:block;box-sizing:border-box;width:12px;height:12px;margin:0;padding:0;border:1px solid #b9cea2;border-radius:0;background:transparent;cursor:pointer}
+body.recruitment-page .pool-position-dot.is-selected{background:#d9edb3;border-color:#d9edb3;box-shadow:0 0 9px #d9edb326}
+body.recruitment-page .pool-position-dot:focus-visible{outline:2px solid white;outline-offset:4px}
+@media(orientation:landscape) and (max-height:600px){
+ body.recruitment-page .pool-draw-actions{top:10px;right:12px;gap:8px}
+ body.recruitment-page .pool-draw-actions .draw-btn{height:50px;width:clamp(106px,15vw,145px);padding:7px 11px;gap:4px}
+ body.recruitment-page .pool-draw-actions .draw-btn>span{font-size:14px}
+ body.recruitment-page .pool-draw-actions .draw-btn>small{font-size:9px}
+ body.recruitment-page .pool-stage .banner-top{top:12px;left:14px}
+ body.recruitment-page .pool-stage .hero-copy{width:37%;padding:62px 0 0 4%}
+ body.recruitment-page .pool-stage .hero-copy h2{font-size:clamp(23px,3.7vw,38px);margin:6px 0}
+ body.recruitment-page .pool-stage .character-art.pair{inset:76px 2% 14% auto;width:57%;gap:6px}
+ body.recruitment-page .pool-stage .pair-caption{padding:7px;gap:2px}
+ body.recruitment-page .pool-stage .pair-caption strong{font-size:10px}
+ body.recruitment-page .pool-stage .pair-caption small{font-size:7px}
+ body.recruitment-page .pool-stage .pity-overlay{left:12px;bottom:9px;max-width:calc(100% - 24px)}
+ body.recruitment-page .pool-stage .compact-pity{padding:6px 10px}
+ body.recruitment-page #gacha-view{grid-template-rows:minmax(0,1fr) 26px}
+}
+@media(orientation:portrait) and (max-width:700px){
+ body.recruitment-page .pool-draw-actions{top:12px;right:12px;left:12px;justify-content:flex-end;gap:8px}
+ body.recruitment-page .pool-draw-actions .draw-btn{width:calc(50% - 4px);max-width:170px;height:54px;padding:8px 12px;gap:4px}
+ body.recruitment-page .pool-draw-actions .draw-btn>span{font-size:15px}
+ body.recruitment-page .pool-stage .banner-top{top:80px;left:16px;max-width:calc(100% - 32px)}
+ body.recruitment-page .pool-stage .hero-copy{padding:114px 5% 0;width:90%}
+ body.recruitment-page .pool-stage .hero-copy h2{font-size:clamp(25px,7.5vw,40px);margin:6px 0}
+ body.recruitment-page .pool-stage .hero-kicker{font-size:9px}
+ body.recruitment-page .pool-stage .limited-caption{margin-top:6px}
+ body.recruitment-page .pool-stage .character-art.pair{inset:43% 4% 13% 4%;width:auto;height:auto;gap:5px}
+ body.recruitment-page .pool-stage .pair-caption{padding:6px 4px;gap:3px}
+ body.recruitment-page .pool-stage .pair-caption strong{font-size:9px}
+ body.recruitment-page .pool-stage .pair-caption small{display:none}
+ body.recruitment-page .pool-stage .pair-stars{font-size:6px}
+ body.recruitment-page .pool-stage .pity-overlay{left:12px;bottom:12px;max-width:calc(100% - 24px);gap:8px}
+ body.recruitment-page .pool-stage .compact-pity{padding:7px 10px}
+ body.recruitment-page #gacha-view{grid-template-rows:minmax(0,1fr) 32px}
+}
+/* Retain the former framed banner and short portrait-card proportions. */
+body.recruitment-page .app-shell>main{padding:clamp(12px,2dvh,20px) clamp(12px,2.4vw,32px) 6px}
+body.recruitment-page #gacha-view{display:grid;grid-template-rows:minmax(0,1fr) clamp(28px,4dvh,38px);gap:8px;height:auto;flex:1 1 auto;min-height:0;overflow:hidden}
+body.recruitment-page .pool-stage{--pool-inset:clamp(36px,5.4vw,96px);padding:0 var(--pool-inset)}
+body.recruitment-page .pool-stage .banner{border:1px solid #71867766;border-radius:10px;overflow:hidden}
+body.recruitment-page .pool-stage .banner-top{top:clamp(10px,1.5dvh,15px);left:clamp(12px,1.5vw,18px)}
+body.recruitment-page .pool-draw-actions{top:14px;right:calc(var(--pool-inset) + 16px)}
+body.recruitment-page .pool-stage .hero-copy{width:47%;padding:clamp(64px,9dvh,96px) clamp(10px,1.4vw,26px) clamp(104px,14dvh,136px) clamp(18px,2.4vw,44px);gap:clamp(10px,2dvh,22px)}
+body.recruitment-page .pool-stage .character-art.pair{inset:auto 2.5% 8% auto;width:46%;height:auto;gap:10px;align-items:flex-end}
+body.recruitment-page .pool-stage .pair-card{height:auto;display:flex;flex-direction:column;align-items:stretch;flex:1 1 0;transform:none}
+body.recruitment-page .pool-stage .pair-frame{position:relative;display:block;inset:auto;flex:0 0 auto;aspect-ratio:1/1.02;height:auto;width:100%}
+body.recruitment-page .pool-stage .pair-caption{position:relative;display:flex;flex:0 0 auto;inset:auto;padding:8px 10px;gap:2px;background:#203632eb}
+body.recruitment-page .pool-stage .pair-caption strong{font-size:clamp(11px,1.15vw,17px)}
+body.recruitment-page .pool-stage .pair-caption small{font-size:9px}
+body.recruitment-page .pool-stage .pity-overlay{left:calc(var(--pool-inset) + 12px);bottom:14px;max-width:44%}
+body.recruitment-page .pool-stage .compact-pity{font-size:11px}
+body.recruitment-page .pool-position{background:transparent}
+@media(orientation:landscape) and (max-height:600px){
+ body.recruitment-page .app-shell>main{padding:8px 12px 4px}
+ body.recruitment-page .pool-stage{--pool-inset:20px}
+ body.recruitment-page .pool-draw-actions{top:10px;right:calc(var(--pool-inset) + 12px)}
+ body.recruitment-page .pool-stage .hero-copy{width:48%;padding:56px 10px 0 18px;gap:8px}
+ body.recruitment-page .pool-stage .character-art.pair{inset:auto 4% 8% auto;width:46%;height:auto;gap:8px}
+ body.recruitment-page .pool-stage .pair-frame{aspect-ratio:1/1}
+ body.recruitment-page .pool-stage .pair-caption{padding:5px 6px}
+ body.recruitment-page .pool-stage .pair-caption strong{font-size:10px}
+ body.recruitment-page .pool-stage .pair-caption small{display:none}
+ body.recruitment-page .pool-stage .pity-overlay{bottom:8px;left:calc(var(--pool-inset) + 10px);max-width:43%}
+ body.recruitment-page .pool-stage .compact-pity{font-size:9px;padding:5px 8px}
+ body.recruitment-page #gacha-view{gap:5px;grid-template-rows:minmax(0,1fr) 24px}
+}
+@media(orientation:portrait) and (max-width:700px){
+ body.recruitment-page .app-shell>main{padding:12px 8px 4px}
+ body.recruitment-page .pool-stage{--pool-inset:clamp(16px,5vw,32px)}
+ body.recruitment-page .pool-draw-actions{top:12px;left:auto;right:calc(var(--pool-inset) + 10px);gap:7px}
+ body.recruitment-page .pool-draw-actions .draw-btn{width:clamp(90px,27vw,140px);max-width:none;padding:8px 9px}
+ body.recruitment-page .pool-draw-actions .draw-btn>span{font-size:clamp(11px,3.2vw,15px)}
+ body.recruitment-page .pool-draw-actions .draw-btn>small{font-size:8px}
+ body.recruitment-page .pool-stage .banner-top{top:80px;left:12px;max-width:calc(100% - 24px)}
+ body.recruitment-page .pool-stage .hero-copy{width:100%;padding:118px 12px 0;gap:10px}
+ body.recruitment-page .pool-stage .hero-copy h2{font-size:clamp(23px,6.6vw,34px)}
+ body.recruitment-page .pool-stage .character-art.pair{inset:46% 6% auto auto;width:88%;height:auto;gap:6px;align-items:flex-start}
+ body.recruitment-page .pool-stage .pair-frame{aspect-ratio:3/4}
+ body.recruitment-page .pool-stage .pair-caption{padding:6px 4px}
+ body.recruitment-page .pool-stage .pair-caption strong{font-size:9px}
+ body.recruitment-page .pool-stage .pair-caption small{display:none}
+ body.recruitment-page .pool-stage .pity-overlay{left:calc(var(--pool-inset) + 10px);max-width:calc(100% - var(--pool-inset)*2 - 20px);bottom:12px}
+ body.recruitment-page .pool-stage .compact-pity{font-size:10px}
+ body.recruitment-page #gacha-view{gap:6px;grid-template-rows:minmax(0,1fr) 28px}
+}
+/* Left encounter cards above pity; draw controls anchored to the bottom right. */
+body.recruitment-page .pool-draw-actions{top:auto;bottom:18px;left:auto;right:calc(var(--pool-inset) + 16px)}
+body.recruitment-page .pool-stage .character-art.pair{inset:auto auto 108px 12px;width:46%;height:auto}
+body.recruitment-page .pool-stage .hero-copy{padding-bottom:0}
+@media(orientation:landscape) and (max-height:600px){
+ body.recruitment-page .pool-draw-actions{top:auto;bottom:10px;left:auto;right:calc(var(--pool-inset) + 12px)}
+ body.recruitment-page .pool-stage .character-art.pair{inset:auto auto 82px 10px;width:46%;height:auto}
+ body.recruitment-page .pool-stage .hero-copy{padding-top:38px;gap:4px}
+ body.recruitment-page .pool-stage .hero-copy>p,
+ body.recruitment-page .pool-stage .limited-caption,
+ body.recruitment-page .pool-stage .up-label{display:none}
+}
+@media(orientation:portrait) and (max-width:700px){
+ body.recruitment-page .pool-draw-actions{top:auto;bottom:12px;left:auto;right:calc(var(--pool-inset) + 10px)}
+ body.recruitment-page .pool-stage .banner-top{top:14px}
+ body.recruitment-page .pool-stage .hero-copy{padding-top:54px}
+ body.recruitment-page .pool-stage .pity-overlay{bottom:82px}
+ body.recruitment-page .pool-stage .character-art.pair{inset:auto auto 170px 10px;width:88%;height:auto}
+}
+
+body.recruitment-page .pool-stage .character-art.pair{
+  left:12px;right:auto;bottom:108px;width:clamp(290px,38%,520px);height:auto;
+  max-height:32%;gap:clamp(5px,.7vw,10px);align-items:stretch;
+}
+body.recruitment-page .pool-stage .pair-card{height:auto;min-height:0}
+body.recruitment-page .pool-stage .pair-frame{aspect-ratio:1.35 / 1}
+body.recruitment-page .pool-stage .pair-caption{padding:6px 8px;gap:1px}
+body.recruitment-page .pool-stage .pair-caption strong{font-size:clamp(10px,1vw,15px)}
+body.recruitment-page .pool-stage .pair-caption small{font-size:8px}
+@media(orientation:landscape) and (max-height:600px){
+  body.recruitment-page .pool-stage .character-art.pair{left:10px;bottom:82px;width:clamp(250px,40%,430px);max-height:28%;gap:5px}
+  body.recruitment-page .pool-stage .pair-frame{aspect-ratio:1.4 / 1}
+}
+@media(orientation:portrait) and (max-width:700px){
+  body.recruitment-page .pool-stage .character-art.pair{left:10px;right:auto;bottom:170px;width:min(78%,420px);max-height:27%;gap:5px}
+  body.recruitment-page .pool-stage .pair-frame{aspect-ratio:1.45 / 1}
+  body.recruitment-page .pool-stage .pair-caption{padding:5px 4px}
+  body.recruitment-page .pool-stage .pair-caption strong{font-size:8px}
+  body.recruitment-page .pool-stage .pair-caption small{display:none}
+}
+
+/* Content-aware size constraints take precedence over breakpoint defaults. */
+body.recruitment-page .pool-stage .character-art.pair{--encounter-ratio:1.35;max-height:none;max-width:calc(100% - 24px)}
+body.recruitment-page .pool-stage .pair-card{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+body.recruitment-page .pool-stage .pair-frame{flex:1 1 0;aspect-ratio:auto;min-height:0}
+body.recruitment-page .pool-stage .pair-caption{flex:0 0 auto}
+body.recruitment-page .pool-stage .encounter-tight .hero-copy{gap:6px}
+body.recruitment-page .pool-stage .encounter-tight .hero-copy>p,
+body.recruitment-page .pool-stage .encounter-tight .limited-caption{display:none}
+body.recruitment-page .pool-stage .encounter-tight .pair-caption small{display:none}
+@media(orientation:landscape) and (max-height:600px){
+ body.recruitment-page .pool-stage .character-art.pair{--encounter-ratio:1.4;max-height:none}
+}
+@media(orientation:portrait) and (max-width:700px){
+ body.recruitment-page .pool-stage .character-art.pair{--encounter-ratio:1.45;max-height:none}
+}
+/* Draw costs are quoted only inside the explicit confirmation dialog. */
+body.recruitment-page .pool-draw-actions .draw-btn{align-items:center;justify-content:center;gap:0}
+#draw-confirm-dialog{width:min(440px,calc(100vw - 32px));padding:0;max-height:calc(100dvh - 28px);border:1px solid #8fa88788;border-radius:16px;background:linear-gradient(145deg,#294238,#142b28);color:#e8f0dd;box-shadow:0 20px 70px #031a16aa}
+#draw-confirm-dialog::backdrop{background:#071713b8;backdrop-filter:blur(8px)}
+#draw-confirm-dialog .draw-confirm-panel{margin:0;padding:28px;display:flex;flex-direction:column;gap:18px}
+#draw-confirm-dialog h2{margin:0;font-size:21px;line-height:1.4;color:#edf4df}
+#draw-confirm-question{margin:0;font-size:16px;line-height:1.9;overflow-wrap:anywhere;color:#e4efd8}
+#draw-confirm-status{margin:0;min-height:0;font-size:12px;line-height:1.6;color:#e7c494}
+#draw-confirm-status:empty{display:none}
+#draw-confirm-dialog .draw-confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px}
+#draw-confirm-dialog button{min-height:44px;padding:10px 16px;border:1px solid #8fa88788;border-radius:8px;background:#28433b;color:#e3edd8;font:inherit;font-size:14px;cursor:pointer}
+#draw-confirm-dialog #draw-confirm-accept{background:#d9edb3;border-color:#e2f3c2;color:#193329;font-weight:700}
+#draw-confirm-dialog button:hover{filter:brightness(1.07)}
+#draw-confirm-dialog button:disabled{opacity:.45;cursor:not-allowed}
+#draw-confirm-dialog button:focus-visible{outline:2px solid #e7f6d2;outline-offset:3px}
+@media(max-height:440px){#draw-confirm-dialog .draw-confirm-panel{padding:20px 24px;gap:12px}}
+@media(max-width:420px){#draw-confirm-dialog .draw-confirm-panel{padding:22px;gap:15px}#draw-confirm-question{font-size:15px}}
