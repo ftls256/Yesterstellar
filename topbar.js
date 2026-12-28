@@ -26,10 +26,11 @@ export class GameTopbar {
       brand.innerHTML = '<img src="assets/opening-wordmark.svg" alt="昨日星河" width="740" height="260" draggable="false">';
       this.element.prepend(brand);
       const lobby = document.querySelector('#menu');
-      this.identity = lobby?.querySelector('.lobby-player-identity') || document.createElement('div');
+      this.identity = lobby?.querySelector('.lobby-player-identity') || document.createElement('button');
+      this.identity.setAttribute('type', 'button');
       this.identity.className = 'player-identity lobby-player-identity';
-      this.identity.setAttribute('role', 'group');
-      this.identity.setAttribute('aria-label', '玩家信息');
+      this.identity.setAttribute('aria-label', '玩家信息，打开个性化界面');
+      this.identity.setAttribute('aria-haspopup', 'dialog');
       (lobby || this.element).prepend(this.identity);
     }
     this.update();

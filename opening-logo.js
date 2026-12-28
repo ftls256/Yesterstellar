@@ -1,5 +1,6 @@
 import {OPENING_LOGO_ACCENTS} from './opening-logo-art.js';
 import {reducedMotion} from './motion-preference.js';
+import {createOpeningLogoAmbient} from './opening-logo-ambient.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -56,13 +57,15 @@ export function installOpeningLogo(opening) {
   groups['river-sparks'].querySelectorAll('path').forEach((node, index) => lights.push({node, duration: 400, delay: 1500 + index * 230}));
   lights.push({node: groups['track-end'], duration: 320, delay: 2000});
   stage.append(accents);
+  const ambient = createOpeningLogoAmbient(accents, groups, image);
 
-  let animations = [], generation = 0, entered = false, away = false, entries = 0;
+  let animations = [], generation = 0, entered = false, away = false, entries = 0, idling = false;
   const paused = new Set();
   function cancel() {
     generation++;
     for (const animation of animations) animation.cancel();
     animations = []; paused.clear();
+    ambient.hide(); idling = false;
   }
   function finish() {
     image.style.opacity = caption.style.opacity = '1';
@@ -71,6 +74,9 @@ export function installOpeningLogo(opening) {
     for (const item of lights) {item.node.style.opacity = '1'; item.node.style.transform = 'none';}
     cancel();
     opening.dataset.logoState = 'complete';
+    if (entered && !reducedMotion.matches) {
+      animations = ambient.start(); idling = true; visibility();
+    }
   }
   function prepare() {
     cancel();
@@ -112,7 +118,8 @@ export function installOpeningLogo(opening) {
       return;
     }
     if (!entered) {entered = true; play();}
-    else if (reducedMotion.matches && opening.dataset.logoState !== 'complete') finish();
+    else if (reducedMotion.matches && (opening.dataset.logoState !== 'complete' || idling)) finish();
+    else if (!reducedMotion.matches && opening.dataset.logoState === 'complete' && !idling) finish();
   }
   function visibility() {
     if (document.hidden) {

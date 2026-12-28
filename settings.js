@@ -1,7 +1,8 @@
 import {roster,operatorPortrait,DEFAULT_OPERATOR} from './gacha.js';
-import {avatarMarkup,validPlayerName,DEBUG_PLAYER_NAME} from './player.js';
+import {validPlayerName,DEBUG_PLAYER_NAME} from './player.js';
+import {PlayerPersonalization} from './player-personalization.js';
 import {isAwakened} from './levels.js';
-import {playTone} from './audio.js';
+import {playTone,setMusicEnabled,getMusicEnabled,getMusicVolume,setMusicVolume} from './audio.js';
 import {isReducedMotion, setReducedMotion} from './motion-preference.js';
 
 export const LOBBY_PORTRAIT_KEY = 'gachamu-lobby-operator';
@@ -32,22 +33,17 @@ export class SettingsUI {
       <div class="settings-heading"><h2 id="settings-title">设置</h2><button type="button" class="settings-close" aria-label="关闭设置">×</button></div>
       <div class="settings-tabs" role="tablist" aria-label="设置分类">
         <button type="button" role="tab" data-settings-tab="general" aria-selected="true">基础设置</button>
-        <button type="button" role="tab" data-settings-tab="avatar" aria-selected="false">更换头像</button>
         <button type="button" role="tab" data-settings-tab="portrait" aria-selected="false">主界面立绘</button>
       </div>
       <section class="settings-panel" data-settings-panel="general">
-        <form id="rename-form"><label for="rename-input">玩家名称</label><div class="rename-controls"><input id="rename-input" required placeholder="3—15 个字符"><button class="profile-primary" type="submit">修改名字</button></div></form>
         <label class="sound-setting"><span>游戏音效</span><input type="checkbox" id="settings-sound"></label>
+        <label class="sound-setting music-setting"><span>背景音乐</span><input type="checkbox" id="settings-music" checked></label>
+        <label class="music-volume-setting" for="settings-music-volume"><span>音乐音量</span><input type="range" id="settings-music-volume" min="0" max="100" step="1"><output id="settings-music-volume-value" for="settings-music-volume"></output></label>
         <label class="sound-setting motion-setting"><span>减少动态效果</span><input type="checkbox" id="settings-motion"></label>
-      </section>
-      <section class="settings-panel" data-settings-panel="avatar" hidden>
-        <div id="avatar-options" class="avatar-options"></div>
       </section>
       <section class="settings-panel" data-settings-panel="portrait" hidden>
         <div id="portrait-options" class="portrait-options"></div>
       </section>`;
-    this.dialog.querySelector('#rename-form').addEventListener('submit',event=>{event.preventDefault();this.submitName(this.dialog.querySelector('#rename-input'),false);});
-    this.dialog.querySelector('#rename-input').addEventListener('input',event=>event.target.setCustomValidity(''));
     this.dialog.querySelector('.settings-close').addEventListener('click',()=>this.dialog.close());
     this.dialog.querySelector('.settings-tabs').addEventListener('click',event=>{
       const tab = event.target.closest('[data-settings-tab]');
@@ -57,17 +53,15 @@ export class SettingsUI {
       this.getState().sound = event.target.checked;this.save();this.update();
       if (event.target.checked) playTone(3,true);
     });
+    this.dialog.querySelector('#settings-music').addEventListener('change',event=>{
+      setMusicEnabled(event.target.checked);
+    });
+    this.dialog.querySelector('#settings-music-volume').addEventListener('input',event=>{
+      setMusicVolume(Number(event.target.value)/100);
+      this.dialog.querySelector('#settings-music-volume-value').textContent=event.target.value+'%';
+    });
     this.dialog.querySelector('#settings-motion').addEventListener('change',event=>{
       setReducedMotion(event.target.checked);
-    });
-    this.dialog.querySelector('#avatar-options').addEventListener('click',event=>{
-      const button = event.target.closest('[data-avatar-index]');
-      if (!button) return;
-      const item = roster[Number(button.dataset.avatarIndex)];
-      if (item && !this.getState().collection[item.name]) return;
-      this.getState().player.avatar = item?.name || null;
-      this.save();this.update();this.renderAvatarOptions();
-      this.dialog.querySelector(`[data-avatar-index="${button.dataset.avatarIndex}"]`)?.focus();
     });
     this.dialog.querySelector('#portrait-options').addEventListener('click',event=>{
       const button = event.target.closest('[data-lobby-operator]');
@@ -84,6 +78,7 @@ export class SettingsUI {
       this.dialog.querySelector(`[data-lobby-operator="${name}"][data-lobby-variant="${variant}"]`)?.focus();
     });
     document.body.append(this.nameDialog,this.dialog);
+    this.personalization = new PlayerPersonalization({getState,save,update,rename:input=>this.submitName(input,false)});
     document.querySelector('.settings-button').addEventListener('click',()=>this.open());
     this.observer = new MutationObserver(()=>this.ensureNamed());
     this.observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-screen']});
@@ -102,7 +97,9 @@ export class SettingsUI {
   submitName(input,initial) {
     const name = input.value.trim();
     if (name === DEBUG_PLAYER_NAME) {
-      this.nameDialog.close();this.dialog.close();input.value='';this.onDebug();return;
+      this.nameDialog.close();this.dialog.close();
+      this.personalization.editor.close();this.personalization.dialog.close();
+      input.value='';this.onDebug();return;
     }
     if (!validPlayerName(name)) {
       input.setCustomValidity('名字必须为 3—15 个字符');input.reportValidity();return;
@@ -118,15 +115,6 @@ export class SettingsUI {
       if (this.dialog.open) this.dialog.close();
       this.nameDialog.showModal();
     }
-  }
-  renderAvatarOptions() {
-    const state = this.getState();
-    const owned = withDefaultOperatorFirst(roster.filter(item=>state.collection[item.name]));
-    const options = [
-      ...owned.map(item=>({name:item.name,avatar:item.name,index:roster.indexOf(item)})),
-      {name:'默认头像',avatar:null,index:-1}
-    ];
-    this.dialog.querySelector('#avatar-options').innerHTML = options.map(item=>`<button type="button" data-avatar-index="${item.index}" aria-pressed="${state.player.avatar===item.avatar}">${avatarMarkup(item.avatar)}<span>${item.name}</span></button>`).join('');
   }
   renderPortraitOptions() {
     const state = this.getState();
@@ -149,12 +137,16 @@ export class SettingsUI {
     }).join('');
   }
   renderOptions() {
-    this.renderAvatarOptions();
     this.renderPortraitOptions();
+    if (this.personalization.dialog.open) this.personalization.render();
+    if (this.personalization.editor.open) this.personalization.renderAvatars();
   }
   open() {
-    this.dialog.querySelector('#rename-input').value = this.getState().player.name;
     this.dialog.querySelector('#settings-sound').checked = this.getState().sound;
+    this.dialog.querySelector('#settings-music').checked = getMusicEnabled();
+    const volume=Math.round(getMusicVolume()*100);
+    this.dialog.querySelector('#settings-music-volume').value=String(volume);
+    this.dialog.querySelector('#settings-music-volume-value').textContent=volume+'%';
     this.dialog.querySelector('#settings-motion').checked = isReducedMotion();
     this.selectTab('general');
     this.renderOptions();

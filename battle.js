@@ -19,6 +19,7 @@ import {createBattle, playCard, swapCard, discardCards, endTurn, finishOverflow,
 
 const STORAGE_KEY = 'gachamu-v1';
 const DECK_STORAGE_KEY = 'yesterstellar-battle-deck-v1';
+const SKILL_STORAGE_KEY = 'yesterstellar-battle-skills-v1';
 const settlePlayerExperience = createBattleExperienceSettlement();
 
 const resourceState = initialState();
@@ -137,9 +138,26 @@ function loadSavedDeckNames() {
 function saveDeckSelection(names) {
   try { localStorage.setItem(DECK_STORAGE_KEY, JSON.stringify(names)); } catch {}
 }
+function loadSkillMemory() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SKILL_STORAGE_KEY) || '{}');
+    return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
+  } catch { return {}; }
+}
+function saveSkillMemory(name, index) {
+  const memory = loadSkillMemory();
+  memory[name] = index;
+  try { localStorage.setItem(SKILL_STORAGE_KEY, JSON.stringify(memory)); } catch {}
+}
 let collection = readCollection();
 let progress = readProgress();
 let rosterProfiles = battleRoster.map((item, index) => buildProfile(item, index, progress));
+const skillMemory = loadSkillMemory();
+let prepSkills = new Map(rosterProfiles.map(item => {
+  const remembered = skillMemory[item.name];
+  const valid = item.skills?.length && Number.isInteger(remembered) && remembered >= 0 && remembered < item.skills.length;
+  return [item.name, valid ? remembered : (Number.isInteger(item.carried) ? item.carried : 0)];
+}));
 const savedDeckNames = loadSavedDeckNames();
 let selectedDeckNames = (savedDeckNames || buildDeck(collection, progress).map(item => item.name)).filter(name => collection[name] > 0);
 let deck = buildDeck(collection, progress, selectedDeckNames);
@@ -152,8 +170,8 @@ const BATTLE_CONFIG = {startCost: 4, protectionHp: 6000};
 const requestedStage = new URLSearchParams(location.search).get('stage');
 let currentLevelId = LEVELS.some(level => level.id === requestedStage) ? requestedStage : LEVELS[0].id;
 let prepLevelId = currentLevelId;
+applyPrepSetupToDeck();
 let battle = createBattle(deck, {...BATTLE_CONFIG, enemies: enemiesForLevel(currentLevelId)});
-let prepSkills = new Map(rosterProfiles.map(item => [item.name, Number.isInteger(item.carried) ? item.carried : 0]));
 let debugOpen = false;
 let chainMode = null;
 let selectedIndex = -1;
@@ -1120,6 +1138,7 @@ prepSkillButtons.addEventListener('click', event => {
   const index = Number(button?.dataset.prepSkill);
   if (!button || !item?.skills?.[index]) return;
   prepSkills.set(item.name,index);
+  saveSkillMemory(item.name,index);
   applyPrepSetupToDeck();
   renderPrepDetails();
 });

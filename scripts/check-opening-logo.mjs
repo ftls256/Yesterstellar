@@ -45,6 +45,45 @@ async function complete(page) {
     Number(getComputedStyle(node).opacity) === 1 && Math.abs(parseFloat(getComputedStyle(node).strokeDashoffset)) < .001)), true);
   assert.equal(await page.locator('.opening-wordmark').evaluate(node => Number(getComputedStyle(node).opacity)), 1);
 }
+async function ambient(page) {
+  const result = await page.locator('.opening-wordmark-stage').evaluate(node => {
+    const loops = node.getAnimations({subtree:true}).filter(animation => animation.effect.getTiming().iterations === Infinity);
+    return {count: loops.length, running: loops.every(animation => animation.playState === 'running'),
+      visible: getComputedStyle(node.querySelector('.opening-logo-ambient')).display !== 'none'};
+  });
+  assert.ok(result.count >= 28 && result.running && result.visible, JSON.stringify(result));
+}
+async function clockPivot(page) {
+  const result = await page.locator('.opening-logo-ambient').evaluate(layer => {
+    const hands = [...layer.querySelectorAll('path[stroke="#e6f9cf"]')];
+    const hub = layer.querySelector('circle');
+    const center = new DOMPoint(hub.cx.baseVal.value, hub.cy.baseVal.value).matrixTransform(hub.getScreenCTM());
+    let maxError = 0;
+    const samples = [0, 15000, 30000, 45000, 60000, 120000, 180000, 240000, 1140000, 86415000];
+    hands.forEach((hand, index) => {
+      const animation = hand.getAnimations()[0];
+      const duration = animation.effect.getTiming().duration;
+      const previous = animation.currentTime;
+      animation.pause();
+      for (const time of samples) {
+        animation.currentTime = time;
+        const start = hand.getPointAtLength(0).matrixTransform(hand.getScreenCTM());
+        const end = hand.getPointAtLength(hand.getTotalLength()).matrixTransform(hand.getScreenCTM());
+        const [dx, dy] = index ? [36, -11] : [-28, -19];
+        const angle = time / duration * 2 * Math.PI;
+        const expected = new DOMPoint(194 + dx * Math.cos(angle) - dy * Math.sin(angle),
+          86 + dx * Math.sin(angle) + dy * Math.cos(angle)).matrixTransform(layer.ownerSVGElement.getScreenCTM());
+        maxError = Math.max(maxError, Math.hypot(start.x-center.x, start.y-center.y),
+          Math.hypot(end.x-expected.x, end.y-expected.y));
+      }
+      animation.currentTime = previous;
+      animation.play();
+    });
+    return {count: hands.length, maxError};
+  });
+  assert.equal(result.count, 2);
+  assert.ok(result.maxError < .05, `Clock hand pivot/position error: ${JSON.stringify(result)}`);
+}
 async function enter(page) {
   await page.locator('#start').click();
   await page.locator('#page-loader').waitFor({state:'hidden'});
@@ -69,6 +108,22 @@ try {
   assert.equal(await page.locator('.opening-logo-accents #opening-entry-star-river path').evaluateAll(nodes => nodes.every(node =>
     node.getAttribute('mask')?.startsWith('url(#opening-entry-brush-'))), true, 'Star trails must be drawn by stroke masks, not just faded as one image');
   await complete(page);
+  await ambient(page);
+  await clockPivot(page);
+  const sampleAmbient = () => page.locator('.opening-wordmark-stage').evaluate(node => node.getAnimations({subtree:true}).map(animation => animation.currentTime));
+  const idleBefore = await sampleAmbient();
+  await page.waitForTimeout(180);
+  const idleAfter = await sampleAmbient();
+  assert.ok(idleAfter.every((time,index) => time > idleBefore[index]), 'Ambient effects must keep advancing after entry');
+  await page.evaluate(() => {
+    Object.defineProperty(document,'hidden',{configurable:true,value:true});
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  const pausedIdle = await sampleAmbient();
+  await page.waitForTimeout(180);
+  assert.deepEqual(await sampleAmbient(), pausedIdle, 'Ambient effects must pause while backgrounded');
+  await page.evaluate(() => {delete document.hidden;document.dispatchEvent(new Event('visibilitychange'));});
+  await ambient(page);
   await page.screenshot({path:'.tmp/opening-logo-complete.png'});
   const staticSvg = await (await page.request.get(origin+'/assets/opening-wordmark.svg')).text();
   assert.equal(staticSvg.includes('<animate'), false, 'The shared topbar asset must stay static');
@@ -117,6 +172,7 @@ try {
   assert.equal(await page.locator('.opening-wordmark-stage').evaluate(node=>node.getAnimations({subtree:true}).length),0);
   await page.evaluate(async () => (await import('./motion-preference.js')).setReducedMotion(false));
   assert.equal(await page.locator('#opening').getAttribute('data-logo-state'),'complete');
+  await ambient(page);
   await enter(page); await exit(page); await drawing(page,6);
   await complete(page);
   await context.close();
@@ -132,5 +188,5 @@ try {
   assert.equal(await mobile.page.locator('#menu').isVisible(),true,'The decorative animation must not block touch entry');
   assert.deepEqual(errors,[]);
   await mobile.context.close();
-  console.log('通过：首次开屏逐笔显现、退出重进和快速切换均重播、后台暂停恢复、页面恢复重播、减少动态效果直接完整显示、顶栏 Logo 静态、触屏进入无遮挡，无页面错误。');
+  console.log('通过：入场描绘、常态独立循环、后台暂停恢复、退出取消和重进重播、减少动态效果开关、静态顶栏、触屏进入，无页面错误。');
 } finally {await browser.close();}

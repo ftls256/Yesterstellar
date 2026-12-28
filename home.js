@@ -9,10 +9,12 @@ import {revealPage,playLoading} from './loading.js';
 import {installLobbyParallax} from './lobby-parallax.js';
 import {installOpeningScene} from './opening-scene.js';
 import {installOpeningLogo} from './opening-logo.js';
+import {installOpeningMusic} from './audio.js';
 
 installLobbyParallax(document.querySelector('#menu'));
 installOpeningScene(document.querySelector('#opening'));
 installOpeningLogo(document.querySelector('#opening'));
+installOpeningMusic(document.querySelector('#opening'));
 
 const portrait = document.querySelector('#lobby-portrait');
 
@@ -67,8 +69,8 @@ const cheat = installCheatPanel({getState:()=>state,save,update,
   replaceState:payload=>{state=restoreState(payload.state,trustedNow() ?? 0);save();update();renderLobbyPortrait();settings.ensureNamed();}});
 const settings = new SettingsUI({getState:()=>state,save,update,onDebug:()=>cheat.open()});
 document.querySelector('#cheat-dialog').addEventListener('close',()=>settings.ensureNamed());
-window.addEventListener('storage',event=>{if(event.key==='gachamu-lobby-operator') renderLobbyPortrait();if(event.key==='gachamu-v1'){load();update();renderLobbyPortrait();settings.ensureNamed();if(settings.dialog.open)settings.renderOptions();}});
-window.addEventListener('pageshow',()=>{load();update();renderLobbyPortrait();settings.ensureNamed();});
+window.addEventListener('storage',event=>{if(event.key==='gachamu-lobby-operator') renderLobbyPortrait();if(event.key==='gachamu-v1'){load();update();renderLobbyPortrait();settings.ensureNamed();settings.renderOptions();}});
+window.addEventListener('pageshow',()=>{load();update();renderLobbyPortrait();settings.ensureNamed();settings.renderOptions();});
 window.addEventListener('lobby-portrait-change',()=>renderLobbyPortrait());
 window.addEventListener('global-portrait-change',()=>renderLobbyPortrait());
 document.addEventListener('visibilitychange',()=>{
