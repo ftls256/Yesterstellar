@@ -1,20 +1,23 @@
-// World coordinates are low-resolution pixels. Collision uses the student's feet,
-// not the sprite's entire silhouette, so walking behind furniture is possible.
+// Dimensions and footprints measured on the 2x corridor panorama. Wall props
+// live in the painting. Only the freestanding planter needs a depth-sorted layer.
 export const SCHOOL = {
-  width: 1440, height: 360, tile: 8, radius: 6,
-  bounds: {left: 20, top: 159, right: 1420, bottom: 320},
-  spawn: {x: 218, y: 222},
-  obstacles: [
-    {id:'plant-west', kind:'plant', x:57,y:166,w:24,h:22},
-    {id:'bench-west', kind:'bench', x:393,y:172,w:91,h:24},
-    {id:'locker-bank',kind:'lockers',x:560,y:158,w:108,h:27},
-    {id:'bench-island',kind:'island',x:720,y:228,w:118,h:32},
-    {id:'plant-east',kind:'plant',x:942,y:166,w:24,h:22},
-    {id:'bench-east',kind:'bench',x:1105,y:172,w:91,h:24},
-    {id:'plant-end',kind:'plant',x:1364,y:166,w:24,h:22},
+  width:1086, height:362, tile:8, radius:9,
+  bounds:{left:10,top:178,right:1076,bottom:331},
+  spawn:{x:280,y:244},
+  obstacles:[
+    {id:'west-pots',x:20,y:170,w:68,h:14},
+    {id:'fern',x:328,y:170,w:24,h:14},
+    {id:'bench',x:374,y:166,w:99,h:20},
+    {id:'lockers',x:622,y:168,w:86,h:15},
+    {id:'east-lockers',x:829,y:168,w:66,h:15},
+    {id:'east-pot',x:916,y:168,w:25,h:16},
+    {id:'planter',kind:'planter',x:570,y:231,w:99,h:27},
+    {id:'west-rail',x:0,y:304,w:66,h:28},
+    {id:'east-rail',x:1020,y:305,w:66,h:27},
   ],
-  interactions: [
-    {id:'classroom', label:'返回教室', kind:'door', hit:{x:144,y:80,w:66,h:84}, approach:{x:177,y:180}, destination:'classroom'},
+  interactions:[
+    {id:'classroom',label:'返回教室',kind:'door',hit:{x:170,y:54,w:123,h:125},
+      approach:{x:231,y:197},destination:'classroom'},
   ],
 };
 export const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);

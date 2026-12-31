@@ -1,5 +1,5 @@
 import {SCHOOL, distance, findPath, interactionAt} from './rpg-map.js';
-import {makeSchoolBackground, drawFurniture, drawStudent, drawDestination} from './rpg-art.js';
+import {makeSchoolBackground, drawPlanter, drawStudent, drawDestination, drawAtmosphere} from './rpg-art.js';
 import {readFormation,changeFormation,saveFormation,OPENING_LIMIT,DECK_LIMIT} from './rpg-formation.js';
 import {battleRoster} from './gacha.js';
 import {buildProfile} from './battle-data.js';
@@ -9,7 +9,22 @@ const $=id=>document.getElementById(id);
 const app=$('rpg-app'), room=$('classroom'), hall=$('corridor'), canvas=$('world'), ctx=canvas.getContext('2d',{alpha:false});
 const roomArt=$('classroom-art'), transition=$('transition'), fx=transition.getContext('2d',{alpha:false});
 const small=document.createElement('canvas'), smallCtx=small.getContext('2d');
-const background=makeSchoolBackground(SCHOOL), door=SCHOOL.interactions[0];
+const door=SCHOOL.interactions[0],planter=SCHOOL.obstacles.find(o=>o.kind==='planter');
+const corridorArt=$('corridor-art'),leave=$('leave-room');
+let background;
+function prepareCorridor(){
+  if(!corridorArt.naturalWidth){
+    leave.firstElementChild.textContent='重新加载';
+    leave.disabled=false;
+    return;
+  }
+  background=makeSchoolBackground(SCHOOL,corridorArt);
+  leave.firstElementChild.textContent='离开';
+  leave.disabled=false;
+}
+corridorArt.addEventListener('load',prepareCorridor);
+corridorArt.addEventListener('error',prepareCorridor);
+if(corridorArt.complete)prepareCorridor();
 const menu=$('explore-menu'), formation=$('formation-dialog'), doorLabel=$('door-label');
 let scene='classroom', changing=false, camera=0, viewWidth=640, frameTime=performance.now();
 let player={...SCHOOL.spawn,facing:'down'}, path=[], destination=null, pending=null;
@@ -25,24 +40,24 @@ function resize(){
   camera=targetCamera();if(scene==='corridor')render(performance.now());
 }
 new ResizeObserver(resize).observe(app);resize();
-function updateHUD(){
+function updateDoorLabel(){
   const x=door.approach.x-Math.round(camera),visible=x>14&&x<viewWidth-14;
   doorLabel.hidden=!visible;
-  if(visible){doorLabel.style.left=`${x/viewWidth*100}%`;doorLabel.style.top=`${73/SCHOOL.height*100}%`;}
-  $('mini-player').style.left=`${player.x/SCHOOL.width*100}%`;
-  $('mini-camera').style.left=`${Math.round(camera)/SCHOOL.width*100}%`;
-  $('mini-camera').style.width=`${viewWidth/SCHOOL.width*100}%`;
+  if(visible){doorLabel.style.left=`${x/viewWidth*100}%`;doorLabel.style.top=`${(door.hit.y-4)/SCHOOL.height*100}%`;}
 }
 function render(t){
-  const cam=Math.round(camera);ctx.imageSmoothingEnabled=false;
+  const cam=Math.round(camera),quiet=reduced(),ambientTime=quiet?0:t;ctx.imageSmoothingEnabled=false;
   ctx.drawImage(background,cam,0,viewWidth,SCHOOL.height,0,0,viewWidth,SCHOOL.height);
   ctx.save();ctx.translate(-cam,0);
-  if(destination)drawDestination(ctx,destination,reduced()?0:t,Boolean(pending));
-  // Feet/furniture bases determine depth, not the top of the drawn sprite.
-  const objects=SCHOOL.obstacles.filter(o=>o.x+o.w>cam-20&&o.x<cam+viewWidth+20).map(o=>({depth:o.y+o.h,draw:()=>drawFurniture(ctx,o)}));
-  objects.push({depth:player.y,draw:()=>drawStudent(ctx,player,t,path.length>0&&!menu.open&&!formation.open&&!changing)});
-  objects.sort((a,b)=>a.depth-b.depth).forEach(o=>o.draw());ctx.restore();
-  updateHUD();
+  drawAtmosphere(ctx,cam,viewWidth,ambientTime);
+  if(destination)drawDestination(ctx,destination,ambientTime,Boolean(pending));
+  const visible=planter.x+planter.w+10>cam&&planter.x-10<cam+viewWidth;
+  const behind=player.y<planter.y+planter.h;
+  if(visible&&!behind)drawPlanter(ctx,planter,ambientTime);
+  drawStudent(ctx,player,t,path.length>0&&!menu.open&&!formation.open&&!changing,quiet);
+  if(visible&&behind)drawPlanter(ctx,planter,ambientTime);
+  ctx.restore();
+  updateDoorLabel();
 }
 function setScene(next){
   scene=next;app.dataset.scene=next;room.hidden=scene!=='classroom';hall.hidden=scene!=='corridor';
@@ -74,7 +89,11 @@ function transitionTo(next){
   requestAnimationFrame(frame);
   function finish(){transition.hidden=true;changing=false;room.inert=false;hall.inert=false;if(next==='corridor')canvas.focus({preventScroll:true});else $('leave-room').focus({preventScroll:true});}
 }
-$('leave-room').addEventListener('click',()=>transitionTo('corridor'));
+leave.addEventListener('click',()=>{
+  if(background)return transitionTo('corridor');
+  leave.disabled=true;
+  corridorArt.src='assets/rpg/corridor.png';
+});
 function travelTo(point,interaction=null){
   if(changing||scene!=='corridor'||menu.open||formation.open)return;
   const result=findPath(SCHOOL,player,point,{exact:Boolean(interaction)});
