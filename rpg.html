@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN" data-page="rpg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <script src="navigation.js"></script>
+  <title>昨日星河 · 校园探索测试</title>
+  <link rel="icon" href="assets/favicon.ico">
+  <link rel="stylesheet" href="rpg.css">
+</head>
+<body>
+  <main id="rpg-app" data-scene="classroom">
+    <section id="classroom" class="scene" aria-label="教室">
+      <img id="classroom-art" src="assets/rpg/classroom.webp" alt="午后阳光照进安静的教室" fetchpriority="high" draggable="false">
+      <div class="room-vignette"></div>
+      <div class="room-heading"><span>昨日星河 / 校园</span><h1>教室</h1></div>
+      <a class="exit-debug floating" href="index.html?return=1" aria-label="退出调试，返回普通主界面"><span aria-hidden="true">‹</span> 退出调试</a>
+      <button id="leave-room" class="leave-button" type="button"><span>离开</span><span aria-hidden="true">→</span></button>
+    </section>
+    <section id="corridor" class="scene" hidden aria-label="教学楼走廊">
+      <canvas id="world" aria-label="像素校园走廊，点击任意地面移动，点击教室门返回" tabindex="0"></canvas>
+      <div class="location floating"><span class="location-dot"></span><div><small>校园 · 教学楼</small><h1>一层走廊</h1></div></div>
+      <div class="toolbar">
+        <button id="formation-button" class="floating tool-button" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/></svg>编队</button>
+        <button id="menu-button" class="floating tool-button" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>菜单</button>
+      </div>
+      <button id="door-label" type="button" class="door-label" aria-label="前往教室门并返回教室">教室 <span>↵</span></button>
+      <div id="travel-status" class="travel-status floating" role="status"><span class="cursor-symbol" aria-hidden="true">✧</span><span id="travel-text">点击地面移动 · 点击教室门进入</span></div>
+      <div class="minimap floating" aria-hidden="true"><div class="mini-head">一层 <span>教学楼</span></div><div class="mini-track"><span class="mini-door"></span><span class="mini-camera" id="mini-camera"></span><span class="mini-player" id="mini-player"></span></div></div>
+    </section>
+    <canvas id="transition" aria-hidden="true" hidden></canvas>
+  </main>
+  <dialog id="explore-menu" class="rpg-dialog menu-dialog" aria-labelledby="menu-title">
+    <header><h2 id="menu-title">探索菜单</h2><button type="button" data-close aria-label="关闭菜单">×</button></header>
+    <button type="button" id="resume-exploration" class="menu-option">继续探索 <span>→</span></button>
+    <button type="button" id="reset-position" class="menu-option">返回教室门口 <span>↺</span></button>
+    <a class="menu-option exit-option" href="index.html?return=1">退出调试 · 返回主界面 <span>↗</span></a>
+  </dialog>
+  <dialog id="formation-dialog" class="rpg-dialog formation-dialog" aria-labelledby="formation-title">
+    <header><div><small>战斗整备</small><h2 id="formation-title">管理编队</h2></div><button type="button" data-close aria-label="关闭编队">×</button></header>
+    <div class="formation-layout">
+      <section class="formation-roster"><h3>可用干员 <span id="owned-count"></span></h3><div id="roster-list" class="roster-list"></div></section>
+      <section class="formation-selected"><h3>首发 <span id="opening-count"></span></h3><div id="opening-list" class="formation-list"></div><h3>后备 <span id="reserve-count"></span></h3><div id="reserve-list" class="formation-list"></div></section>
+    </div>
+    <footer><p id="formation-status" role="status">编队顺序决定首发与后备，最多 14 人。</p><button id="save-formation" class="primary" type="button">保存编队</button></footer>
+  </dialog>
+  <script type="module" src="rpg.js"></script>
+</body>
+</html>
