@@ -126,6 +126,19 @@ async function assertOpeningClean(page) {
   assert.equal(await page.locator('.lobby-player-identity').isVisible(), false);
   assert.equal(await page.locator('.game-topbar').isVisible(), false);
 }
+async function verifyProfileTextInteraction(page, expected) {
+  const styles = await page.locator('.personalization-inline').evaluateAll(nodes => nodes.map(node => {
+    const style = getComputedStyle(node);
+    return {readOnly: node.readOnly, userSelect: style.userSelect, caretColor: style.caretColor, cursor: style.cursor};
+  }));
+  assert.equal(styles.length, 2);
+  for (const style of styles) {
+    assert.equal(style.readOnly, !expected);
+    assert.equal(style.userSelect, expected ? 'text' : 'none');
+    assert.equal(style.caretColor === 'rgba(0, 0, 0, 0)', !expected);
+    assert.equal(style.cursor, expected ? 'text' : 'default');
+  }
+}
 
 try {
   const {page, context} = await makePage();
@@ -159,36 +172,60 @@ try {
   assert.deepEqual(await page.locator('.player-experience-bar').evaluate(node => [node.value, node.max]), [80, 150]);
   await verifyProfile(page);
   await page.screenshot({path: '.tmp/lobby-profile-desktop.png'});
+  await page.locator('.lobby-player-identity').click();
+  await page.locator('#player-personalization[open]').waitFor();
+  await verifyProfileTextInteraction(page, false);
+  await page.locator('.personalization-gear').click();
+  await verifyProfileTextInteraction(page, true);
+  await page.locator('.personalization-gear').click();
+  await verifyProfileTextInteraction(page, false);
+  await page.locator('.personalization-close').click();
+  await page.locator('#player-personalization[open]').waitFor({state:'hidden'});
 
-  await page.locator('.settings-button').click();
-  await page.getByRole('tab', {name: '更换头像'}).click();
-  assert.ok(await page.locator('.avatar-options .user-avatar').count() >= 3);
-  assert.equal(await page.locator('.avatar-options .user-avatar').evaluateAll(nodes => nodes.every(node => {
-    const style = getComputedStyle(node), box = node.getBoundingClientRect();
-    return parseFloat(style.borderTopLeftRadius) === 10 && parseFloat(style.borderTopLeftRadius) < box.width / 2 && style.overflow === 'hidden';
-  })), true, 'Every settings avatar, including the default icon, must use a rounded rectangle');
-  await page.locator(`[data-avatar-index="${alternateIndex}"]`).click();
-  assert.equal(await page.locator(`[data-avatar-index="${alternateIndex}"]`).getAttribute('aria-pressed'), 'true');
+  // Avatars and names are now edited and committed inside the profile, not Settings.
+  const editProfile = async () => {
+    await page.locator('.lobby-player-identity').click();
+    await page.locator('.personalization-gear').click();
+  };
+  const saveProfile = async () => {
+    await page.locator('.personalization-gear').click();
+    await page.locator('.personalization-close').click();
+    await page.locator('#player-personalization[open]').waitFor({state:'hidden'});
+  };
+  const chooseAvatar = async index => {
+    await editProfile();
+    await page.locator('.personalization-avatar').click();
+    const option = page.locator(`[data-avatar-index="${index}"]`);
+    await option.click();
+    assert.equal(await option.getAttribute('aria-pressed'), 'true');
+    assert.ok(await page.locator('.avatar-options .user-avatar').count() >= 3);
+    assert.equal(await page.locator('.avatar-options .user-avatar').evaluateAll(nodes => nodes.every(node => {
+      const style = getComputedStyle(node), box = node.getBoundingClientRect();
+      return parseFloat(style.borderTopLeftRadius) === 10 && parseFloat(style.borderTopLeftRadius) < box.width / 2 && style.overflow === 'hidden';
+    })), true, 'Every profile avatar, including the default icon, must use a rounded rectangle');
+    if (index === -1) await page.screenshot({path: '.tmp/lobby-avatar-settings.png'});
+    await page.locator('#personalization-avatar-panel .settings-close').click();
+    await saveProfile();
+  };
+  await chooseAvatar(alternateIndex);
   assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('gachamu-v1')).player.avatar), alternate.name);
   assert.equal(await page.locator('.lobby-player-identity .user-avatar-img').getAttribute('src'), alternate.avatar || 'assets/avatars/character.webp');
-  await page.locator('[data-avatar-index="-1"]').click();
+  await chooseAvatar(-1);
   assert.equal(await page.locator('.lobby-player-identity .default-user').count(), 1);
-  await page.locator(`[data-avatar-index="${alternateIndex}"]`).click();
-  await page.screenshot({path: '.tmp/lobby-avatar-settings.png'});
+  await chooseAvatar(alternateIndex);
 
   const longName = '星河旅人'.repeat(3) + '昨日星';
-  await page.getByRole('tab', {name: '基础设置'}).click();
   const nameWidths = [];
   for (const name of ['星河旅', '星河旅人星河旅人昨日', longName]) {
-    await page.locator('#rename-input').fill(name);
-    await page.locator('#rename-form button').click();
+    await editProfile();
+    await page.locator('.personalization-name').fill(name);
+    await saveProfile();
     assert.equal(await page.locator('.lobby-player-identity .player-name').textContent(), name);
     await verifyProfile(page);
     nameWidths.push(await page.locator('.lobby-player-identity').evaluate(node => node.getBoundingClientRect().width));
   }
   assert.ok(Math.abs(nameWidths[0] - nameWidths[1]) < 1, 'Names up to ten ideographs must share the default width');
   assert.ok(nameWidths[2] - nameWidths[1] > 75, 'Fifteen ideographs must expand the nameplate instead of truncating');
-  await page.locator('.settings-close').click();
   await verifyProfile(page);
   await page.screenshot({path: '.tmp/lobby-profile-long-name.png'});
 

@@ -1,6 +1,7 @@
 #player-personalization.personalization-screen{position:fixed;inset:0;box-sizing:border-box;width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:0;border:0;background:#18211e;color:#f1f2e5;font-family:Inter,"Microsoft YaHei",sans-serif;overflow:auto;isolation:isolate}
-.personalization-screen::backdrop{background:#101915}
-.personalization-background{position:fixed;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(3,9,8,.94),rgba(4,10,9,.78) 28%,rgba(5,11,9,.38) 48%,transparent 70%),linear-gradient(0deg,#06100c66,transparent 45%),url('assets/player-library.webp') center/cover no-repeat}
+.personalization-screen::backdrop{background:transparent;backdrop-filter:none}
+.personalization-art{position:fixed;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.personalization-background{position:fixed;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(3,9,8,.94),rgba(4,10,9,.78) 28%,rgba(5,11,9,.38) 48%,transparent 70%),linear-gradient(0deg,#06100c66,transparent 45%)}
 .personalization-close{position:fixed;top:clamp(16px,3vh,32px);right:clamp(20px,3vw,48px);display:grid;place-items:center;width:44px;height:44px;border:1px solid #e0ebca55;border-radius:50%;background:#0c17167d;color:#eef1df;font:30px/1 Inter,sans-serif;cursor:pointer;backdrop-filter:blur(10px);z-index:2}
 .personalization-card{--profile-name-font:28px;display:flex;flex-direction:column;align-items:flex-start;box-sizing:border-box;width:min(46%,640px);height:100dvh;min-height:360px;padding:clamp(64px,10vh,120px) 0 64px;margin-left:clamp(28px,7vw,120px)}
 .personalization-card>.personalization-avatar,.personalization-card>h1{flex-shrink:0}
@@ -11,8 +12,9 @@
 .is-editing .personalization-wrench{display:block}
 .personalization-card h1{width:15em;max-width:100%;margin:24px 0 8px;font-size:var(--profile-name-font);font-weight:500;line-height:1.4;letter-spacing:0}
 .personalization-inline{display:block;box-sizing:border-box;width:100%;min-width:0;margin:0;padding:4px 0;border:0;border-bottom:1px solid transparent;border-radius:0;background:none;color:inherit;font:inherit;outline:none;box-shadow:none;cursor:default;text-overflow:clip}
+.personalization-inline[readonly]{-webkit-user-select:none;user-select:none;caret-color:transparent}
 .personalization-name{font-size:inherit;letter-spacing:0}
-.is-editing .personalization-inline{border-bottom-color:#d4e3b9aa;cursor:text}.is-editing .personalization-inline:focus{border-bottom-color:#e9ffc2;box-shadow:0 1px #e9ffc2}
+.is-editing .personalization-inline{border-bottom-color:#d4e3b9aa;-webkit-user-select:text;user-select:text;caret-color:auto;cursor:text}.is-editing .personalization-inline:focus{border-bottom-color:#e9ffc2;box-shadow:0 1px #e9ffc2}
 .personalization-growth{flex:none;box-sizing:border-box;width:360px;max-width:100%;margin-top:auto;padding-top:32px}
 .personalization-level{margin:0 0 16px;color:#dbf49c;font-size:clamp(25px,3vw,42px);font-weight:700}
 .personalization-progress{display:grid;grid-template-columns:1fr auto;gap:12px;max-width:360px;font-size:11px;color:#c6d0bf}
@@ -32,8 +34,15 @@
 .personalization-avatar-panel::backdrop{background:rgba(6,19,19,0);backdrop-filter:blur(0px)}
 .personalization-avatar-panel.backdrop-instant::backdrop{background:#06131377;backdrop-filter:blur(3px)}
 .personalization-avatar-panel .avatar-options{max-height:none;overflow:visible;grid-template-columns:repeat(3,minmax(0,1fr))}
-.personalization-flash[popover]{position:fixed;inset:0;box-sizing:border-box;width:100vw;height:100dvh;max-width:none;max-height:none;padding:0;margin:0;border:0;background:radial-gradient(ellipse at 72% 42%,#fff 0%,#fffdf8 22%,#eee0cc 58%,#c7b096 100%);pointer-events:none;opacity:0;overflow:hidden}
-.personalization-flash::before{content:"";position:absolute;left:72%;top:42%;width:240vmax;height:240vmax;border-radius:50%;background:radial-gradient(circle,#fff 0 12%,#fffdf5db 24%,#f8e8ce8c 40%,#c7b09600 64%);transform:translate(-50%,-50%);pointer-events:none}
-@media(max-width:680px) and (orientation:portrait){.personalization-background{background-position:64% center}.personalization-card{--profile-name-font:20px;width:auto;margin:0 26px;padding-top:76px;max-width:340px}.personalization-background::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#06100cdc,#06100c44)}.personalization-gear{width:48px;height:48px}}
+/* The outer crest follows the clip edge; two softer reflections trail behind it. */
+.personalization-screen::after{
+  content:"";position:fixed;pointer-events:none;z-index:3;opacity:0;
+  left:var(--ripple-x);top:var(--ripple-y);width:var(--ripple-size);height:var(--ripple-size);
+  background:radial-gradient(circle closest-side,
+    transparent 69%,#d1fff20a 75%,#e5fff53d 76%,transparent 76.5%,
+    transparent 84%,#b8fbea25 88%,#ecfffa80 88.4%,#12494930 89%,transparent 91%,
+    #bcf9ee38 96%,#ebfff88c 99.3%,#fffff5ed 99.85%,transparent 100%);
+}
+@media(max-width:680px) and (orientation:portrait){.personalization-art{object-position:64% center}.personalization-card{--profile-name-font:20px;width:auto;margin:0 26px;padding-top:76px;max-width:340px}.personalization-background::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#06100cdc,#06100c44)}.personalization-gear{width:48px;height:48px}}
 @media(max-width:360px) and (orientation:portrait){.personalization-card{--profile-name-font:17px}}
 @media(max-height:580px) and (orientation:landscape){.personalization-card{--profile-name-font:20px;padding-top:24px;padding-bottom:24px;width:45%;margin-left:6vw}.personalization-avatar .user-avatar{width:56px;height:56px;border-radius:12px}.personalization-card h1{margin:12px 0 4px}.personalization-level{font-size:26px;margin-bottom:8px}.personalization-signature{margin-top:12px}.personalization-growth{padding-top:16px}}

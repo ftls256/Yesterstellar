@@ -6,6 +6,7 @@ import {isReducedMotion} from './motion-preference.js';
 const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 3-.7 2.2-2 .9-2.1-.5-2 3.4 1.5 1.7v2.6L2.2 15l2 3.4 2.1-.5 2 .9L9 21h4l.7-2.2 2-.9 2.1.5 2-3.4-1.5-1.7v-2.6l1.5-1.7-2-3.4-2.1.5-2-.9L13 3Z"/><circle cx="11" cy="12" r="3"/></svg>';
 const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const editableProfile = player => ({name:player.name || '', avatar:player.avatar || null, signature:player.signature || ''});
+const RIPPLE_DURATION = 500;
 
 export class PlayerPersonalization {
   constructor({getState, save, update, rename}) {
@@ -16,6 +17,7 @@ export class PlayerPersonalization {
     this.dialog.className = 'personalization-screen';
     this.dialog.setAttribute('aria-labelledby', 'personalization-title');
     this.dialog.innerHTML = `
+      <img class="personalization-art" alt="" src="assets/player-library.webp" fetchpriority="low">
       <div class="personalization-background" aria-hidden="true"></div>
       <button type="button" class="personalization-close" aria-label="关闭玩家档案">×</button>
       <section class="personalization-card">
@@ -34,11 +36,7 @@ export class PlayerPersonalization {
     this.discard.className = 'profile-dialog personalization-discard';
     this.discard.setAttribute('aria-labelledby', 'profile-discard-title');
     this.discard.innerHTML = `<h2 id="profile-discard-title">本次修改暂未保存，是否退出？</h2><div class="personalization-discard-actions"><button type="button" data-keep>继续编辑</button><button type="button" class="profile-primary" data-discard>退出</button></div>`;
-    this.flash = document.createElement('div');
-    this.flash.className = 'personalization-flash';
-    this.flash.setAttribute('popover', 'manual');
-    this.flash.setAttribute('aria-hidden', 'true');
-    document.body.append(this.dialog, this.editor, this.discard, this.flash);
+    document.body.append(this.dialog, this.editor, this.discard);
     this.nameInput = this.dialog.querySelector('.personalization-name');
     this.signatureInput = this.dialog.querySelector('.personalization-signature');
     this.signatureInput.addEventListener('beforeinput', event => {
@@ -82,7 +80,8 @@ export class PlayerPersonalization {
       this.render(); this.renderAvatars();
       this.editor.querySelector(`[data-avatar-index="${index}"]`)?.focus();
     });
-    document.querySelector('.lobby-player-identity')?.addEventListener('click', () => this.open());
+    this.identity = document.querySelector('.lobby-player-identity');
+    this.identity?.addEventListener('click', event => this.open(event));
   }
   limitName() {
     const limited = Array.from(this.nameInput.value).slice(0, 15).join('');
@@ -193,42 +192,61 @@ export class PlayerPersonalization {
     bar.max = progress.maxed ? 1 : progress.required;
     bar.value = progress.maxed ? 1 : progress.experience;
   }
-  async transition(reveal, entering = false) {
-    this.flashAnimation?.cancel(); this.flashGlow?.cancel();
-    const run = Symbol();
-    this.flashRun = run;
-    if (isReducedMotion()) {reveal(); return;}
-    // Entry is an opaque-to-clear reveal; exit retains its 125ms rise/fall.
-    this.flash.showPopover();
-    try {
-      if (!entering) {
-        this.flashAnimation = this.flash.animate([
-          {opacity:0, clipPath:'circle(0% at 72% 42%)'},
-          {opacity:1, clipPath:'circle(150% at 72% 42%)'},
-        ], {duration:125, easing:'cubic-bezier(.22,.7,.3,1)', fill:'forwards'});
-        await this.flashAnimation.finished;
-        if (this.flashRun !== run) return;
-      }
-      reveal();
-      // A newly opened modal enters the top layer above existing popovers.
-      // Promote the cover again before the next paint, without changing opacity.
-      this.flash.hidePopover(); this.flash.showPopover();
-      this.flashAnimation?.cancel();
-      this.flashAnimation = this.flash.animate([{opacity:1}, {opacity:0}], {duration:entering ? 250 : 125, easing:'ease-in-out', fill:'forwards'});
-      this.flashGlow = this.flash.animate([
-        {transform:'translate(-50%,-50%) scale(.12)', opacity:.95},
-        {transform:'translate(-50%,-50%) scale(.65)', opacity:.7, offset:.48},
-        {transform:'translate(-50%,-50%) scale(1.4)', opacity:0},
-      ], {duration:entering ? 250 : 125, easing:'cubic-bezier(.18,.65,.3,1)', fill:'forwards', pseudoElement:'::before'});
-      await this.flashAnimation.finished;
-    } catch {} finally {
-      if (this.flashRun === run) {this.flash.hidePopover(); this.flashAnimation?.cancel(); this.flashGlow?.cancel(); this.flashAnimation = null;}
+  finishRipple() {
+    for (const animation of this.ripple || []) animation.cancel();
+    this.ripple = null;
+    if (this.closing) {
+      this.dialog.close(); this.setEditing(false);
+      this.dialog.inert = this.closing = false;
     }
   }
-  open() {
-    if (this.dialog.open || this.opening || this.closing) return;
-    this.opening = true; this.setEditing(false); this.render();
-    this.transition(() => {this.dialog.showModal(); this.opening = false;}, true);
+  transition() {
+    if (isReducedMotion()) {this.finishRipple(); return;}
+    // A close during entry retraces the visible wave instead of jumping to full screen.
+    if (this.ripple) {
+      // reverse() at time zero would seek to the end before playing backwards.
+      if (!this.ripple[0].currentTime) {this.finishRipple(); return;}
+      for (const animation of this.ripple) animation.reverse();
+      return;
+    }
+    const box = this.identity.getBoundingClientRect();
+    const x = box.left + this.origin.x * box.width, y = box.top + this.origin.y * box.height;
+    const radius = Math.ceil(Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))) + 1;
+    const center = `${x}px ${y}px`;
+    this.dialog.style.setProperty('--ripple-x', `${x}px`);
+    this.dialog.style.setProperty('--ripple-y', `${y}px`);
+    this.dialog.style.setProperty('--ripple-size', `${radius * 2}px`);
+    const timing = {duration:RIPPLE_DURATION, direction:this.closing ? 'reverse' : 'normal', fill:'both'};
+    const wave = {...timing, easing:'cubic-bezier(.28,.45,.35,.94)'};
+    const reveal = this.dialog.animate([
+      {clipPath:`circle(0px at ${center})`}, {clipPath:`circle(${radius}px at ${center})`},
+    ], wave);
+    const rings = this.dialog.animate([
+      {transform:'translate(-50%,-50%) scale(0)', opacity:1},
+      {opacity:.85, offset:.68},
+      {transform:'translate(-50%,-50%) scale(1)', opacity:0},
+    ], {...wave, pseudoElement:'::after'});
+    // All tracks share one clock, including the stagger and its reverse.
+    const appear = (selector, start, end) => this.dialog.querySelector(selector).animate([
+      {opacity:0, transform:'translateY(6px)', offset:0},
+      {opacity:0, transform:'translateY(6px)', offset:start, easing:'ease-out'},
+      {opacity:1, transform:'translateY(0)', offset:end},
+    ], timing);
+    this.ripple = [reveal, rings,
+      appear('.personalization-close', .06, .32), appear('.personalization-gear', .29, .61),
+      appear('.personalization-avatar', .42, .74), appear('h1', .49, .81),
+      appear('.personalization-signature', .56, .88), appear('.personalization-growth', .68, 1),
+    ];
+    reveal.onfinish = () => this.finishRipple();
+  }
+  open(event) {
+    if (this.dialog.open || this.closing) return;
+    // Keep the hit point relative to the nameplate across viewport changes.
+    const box = this.identity.getBoundingClientRect();
+    this.origin = event.detail ? {x:(event.clientX - box.left) / box.width, y:(event.clientY - box.top) / box.height}
+      : {x:1, y:.5}; // Keyboard activation: the avatar is centered on the right edge.
+    this.setEditing(false); this.render(); this.dialog.showModal();
+    this.transition();
   }
   close() {
     if (!this.dialog.open || this.closing) return;
@@ -240,8 +258,8 @@ export class PlayerPersonalization {
   }
   exit() {
     if (this.closing) return;
-    this.closing = true;
+    this.dialog.inert = this.closing = true;
     this.avatarAnimation?.cancel(); this.backdropAnimation?.cancel(); this.editor.close();
-    this.transition(() => {this.dialog.close(); this.setEditing(false); this.closing = false;});
+    this.transition();
   }
 }
